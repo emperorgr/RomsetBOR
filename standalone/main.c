@@ -46,6 +46,8 @@
 
 #ifdef _WIN32
 #include <windows.h>
+#else
+#include <unistd.h>
 #endif
 
 #include "libretro.h"
@@ -1814,6 +1816,33 @@ static int file_readable(const char *path)
     return 1;
 }
 
+static int find_in_path(const char *name, char *out, size_t size)
+{
+#ifdef _WIN32
+    return SearchPathA(NULL, name, ".exe", (DWORD)size, out, NULL) != 0;
+#else
+    const char *env = getenv("PATH");
+    const char *p = env;
+    if (!env || !*env || size == 0)
+        return 0;
+    while (*p)
+    {
+        const char *end = strchr(p, ':');
+        size_t len = end ? (size_t)(end - p) : strlen(p);
+        if (len == 0)
+            snprintf(out, size, "./%s", name);
+        else
+            snprintf(out, size, "%.*s/%s", (int)len, p, name);
+        if (access(out, X_OK) == 0)
+            return 1;
+        if (!end)
+            break;
+        p = end + 1;
+    }
+    return 0;
+#endif
+}
+
 static void resolve_ffmpeg(void)
 {
     char base[1024], path[1200];
@@ -1823,7 +1852,7 @@ static void resolve_ffmpeg(void)
     if (opt_ffmpeg[0] && !strchr(opt_ffmpeg, '\\') && !strchr(opt_ffmpeg, '/'))
     {
         char found[1024];
-        if (SearchPathA(NULL, opt_ffmpeg, ".exe", sizeof(found), found, NULL))
+        if (find_in_path(opt_ffmpeg, found, sizeof(found)))
         {
             snprintf(opt_ffmpeg, sizeof(opt_ffmpeg), "%s", found);
             return;
@@ -1852,7 +1881,7 @@ static void resolve_ffmpeg(void)
             return;
         }
     }
-    if (SearchPathA(NULL, "ffmpeg.exe", NULL, sizeof(path), path, NULL))
+    if (find_in_path("ffmpeg", path, sizeof(path)))
         snprintf(opt_ffmpeg, sizeof(opt_ffmpeg), "%.*s",
                  (int)(sizeof(opt_ffmpeg) - 1), path);
 }
