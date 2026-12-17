@@ -1,0 +1,7 @@
+# RomsetBOR bundled libretro GLSL preset.
+# Source: upstream libretro/glsl-shaders; see LICENSES.md for the license and source path.
+# The referenced shader source header is authoritative.
+shaders = 1
+
+shader0 = shaders/xbr-lv2.glsl
+filter_linear0 = false

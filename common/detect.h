@@ -1,0 +1,94 @@
+/*
+ * OpenBOR multi-engine libretro core - engine version detection.
+ */
+#ifndef OB_DETECT_H
+#define OB_DETECT_H
+
+#include <stdio.h>
+
+#define OB_DETECT_MAX_ENGINES  64
+#define OB_DETECT_MAX_EXAMPLES 10
+#define OB_DETECT_EXAMPLE_LEN  192
+#define OB_DETECT_MAX_FEATURES  24
+#define OB_DETECT_FEATURE_LEN   32
+
+typedef struct
+{
+    int build;                                  /* upstream build id */
+    char name[32];                              /* engine option name */
+    int unknown_count;                          /* commands/properties/functions unknown */
+    int fatal_risk;                             /* unknown script functions (abort load) */
+    int unknown_by_category[8];                 /* see detect.c CAT_* */
+    char examples[OB_DETECT_MAX_EXAMPLES][OB_DETECT_EXAMPLE_LEN];
+    int example_count;
+    char features[OB_DETECT_MAX_FEATURES][OB_DETECT_FEATURE_LEN];
+    int feature_count;
+} ob_engine_analysis;
+
+typedef struct
+{
+    int log_build;
+    int exe_build;
+    int name_tag;
+    char log_source[256];
+    char exe_source[256];
+    char name_source[128];
+} ob_detect_hints;
+
+typedef struct
+{
+    char source[1024];
+    int is_folder;
+    int files_scanned;                          /* text + script files read */
+    int text_files;
+    int script_files;
+    int tokens;
+    int webm_files;
+    int fab_calls;
+
+    ob_detect_hints hints;
+
+    int engine_count;
+    ob_engine_analysis engines[OB_DETECT_MAX_ENGINES];
+
+    int recommended_build;
+    int recommended_index;
+    char recommended_name[32];
+    int confidence;                             /* 0..100 */
+    char reason[512];
+    char error[256];
+} ob_detect_report;
+
+/* Analyses a .pak or an unpacked game folder. ids/names are oldest build
+ * first; names may be NULL. hint_path supplies the nearby Logs/OpenBOR exe
+ * and the file/folder name used for hints (NULL = use path). */
+int ob_detect_analyze(const char *path, const char *hint_path,
+                      const int *ids, const char *const *names, int count,
+                      ob_detect_report *out);
+
+/* Collects only the nearby log/exe/file-name hints (used by the batch mode
+ * when a game folder stores its pak in Paks/). */
+void ob_detect_collect_hints(const char *path, const char *hint_path, ob_detect_hints *out);
+
+/* Oldest-engine-on-tie rule for --auto-legacy (detect.c global, applies to
+ * the next calls). The default is the newest engine on a tie. */
+void ob_detect_set_legacy(int legacy);
+int ob_detect_get_legacy(void);
+
+typedef struct
+{
+    int version;        /* chosen engine id, -1 if unknown */
+    char reason[256];   /* human readable explanation (for the log) */
+    int webm_files;     /* number of .webm videos in the pak */
+    int fab_calls;      /* script calls of FAB extensions (fab_*, old sab_*): needs 8025_webm */
+} ob_detect_result;
+
+/* Inspects the .pak and picks the most suitable engine among `ids`
+ * (sorted oldest first). */
+void ob_detect_version(const char *pak_path, const int *ids, int count, ob_detect_result *out);
+
+/* --list-characters: prints a JSON object with every playable (type player)
+ * model from data/models.txt and its model file. Reads a .pak or a folder. */
+int ob_list_characters(const char *path, FILE *out);
+
+#endif

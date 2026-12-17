@@ -1,0 +1,72 @@
+# RomsetBOR .gitignore (applied Step 2; translation/ is intentionally tracked)
+
+# --- Build outputs / release staging ---
+/romsetbor
+/romsetbor.exe
+/romsetbor_full
+/romsetbor_full.exe
+/romsetbor_libretro.so
+/romsetbor_libretro.dylib
+/romsetbor_libretro.dll
+/romsetbor_full_libretro.so
+/romsetbor_full_libretro.dylib
+/romsetbor_full_libretro.dll
+/fartsbor
+/fartsbor.exe
+/fartsbor_full
+/fartsbor_full.exe
+/obj/
+/out/
+/out-release/
+/dist/
+/build/
+*.o
+*.d
+*.tmp
+*.so
+*.dll
+*.dylib
+*.exe
+
+# --- Generated test helper ---
+/test/frontend
+/test/frontend.exe
+
+# --- Downloaded / local third-party caches ---
+/deps/sdl2-mingw/
+/deps/glsl-shaders/
+/tools/ffmpeg/
+
+# --- Logs, scratch reports and moved internal working docs ---
+/logs/*
+/local_docs/
+
+# --- Test runs and captures ---
+/tests/
+/fb_test/
+/fb_test_release/
+/fb_test_release3/
+/fb_test*/
+
+# --- Local runtime / game data directories and files ---
+/Paks/
+/ScreenShots/
+/captures/
+/save/
+/saves/
+/*.pak
+
+# --- Python / editor / OS scratch ---
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp
+*~
+*.bak
+*.orig
+*.rej

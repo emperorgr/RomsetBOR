@@ -1,0 +1,492 @@
+# RomsetBOR 1.0 beta
+
+**RomsetBOR** is a multi-engine OpenBOR host: one program that carries several
+official OpenBOR engine builds and starts each game with the build it was
+designed for. The engine is chosen from a `[ob<build>]` file-name tag, from the
+game's contents (`--detect-build`), or by hand (`--engine`). Version **1.0
+beta** is the first public release of the fork.
+
+RomsetBOR is a fork of **FartsBOR** and **OpenBOR**, made for **Romset Studio**
+but fully usable standalone. Repository:
+<https://github.com/emperorgr/RomsetBOR>.
+
+RomsetBOR is an independent project and is not affiliated with or endorsed by
+the OpenBOR Team, Senile Team or the FartsBOR author. The **1.0 beta** label is
+the RomsetBOR release label; Romset Studio keeps its own version 1.0.0 and
+every bundled engine keeps its own upstream build number.
+
+## Downloads and install
+
+Release assets are attached to the GitHub release and listed in
+`SHA256SUMS.txt`:
+
+* `RomsetBOR-1.0-beta-win64.zip` — Windows x64, 7 main engines plus the 43-build
+  full executable, libretro cores, updater, shaders and docs.
+* `romsetbor-1.0-beta-linux-x64.tar.gz` — Linux x64 **BETA** standalone build
+  with the 7 main engines.
+* `romsetbor-1.0-beta-macos-arm64.zip` (and `romsetbor-1.0-beta-macos-x64.zip`
+  when built) — macOS **BETA** standalone builds with the 7 main engines.
+
+### Windows x64 (supported)
+
+1. Extract `RomsetBOR-1.0-beta-win64.zip` to any folder. Keep `romsetbor.exe`,
+   `romsetbor_full.exe`, the `.dll`/`.info` files, `romsetbor-updater.exe`,
+   `gamecontrollerdb.txt`, `shaders/` and `docs/` together.
+2. Run a game:
+
+   ```bat
+   romsetbor.exe "C:\Games\My Game\My Game.pak"
+   romsetbor.exe "My Game.pak" --engine 4153
+   romsetbor_full.exe "My Game.pak"
+   ```
+
+   `romsetbor.exe` has the 7 main engines. `romsetbor_full.exe` has the same
+   games plus 36 extra OpenBOR builds (43 total). `--list-engines` prints the
+   builds in the executable.
+3. Settings, saves and logs go to `OpenBOR\<engine>\` next to the executable;
+   use `--save-dir <dir>` to keep them elsewhere.
+4. The F1 menu includes the Windows-only self-update entries: Check for
+   updates, Check at startup (OFF by default) and Rollback last update.
+   Updates verify `SHA256SUMS.txt` and swap through `romsetbor-updater.exe`
+   after exit, backing up to `backups\updates\<timestamp>\`.
+5. Verify downloads against the release `SHA256SUMS.txt`.
+
+### Linux x64 (BETA)
+
+The Linux build is CI-built and marked **BETA**; the Windows build is the
+primary tested release. Self-update is not available on Linux (it is
+Windows-only); download new releases manually.
+
+1. Install runtime dependencies (Debian/Ubuntu package names):
+
+   ```sh
+   sudo apt-get install libsdl2-2.0-0 libgl1 libgl1-mesa-dri
+   ```
+
+   On other distributions install the SDL2 runtime and Mesa/OpenGL runtime
+   (for example `sdl2` and `mesa` on Fedora/Arch).
+2. Extract and run:
+
+   ```sh
+   tar -xzf romsetbor-1.0-beta-linux-x64.tar.gz
+   cd romsetbor-1.0-beta-linux-x64
+   chmod +x romsetbor
+   ./romsetbor --version
+   ./romsetbor "/path/to/My Game.pak"
+   ```
+
+   `--list-engines` shows the 7 main builds. Settings, saves and logs go to
+   `OpenBOR/<engine>/` under the current working directory unless `--save-dir`
+   is given. Report Linux issues through GitHub Issues.
+
+### macOS arm64 / x64 (BETA, untested)
+
+macOS builds are CI-built, **unsigned**, and **untested** by the release
+maintainer. Treat them as BETA and report problems through GitHub Issues.
+
+1. Install SDL2 at runtime if it is not already present:
+
+   ```sh
+   brew install sdl2
+   ```
+
+2. Unzip the archive for your Mac (`macos-arm64` for Apple Silicon,
+   `macos-x64` for Intel), then clear the quarantine flag because the binary
+   is not signed/notarized:
+
+   ```sh
+   xattr -dr com.apple.quarantine ./romsetbor
+   ```
+
+   Alternatively, right-click (Control-click) `romsetbor` in Finder, choose
+   **Open**, and confirm. You can also use System Settings → Privacy & Security
+   → **Open Anyway**.
+3. Run:
+
+   ```sh
+   ./romsetbor --version
+   ./romsetbor "/path/to/My Game.pak"
+   ```
+
+   Settings, saves and logs go to `OpenBOR/<engine>/` under the current working
+   directory unless `--save-dir` is given. Self-update is Windows-only;
+   macOS builds have no update menu. Report macOS issues through GitHub Issues
+   with your macOS version and CPU type.
+
+## Engines
+
+| Executable / core | Engines |
+|---|---|
+| `romsetbor.exe`, `romsetbor_libretro.dll` | 7 main builds: **3711, 4153, 6391, 7555, 7735, 8025, 8025_webm** |
+| `romsetbor_full.exe`, `romsetbor_full_libretro.dll` | **43 builds**: the same 7 plus 36 extra tagged builds (4432 ... 7530) |
+
+* **3711** is the oldest build in both executables.
+* **8025_webm** is build 8025 with WebM/VP8 video playback.
+* `engine=auto` scores every build in the executable by design detection. In
+  `romsetbor_full` the 36 extra builds take part in that scoring, but they are
+  never tried as a blind fallback: if the detected extra build cannot load the
+  game, only the 7 main builds are tried next. `--auto-legacy` restricts
+  `engine=auto` to the main builds. Any build can be forced with
+  `--engine <build>`, a `[ob<build>]` file-name tag, or the libretro core
+  option.
+* Each engine writes its settings, saves and logs below `OpenBOR/<engine>/`;
+  saves are not portable between engine builds.
+
+## What's new in 1.0 beta
+
+Everything below was added after the FartsBOR fork; see
+[CHANGES.md](CHANGES.md) for the full dated list and
+[RELEASE-NOTES-1.0-beta.md](RELEASE-NOTES-1.0-beta.md) for the release summary.
+
+### Engine choice, builds and detection
+
+* **Multi-engine selection and 43 builds** — 7 main engines in `romsetbor.exe`
+  and 43 in `romsetbor_full.exe`; automatic scoring from mod contents, `[ob<build>]`
+  file-name tags, explicit `--engine`, `--list-engines`, and `--detect-build` /
+  `--detect-build-batch` vocabulary detection with confidence scores.
+* **Engine 6330 support** — used by Final Fight LNS V04.3 and Napalm Hack:
+  deferred `load` model cache, 64-bit PAK32 reader, large-PAK header index,
+  startup lifecycle logs, skip-intro/auto-start, and ported direct cheats,
+  unlock-secrets and start-as hooks.
+* **Designed-build detection** — command/menu/script vocabularies generated
+  from engine sources, hints from logs/exe names/file-name tags, newest-on-tie
+  auto rule and `--auto-legacy` for the old rule.
+
+### 64-bit fixes, pak readers and compatibility
+
+* **64-bit `SInt64`/`UInt64` fixes** — native x86_64 Windows builds, backported
+  upstream typedefs to every engine so `SwapMSB64()` is no longer truncated;
+  fixes PNG signature checks (Shell Shocked / 7735 crash) and 64-bit large-pak
+  `lseek`.
+* **64-bit PAK32 reader** — engine 6330 reads Final Fight LNS V04.3's 2.7 GiB,
+  68,564-entry archive with `long long` offsets and caches the PAK header once
+  for name lookups instead of re-reading the full header per file.
+* **1024-byte path buffers** — widened `dirExists`/`getPakName` in all engines
+  so long save paths (Scorer and app-style save directories) load and play.
+* **NUL `getNewLineStart` hang fix** — text readers advance one byte on a NUL
+  instead of returning 0, and `init_videomodes` stops on a zero advance;
+  fixes Knights Of Valour hanging on binary `video.txt` / encrypted data.
+* **SPAK reader** — read-only support for the obfuscated `SPAK` container used
+  by some games (Night Slashers X 2021, Infection 2720) in engines 3711/4153.
+* **PAK offset shim and Knights Of Valour profile** — validated 32-bit base
+  offsets for Valley-era paks (Warriors of Fate 2013), plus a Knights Of Valour
+  profile for engine 4153 that accepts the consistent `0x220d9` biased offsets;
+  the build detector and `--list-characters` confirm the bias with the first
+  file's signature at offset 8.
+* **8025 legacy assets and hashed pak index** — restored static GIF/BMP/PCX
+  loaders and Adam7 PNG decoding, legacy sprite fallbacks, `SAMPLE_*` and old
+  layout constants, tolerant `delay`/`cancel` parsing, safe `@script`/palette
+  loading, and the direct PAK hash index enabled (large paks load in seconds).
+* **Per-game compatibility profiles** — `Ghosts 'N Demons` empty-value
+  leniency and `Final Fight LNS` 60-minute startup window, passed through
+  `ob_engine_settings.compat_profile`.
+* **LNS deferred-load crash fix** — deferred `load` models are resolved on
+  demand in `findmodel_cached()` and select navigation, so the roster is not
+  parsed up front; Napalm and V04.3 reach gameplay without the NULL dereference.
+* **Scorer helper-script crash fix** — animationscript execution checks for a
+  `main` entry before running, so helper-only animation scripts no longer raise
+  script exceptions on 4153/3711.
+* **Other engine compatibility** — `#import` in 3711, `know` model aliases,
+  duplicate `background` tolerance, 2009-era layer property functions, LNS
+  entity/layer fields, sprite-offset gfx properties, and zero-warning release
+  builds across all four Windows binaries.
+
+### Gameplay helpers, cheats and input
+
+* **Direct cheats** — `--cheat-lives`, `--cheat-credits` (high-water mark so
+  credits never drop below the level-set maximum), `--cheat-health`,
+  `--cheat-onehit`, `--unlock-secrets`, `--start-as <character>` and
+  `--allow-cheats`; implemented for the 7 main builds and engine 6330.
+* **Crash-safe cheats and unlocks** — NULL-animation guards in `player_think`
+  and `adjust_base` (fixes Mighty/LSK_Fest crashes), missing-asset pre-checks in
+  unlock-secrets, utility/weapon model filtering, quoted-name handling and
+  start-as validation. `--list-characters` prints the playable roster as JSON
+  and `--cheat-status <file>` records live state.
+* **Skip-intro and auto-start** — `--skip-intro` skips logos, intro scenes and
+  level-order cut scenes; `--auto-start` presses Start through title/select
+  screens to the main menu.
+* **Gameplay test** — `--gameplay-test <json>` forces skip-intro/auto-start,
+  plays stage 1 with a play-like input pattern, and passes only after real
+  level play with entities and advancing frames; detects black/frozen screens,
+  menu returns, early game over, engine exit and frame hangs.
+* **Controls INI and quick exit** — `romsetbor_controls.ini` maps players 1-4
+  by GUID, deadzone, raw joystick buttons/axes/hats, macros and keyboard. The
+  Exit-game combo defaults to **Select+Start** (held 2 s) and is active with
+  `--quick-exit`; Esc remains an independent close shortcut.
+* **F1/F2 overlays** — F1 pauses and shows the options/move-list menu (player
+  1-4 switch, Windows self-update entries), F2 toggles the last-input strip.
+  Move lists are implemented for the 7 main builds.
+
+### Media, shaders, translation and tooling
+
+* **OpenGL and shaders** — libretro `.glslp` presets, width-based
+  `--shader-auto`, integer/fit/stretch scaling, aspect modes, F3/F4 controls
+  and offline `--render-preview`.
+* **Captures and video snap** — F12 screenshots, `--auto-capture
+  title,select,gameplay,gameover,stage` with scored PNGs and `capture.json`,
+  F9/`--auto-clip [seconds]` / `--auto-clip-gameplay` through external ffmpeg,
+  `--capture-mute on|off`, `--capture-audio on|off`, `--capture-shader` and
+  saving screenshots together with a finished clip. Video recording and
+  auto-clip require an external `ffmpeg` (not bundled); on non-Windows BETA
+  builds frame capture uses the raw-file fallback.
+* **Translation** — `--translation` UTF-8 table, `--dump-text` string capture,
+  ASCII transliteration into the engine bitmap font.
+* **Asset extraction** — `--extract-assets <pak|dir> <outdir>` exports images
+  and `assets.json` read-only.
+* **Libretro cores** — Windows x64 `romsetbor_libretro.dll` and
+  `romsetbor_full_libretro.dll` with `.info` files; self-contained (no
+  `libwinpthread-1.dll`), engine choice as core option, `.pak` content.
+
+### Self-update menu (Windows only)
+
+The F1 options menu checks the latest GitHub release
+(`emperorgr/RomsetBOR`, override with `ROMSETBOR_UPDATE_API_BASE`), shows
+version and release notes, asks Yes/No, verifies the zip against
+`SHA256SUMS.txt` and swaps after exit through hidden `romsetbor-updater.exe`.
+Engine files are backed up under `backups\updates\<timestamp>\` and rollback
+restores the newest backup. Optional `check_updates_at_startup` (OFF by
+default) is stored in `romsetbor.ini`; games, paks, `Saves\`, `captures\` and
+config are never modified. The menu is hidden/disabled when launched by Romset
+Studio (`ROMSET_STUDIO_LAUNCH=1` or `--studio-launch`). **Self-update is
+Windows-only**: Linux and macOS BETA builds compile it out and have no update
+menu or updater helper.
+
+## Command-line flags
+
+All options can also be set as keys in `romsetbor.ini` (hyphens or underscores
+are accepted), except the run modes (`--list-*`, `--pad-test`, detection,
+extraction and preview). Options marked Windows-only only do work in the
+Windows standalone build.
+
+| Option | Meaning |
+|---|---|
+| `<game.pak>` | Game pak to run. |
+| `--engine <name>` | `auto` (default) or a build from `--list-engines`. |
+| `--list-engines` | Print the engine builds in this executable (one per line, `auto` is not listed) and exit. |
+| `--list-pads` | Print connected pads as JSON and exit (no window). |
+| `--pad-test` | Live input diagnostics window; Esc exits. |
+| `--config <file>` | Load `romsetbor.ini` (default: next to the exe or save dir). |
+| `--controls <file>` | Controller mapping file (default `<save dir>/romsetbor_controls.ini`). |
+| `--allow-cheats` | Ignore a mod's `nocheats` setting and expose the engine Cheats menu. |
+| `--skip-intro` | Skip the startup logo, intro scene(s) and level-order cut scenes. |
+| `--auto-start` | Press Start through title screens to the main menu. |
+| `--fast-forward-key <key>` | Fast-forward key (default `Tab`, `none` disables). |
+| `--ff-speed <2-8>` | Fast-forward multiplier (default `4`). |
+| `--ff-toggle` | Fast-forward toggles instead of holding. |
+| `--quick-exit` | Enable quick exit (configured key or Select+Start held 2 s). |
+| `--quick-exit-key <key>` | Quick-exit key (default `Esc`). |
+| `--skip-outro` | Skip the quit/credits outro. |
+| `--skip-endings` | Skip trailing endings, Hall of Fame and credits. |
+| `--check-updates-at-startup` | Check release metadata once at startup (Windows-only; config key `check_updates_at_startup`, OFF by default). |
+| `--check-updates` | Check the latest release and print JSON metadata (Windows-only, no download). |
+| `--install-update` | Verify/download/stage an update and exit for `romsetbor-updater.exe` (Windows-only). |
+| `--rollback-update` | Restore the newest `backups\updates\<timestamp>` backup via the helper (Windows-only). |
+| `--studio-launch` | Hide/disable self-update (same as `ROMSET_STUDIO_LAUNCH=1`). |
+| `--update-menu-dump` | Print the self-update menu state and exit (diagnostic). |
+| `--save-check-at-startup on\|off` | Save the new option without touching other config lines (diagnostic). |
+| `--cheat-lives` | Keep lives at the highest value seen (main builds and 6330). |
+| `--cheat-credits` | Keep credits at the level-set maximum (main builds and 6330). |
+| `--cheat-health` | Keep player health at the model maximum (main builds and 6330). |
+| `--cheat-onehit` | Enemies stay at 1 HP, so the first hit kills (main builds and 6330). |
+| `--unlock-secrets` | Make secret/hidden playable models selectable (main builds and 6330). |
+| `--start-as <name>` | Skip the select screen and start P1 as this model. |
+| `--cheat-status <file>` | Append JSON cheat/state lines for tests and Romset Studio. |
+| `--list-characters <pak\|dir>` | Print playable characters as JSON and exit. |
+| `--translation <file>` | Load a UTF-8 translation table. |
+| `--dump-text <file>` | Record distinct displayed strings. |
+| `--video-driver sdl\|gl\|auto` | Renderer (default `auto`). |
+| `--shader <path.glslp>` | Load a specific GLSL preset. |
+| `--shader-preset <name>` | Load `shaders/<name>.glslp`. |
+| `--shader-auto` | Choose a preset from the game resolution. |
+| `--scale-mode integer\|fit\|stretch` | GL presentation scaling (default `fit`). |
+| `--aspect original\|4:3\|16:9\|W:H` | GL output aspect (default `original`). |
+| `--render-preview <in.png> <preset> <out.png> [W H]` | Run a preset offline and save a PNG. |
+| `--capture-dir <dir>` | Screenshot/capture output directory. |
+| `--auto-capture <states>` | Auto-capture `title,select,gameplay,gameover,stage`. |
+| `--capture-play-seconds <n>` | Auto-play time for gameplay capture (default 20). |
+| `--capture-exit` | Exit after auto-capture/auto-clip finishes. |
+| `--capture-shader` | Capture post-shader output where available. |
+| `--capture-mute on\|off` | Mute speakers during capture (default `on`). |
+| `--capture-audio on\|off` | Put game audio in the clip (default `on`). |
+| `--gameplay-test <json>` | Run the gameplay test and write one JSON result. |
+| `--gameplay-seconds <n>` | Gameplay test length (default 60). |
+| `--gameplay-exit` | Exit when the gameplay test finishes. |
+| `--ffmpeg <path>` | ffmpeg executable for F9/auto-clip. |
+| `--auto-clip <seconds>` | Record a clip automatically. |
+| `--auto-clip-gameplay` | Start the auto-clip in gameplay. |
+| `--record-shader` | Record post-shader output. |
+| `--extract-assets <pak\|dir> <outdir>` | Export images plus `assets.json`. |
+| `--detect-build <pak\|dir>` | Analyse the mod and print a recommendation as JSON. |
+| `--detect-build-batch <dir> <out.json>` | Scan loose paks and game folders below a folder. |
+| `--auto-legacy` | Restore the old oldest-on-a-tie auto rule. |
+| `--fullscreen` | Start fullscreen (`F11` / `Alt+Enter` toggles). |
+| `--scale <n>` | Window size is `n` times the game resolution (default `2`). |
+| `--gamma <n>` | OpenBOR gamma, `-255` ... `255` (default `0`). |
+| `--no-analog` | The left stick does not move like the D-pad. |
+| `--no-rumble` | Disable controller rumble. |
+| `--save-dir <dir>` | Where `OpenBOR/` is written (default: next to the executable on Windows). |
+| `-h`, `--help` | Usage. |
+| `-v`, `--version` | Print `RomsetBOR 1.0 beta - based on OpenBOR`. |
+
+See [docs/ROMSETBOR_OPTIONS.md](docs/ROMSETBOR_OPTIONS.md) for the complete
+option reference, `romsetbor.ini`, controller bindings, macros, screenshots,
+video capture, translation, self-update and detection details.
+Game compatibility results are in [docs/TESTED-GAMES.md](docs/TESTED-GAMES.md)
+(459 recorded games; 457 gameplay passes, 268 passing all recorded tests).
+
+## Build from source
+
+Release builds are made with the repository Makefile and `build.sh`. The
+Windows builds use **MSYS2 UCRT64** and link **SDL2 statically**, so the
+executables need no `SDL2.dll`; a full libretro core is a single DLL with no
+`libwinpthread-1.dll` dependency.
+
+### Windows (MSYS2 UCRT64)
+
+Install the toolchain (MSYS2 terminal):
+
+```sh
+pacman -S --needed base-devel mingw-w64-ucrt-x86_64-gcc git curl tar
+```
+
+From a Windows shell:
+
+```bat
+C:\msys64\usr\bin\bash.exe -lc "export PATH=/ucrt64/bin:/usr/bin:$PATH; cd /path/to/RomsetBOR; ./build.sh win-standalone"
+```
+
+`build.sh win-standalone` downloads SDL2 2.30.9 into `deps/sdl2-mingw` on the
+first run (or pass an existing SDL2 MinGW directory as the second argument).
+The same commands are available as `tools/build-release-main.sh` and
+`tools/build-release-full.sh`.
+
+```sh
+# 7 main engines -> romsetbor.exe
+./build.sh win-standalone
+
+# all 43 engines -> romsetbor_full.exe
+ENGINES_EXTRA=all TARGET_NAME=romsetbor_full ./build.sh win-standalone
+
+# libretro cores
+./build.sh win
+ENGINES_EXTRA=all TARGET_NAME=romsetbor_full ./build.sh win
+```
+
+The static SDL2 configuration lives in `tools/sdl2-config-static`; the release
+scripts export the UCRT64 toolchain and write logs to `logs/`.
+
+### Linux x64 (BETA)
+
+Build dependencies (Debian/Ubuntu):
+
+```sh
+sudo apt-get install build-essential libsdl2-dev libgl1-mesa-dev
+# optional, only if linking system libraries with SYSTEM_ZLIB=1 etc.:
+# libpng-dev libvorbis-dev libogg-dev zlib1g-dev
+```
+
+Build the 7 main engines standalone (bundled zlib/libpng/libogg/libvorbis/libvpx
+are used by default):
+
+```sh
+make -j"$(nproc)" platform=unix ENGINES="3711 4153 6391 7555 7735 8025 8025_webm" standalone
+# all 43 engines:
+make -j"$(nproc)" platform=unix ENGINES_EXTRA=all TARGET_NAME=romsetbor_full standalone
+```
+
+The output binary is `romsetbor` (or `romsetbor_full`). The Linux build uses
+the system SDL2 and OpenGL libraries and does not build the Windows updater.
+
+### macOS arm64 / x64 (BETA)
+
+```sh
+brew install sdl2
+make -j"$(sysctl -n hw.ncpu)" platform=osx \
+     SDL2_CONFIG="$(brew --prefix sdl2)/bin/sdl2-config" \
+     ENGINES="3711 4153 6391 7555 7735 8025 8025_webm" standalone
+```
+
+`make platform=osx` builds for the host architecture (arm64 on Apple Silicon,
+x86_64 on Intel). The macOS build is BETA and unsigned; see the macOS
+install notes above.
+
+### CI
+
+`.github/workflows/release.yml` runs on published releases and
+`workflow_dispatch`. It builds the Linux x64 and macOS (arm64 and x64)
+7-engine standalone packages, uploads them to the release and merges their
+SHA-256 hashes into the release `SHA256SUMS.txt`.
+
+## Known limitations and BETA notes
+
+* **Windows x64** is the primary tested release. **Linux x64** is CI-built and
+  **BETA**. **macOS** builds are CI-built, unsigned and **untested**; use the
+  right-click Open or `xattr` instructions above.
+* **Self-update is Windows-only.** Linux and macOS builds compile it out and
+  have no update menu, no `romsetbor-updater`, and no startup update check.
+* **Video recording** on non-Windows BETA builds uses a raw-file fallback rather
+  than the Windows ffmpeg pipe path; H.264/AAC clips are Windows-only BETA
+  tooling.
+* The 36 extra builds in `romsetbor_full` are **not blind fallbacks**:
+  `engine=auto` may detect one for a matching mod, but if it fails to load,
+  only the main builds are retried. Engine 6330 supports skip-intro/auto-start,
+  direct cheats, unlock and start-as; the other extra builds do not provide
+  direct cheats, unlock/start-as, translation, F1/F2 overlays or auto-capture.
+  Detection and `--list-characters` work for every build.
+* **SPAK** is read-only and implemented natively only in 3711 and 4153.
+  Unknown/encrypted containers are reported as unreadable; arbitrary paks are
+  never decrypted.
+* The **PAK offset shim** only accepts a validated, consistent base
+  correction; the Knights Of Valour profile accepts its documented biased
+  offsets. Other malformed pak tables are rejected rather than guessed.
+* Final Fight LNS Ultimate still hits a 7735 script-compatibility error and
+  8025 has no GIF loader for its loading background; the 6330 profile has a
+  60-minute startup limit for the very large model cache. V04.3 and Napalm
+  Hack reach gameplay on engine 6330; older/variant LNS releases can still
+  fail on their own content.
+* The libretro cores ship as Windows x64 DLLs with `.info` files. They report
+  `savestate = false` and `cheats = false`; save states, rewind and frontend
+  cheats are not implemented. Content must be loaded by full path.
+* Translation is ASCII-transliterated into the engine's bitmap font. CJK and
+  other glyphs outside that charset become `?`; use `--dump-text` to build a
+  table from the exact displayed strings.
+* GLSL presets do not implement true previous-frame feedback; presets that
+  require it fall back or use the current-frame pass output. A preset that
+  fails to compile logs the error and the renderer falls back to scaling.
+* Auto-capture state detection is implemented for the 7 main builds only.
+* Video recording and auto-clip require an external `ffmpeg`; it is not part
+  of the release zip. H.264 uses `libx264` where available and falls back to
+  `libopenh264`.
+* Physical controller testing, Select+Start hold, F1/F2 visual checks and
+  translation tables depend on your hardware; the CI does not test a game or a
+  physical controller. Two records in `docs/TESTED-GAMES.md` (Kill Ryu 2 and
+  Mortal Kombat Konquest) load but do not reach gameplay; see that file for the
+  complete per-game results and notes.
+
+## Testing and feedback
+
+Report bugs and BETA feedback through GitHub Issues:
+<https://github.com/emperorgr/RomsetBOR/issues>. Please include the RomsetBOR
+version (1.0 beta), platform, engine build if known, game name, steps to
+reproduce and relevant log/output excerpts. Do not attach copyrighted game
+paks.
+
+## Credits and licence
+
+* **OpenBOR** — OpenBOR Team / Senile Team; DCurrent and the OpenBOR
+  contributors maintain the upstream engines at
+  <https://github.com/DCurrent/openbor>. The engines remain under OpenBOR's
+  BSD 3-clause licence and keep their original copyright notices.
+* **FartsBOR** — zanac, <https://github.com/zanac/FartsBOR>. The multi-engine
+  layer, the controller/gameplay/capture helpers and the original build and
+  detection tooling started there.
+* **RomsetBOR** — the Romset Studio release fork: 64-bit fixes, SPAK and pak
+  compatibility, per-game profiles, gameplay test, self-update, release
+  packaging and the RomsetBOR documentation.
+
+See [CREDITS.md](CREDITS.md) for the full list and the third-party libraries
+actually linked into the release. The OpenBOR BSD 3-clause licence is kept in
+[LICENSE](LICENSE); [README-OpenBOR.md](README-OpenBOR.md) is the upstream
+readme. See [CHANGES.md](CHANGES.md) for everything since the FartsBOR fork and
+[RELEASE-NOTES-1.0-beta.md](RELEASE-NOTES-1.0-beta.md) for the 1.0 beta release
+summary.

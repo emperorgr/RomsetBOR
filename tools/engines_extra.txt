@@ -1,0 +1,54 @@
+# Extra engines: every tagged upstream build between the main engines
+# (DCurrent/openbor), built only on request:
+#   make ENGINES_EXTRA="4456 7142"    some of them
+#   make ENGINES_EXTRA=all            all of them
+# In the full build they participate in auto-detection, but are never tried as
+# a blind fallback; they can also be forced with the "Engine version" core
+# option or a "[ob<build>]" file name tag. --auto-legacy disables extra detection.
+#
+# <build> <upstream tag> [<build> it is an alias of: same engine sources]
+# v6510-dev (a development snapshot) is left out; 6203 crashes when it joins
+# model scripts (upstream bug, fixed days later): its tag stands for 6212.
+4432 v4432
+4453 v4453
+4456 v4456
+4574 v4574
+4580 v4580
+4583 v4583
+4596 v4596
+4624 v4624
+4626 v4626
+4642 v4642
+4665 v4665
+4682 v4682
+4696 v4696
+4699 v4699 4696
+4701 v4701 4696
+4742 v4742
+4750 v4750
+4905 v4905
+5134 v5134
+6119 v6119
+6175 6175
+6187 v6187
+6196 v6196
+6203 6203 6212
+6212 v6212
+6223 v6223
+6238 v6238
+6240 v6240 6238
+6245 v6245 6238
+6258 v6258
+6271 v6271
+6276 v6276
+6291 v6291
+6297 v6297
+6315 v6315
+6325 v6325
+6330 v6330
+6384 v6384
+6385 v6385
+6390 6390 6391
+7142 v7142
+7530 v7530
+7533 v7533 7530

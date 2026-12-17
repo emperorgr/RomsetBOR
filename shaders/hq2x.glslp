@@ -1,0 +1,21 @@
+# RomsetBOR bundled libretro GLSL preset.
+# Source: upstream libretro/glsl-shaders; see LICENSES.md for the license and source path.
+# The referenced shader source header is authoritative.
+shaders = 2
+shader0 = shader-files/hqx-pass1.glsl
+shader1 = shader-files/hqx-pass2.glsl
+
+filter_linear0 = false
+scale_type0 = source
+scale0 = 1.0
+
+filter_linear1 = false
+scale_type1 = source
+scale1 = 2.0
+
+textures = LUT
+LUT = resources/hq2x.png
+LUT_linear = false
+
+parameters = "SCALE"
+SCALE = 2.0

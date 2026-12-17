@@ -1,0 +1,65 @@
+RomsetBOR 1.0 beta - quick start (Windows x64; Linux/macOS BETA)
+==================================================================
+
+1. Unzip this folder anywhere. Keep the .exe, .dll, .info,
+   romsetbor-updater.exe, shaders and gamecontrollerdb.txt together.
+
+2. Run a game:
+       romsetbor.exe "C:\Games\My Game\My Game.pak"
+   romsetbor.exe has the 7 main engines. Use romsetbor_full.exe for the same
+   games plus the 36 extra OpenBOR builds.
+
+3. The engine is picked automatically (file-name tag, then pak contents).
+   Force one with:
+       romsetbor.exe "My Game.pak" --engine 4153
+   List the builds in the executable:
+       romsetbor.exe --list-engines
+
+4. Keyboard (player 1): arrows move, A attack, S attack 2, Q/W attack 3/4,
+   Z jump, X special, Enter start, Right Shift select, Esc quit.
+   F1 opens the options/move-list menu (pauses), F2 shows the input strip.
+   In the F1 menu: Check for updates, Check at startup (off by default), and
+   Rollback last update. Updates ask Yes/No, verify SHA-256 and swap after
+   exit; backups go to backups\updates\<timestamp>\. The update menu is
+   hidden when the game is started by Romset Studio.
+
+5. Quick exit: with --quick-exit (or quick_exit=on in romsetbor.ini), hold
+   Select+Start on a pad for 2 seconds, or press the quick-exit key (default
+   Esc), to save settings and close without the quit menu/outro. Without
+   --quick-exit, Esc closes the window normally.
+
+6. Settings, saves and logs go to OpenBOR\<engine>\ next to the executable.
+   Use --save-dir "RomsetBOR-data" to keep them elsewhere.
+
+7. Helpful options:
+       --skip-intro --auto-start          fast start
+       --allow-cheats                     expose the engine Cheat menu
+       --cheat-lives --cheat-credits      keep lives/credits high
+       --unlock-secrets --start-as NAME   character selection helpers
+       --fullscreen --scale 3             video
+       --controls my-controls.ini         remap pads/keys
+       --gameplay-test result.json        headless-style gameplay check
+       --auto-capture gameplay --capture-exit   save a gameplay PNG
+       --list-pads                        connected pad report
+
+8. Pad report without a game:
+       romsetbor.exe --list-pads
+   Live pad test:
+       romsetbor.exe --pad-test
+
+9. Libretro: put romsetbor_libretro.dll (or the _full core) next to its .info
+   file in the frontend's cores folder, then load a .pak as content. Save data
+   goes to <save directory>\OpenBOR\<engine>\.
+
+10. Video recording/auto-clip needs ffmpeg. Put ffmpeg.exe in tools\ffmpeg\
+    next to the exe, or pass --ffmpeg "C:\path\ffmpeg.exe". It is not bundled.
+
+Linux x64 and macOS (arm64/x64) packages are BETA builds; see README.md for
+dependencies, the unsigned macOS Right-click -> Open / xattr instructions and
+the Windows-only self-update note. Self-update does not exist on Linux/macOS.
+
+More options: README.md, RELEASE-NOTES-1.0-beta.md and docs/ROMSETBOR_OPTIONS.md.
+Tested games: docs/TESTED-GAMES.md.
+Licence and credits: LICENSE and CREDITS.md.
+Changes since FartsBOR: CHANGES.md.
+Feedback: https://github.com/emperorgr/RomsetBOR/issues

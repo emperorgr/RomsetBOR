@@ -1,0 +1,25 @@
+#!/bin/sh
+# Static SDL2 configuration for release builds. Links the bundled MinGW
+# libSDL2.a so the executable does not need SDL2.dll at runtime.
+# Use the dynamic logs/sdl2-config for a DLL-based debug build if preferred.
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+P="$ROOT/deps/sdl2-mingw/SDL2-2.30.9/x86_64-w64-mingw32"
+
+case "$1" in
+  --cflags)
+    echo "-I$P/include/SDL2 -DSDL_MAIN_HANDLED"
+    ;;
+  --libs|--static-libs)
+    echo "-L$P/lib $P/lib/libSDL2.a -lm -lkernel32 -luser32 -lgdi32 -lwinmm -limm32 -lole32 -loleaut32 -lversion -luuid -ladvapi32 -lsetupapi -lshell32 -ldinput8 -lopengl32"
+    ;;
+  --prefix)
+    echo "$P"
+    ;;
+  --version)
+    echo "2.30.9"
+    ;;
+  *)
+    echo "usage: $0 [--cflags|--libs|--static-libs|--prefix|--version]" >&2
+    exit 1
+    ;;
+esac

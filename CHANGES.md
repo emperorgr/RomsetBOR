@@ -1,0 +1,443 @@
+# Changes in RomsetBOR
+
+Everything below happened after the FartsBOR fork, newest first within each
+group. FartsBOR's first release was 2026-12-07; RomsetBOR's release label is
+**1.0 beta** (2026-12-14). The bundled OpenBOR engines keep their own upstream
+build numbers.
+
+## Public release docs and Linux/macOS CI (2026-12-18)
+
+* **README and release documents**: README rewritten for the first public
+  release at <https://github.com/emperorgr/RomsetBOR>, covering all fixes and
+  features since FartsBOR, Windows install/run, and marked **BETA** Linux x64
+  and macOS (arm64/x64) install/run sections (macOS is untested and unsigned;
+  right-click Open or `xattr -dr com.apple.quarantine`). Added
+  `RELEASE-NOTES-1.0-beta.md` and `.github/ISSUE_TEMPLATE/bug_report.md`.
+* **Tested-games document**: added `tools/gen_tested_games.py`, which reads the
+  sanitized `RomsetStudio.testresults.json` (and an optional read-only cheat
+  sweep for start-as rows) and generates `docs/TESTED-GAMES.md` with summary
+  counts, a "Passes all tests" section and other results with notes (no paths).
+* **Linux/macOS CI**: `.github/workflows/release.yml` now triggers on release
+  published and `workflow_dispatch`, builds the 7-engine Linux x64 standalone
+  and macOS arm64/x64 standalone packages, downloads the existing release
+  `SHA256SUMS.txt`, appends the new asset hashes and re-uploads with
+  `gh release upload --clobber`.
+* **Windows-only self-update on non-Windows builds**: the Makefile skips the
+  updater helper on non-Windows and the standalone host compiles out the
+  update menu/startup check on Linux/macOS; the Windows build is unchanged.
+  Linux standalone links SDL2 plus OpenGL (`-lGL`); macOS links the OpenGL
+  framework.
+* **Internal docs moved out of the public tree**: old batch notes, engine-test
+  notes, save-state feasibility note, release checklist and log reports moved
+  to the gitignored local `local_docs/` folder (not deleted).
+* **Windows release zip** rebuilt with the updated docs and regenerated
+  `SHA256SUMS.txt`.
+
+## Knights Of Valour biased pak offsets (2026-12-17)
+
+* **Engine 4153 profile**: the Knights Of Valour pak directory stores every
+  `filestart` with a constant `0x220d9` bias; the game's bundled exe subtracts
+  it in its cached reader. The new `OB_PROFILE_KOV` profile subtracts the bias
+  for Knights Of Valour paks.
+* **Build detector and character list**: `common/detect.c` also detects biased
+  offsets that are still inside the file size by checking the first file's
+  image/audio signature at byte 8 and at the stored offset, so `--list-characters`
+  and `--detect-build` read KoV paks correctly.
+
+## Self-update (2026-12-18)
+
+* **RomsetBOR self-update**: the F1 options menu (still pauses the game and
+  shows the move list) now has **Check for updates**, **Check at startup**
+  (OFF by default, saved as `check_updates_at_startup` in `romsetbor.ini`
+  without changing any other config line) and **Rollback last update**.
+  Checking shows the installed/latest version, the chosen asset and the
+  release notes, then asks Yes/No before downloading anything.
+* **GitHub release check/download** uses WinHTTP directly (no curl/extra
+  dependency): `https://api.github.com/repos/emperorgr/RomsetBOR/releases/latest`,
+  base URL overridable with `ROMSETBOR_UPDATE_API_BASE` (or
+  `RS_UPDATE_API_BASE`). The release format matches Romset Studio:
+  `romsetbor-windows-x86_64.zip` (or another Windows x64 RomsetBOR zip) plus
+  `SHA256SUMS.txt` (or `<asset>.sha256`). A missing hash or a SHA-256 mismatch
+  refuses the update before any engine file is touched or backed up. Zip paths
+  are validated; Saves/captures/OpenBOR/paks/config entries are refused.
+* **Safe swap and backups**: the verified zip is staged under `updates_tmp\`
+  and `romsetbor-updater.exe` (launched hidden) waits for the engine PID to
+  exit, copies the current engine files (including `romsetbor*.exe/.dll/.info`
+  and every overwritten file) to `backups\updates\<timestamp>\`, swaps the
+  staged files in and optionally relaunches. Rollback restores the newest
+  backup through the same helper and removes files that the update created.
+  Games, paks, `Saves\`, `captures\`, `OpenBOR\` user data and config are
+  never modified.
+* **Hidden from Romset Studio**: `ROMSET_STUDIO_LAUNCH=1` or `--studio-launch`
+  hides/disables the update menu items, startup checks and update run modes.
+  Romset Studio now sets `ROMSET_STUDIO_LAUNCH=1` when spawning engines.
+* **Diagnostics/tests**: `--check-updates` (JSON check, no download),
+  `--install-update` (verify/stage + helper), `--rollback-update`,
+  `--update-menu-dump` and `--save-check-at-startup on|off`; local fake HTTP
+  server tests in `test/test_self_update.py` cover config preservation, the
+  happy path/swap/backup/rollback, hash mismatch, missing hash, helper PID
+  wait and Studio-launch hiding. Version label stays **1.0 beta**.
+
+## Phase 6330 cheats + start-as/unlock fixes (2026-12-17)
+
+* **Engine 6330 direct cheat hooks**: ported the common cheat implementation
+  (`lives`, `credits` high-water, `health`/invincibility, `onehit`,
+  `unlock-secrets`, `--start-as`, `ROMBOR_CHEAT_JSON` status) into the extra
+  engine 6330 used by Final Fight LNS V04.3 and Napalm Hack v1.1b, respecting
+  its FFLNS deferred model loading (the roster is only marked selectable and
+  models load on demand; model header `type`/`secret` are peeked once when
+  caching). Added feature bits so Play/sweep enable the hooks. The other
+  extra engines are not selected by any library game and do not even expose
+  the settings/feature hooks, so they were left unchanged.
+* **Start-as reporting/validation**: `cheat_state` now reports the entity's
+  default player model instead of a temporary weapon model (`Cursor`/`endbox`
+  no longer hide the real character), JSON-escapes quoted model names
+  (`Solid_Snake"`), matches quoted names robustly and refuses non-player
+  utility models or models without an idle animation. Hidden-character
+  detection in `--list-characters` now emits the model type and the library's
+  character scanner ignores `type none` utility models.
+* **Crash fixes**: NULL auto-chain animation dereferences in `player_think`
+  are guarded across all main engines (fixes the 0xC0000005 when starting as
+  incomplete hidden `Mighty` models); `adjust_base` guards a NULL animation
+  (Crisis Evil 2 3D hidden `LSK_Fest`, now refused as unplayable by
+  `--start-as`); `unlock-secrets` pre-checks referenced sprite/palette assets
+  and skips hidden models with missing files (Shiva And Lisa I missing
+  `data/chars/misc/burn/boss/burn1.gif`) instead of exiting.
+* **Sweep**: full-library cheat sweep merged into the compatibility cache
+  with 0 FAIL / 0 CRASH rows; affected games and 20 passing regression games
+  (including SOR Z 3 3711, Batman 4153, Nintendo Vs Sega 7735, SORX v36
+  8025_webm, Scorer 7735, and both LNS 6330 games) re-tested with installed
+  engines, Play-like flags, hidden desktop and keep-awake.
+
+## Cheat fixes (2026-12-17)
+
+* **Credits cheat keeps the maximum**: `--cheat-credits` now tracks a per-player
+  and shared-credit high-water mark (like the lives cheat) instead of writing
+  `CONTINUES` every frame. Games whose baseline credit count is higher than
+  `CONTINUES` (for example Saint Seiya Death And Rebirth on 7555 and Vermilion
+  Sword on 4153) no longer drop to a lower credit count when the cheat is on.
+  Rebuilt `romsetbor.exe` and `romsetbor_full.exe` with 0 warnings; installed
+  into `the emulator folder` (backup
+  `romsetbor_backup_2026-12-17`).
+
+## Release hygiene, zero-warning builds and docs (2026-12-16)
+
+* **Zero-warning release builds**: all four Windows x64 release builds
+  (`romsetbor.exe`, `romsetbor_full.exe`, `romsetbor_libretro.dll`,
+  `romsetbor_full_libretro.dll`) rebuild from a clean `obj/` with no compiler,
+  preprocessor or linker warnings. Build logs are kept outside the repo under
+  `target/rs_logs/romsetbor-release-build-*.log`.
+  * `Makefile.common`: fixed the awk `\#` regexp escape warning.
+  * `common/libretro.c`: bounded `compute_paths()` and widened `engine_root`
+    so the `"%s%d/"` engine directory cannot truncate.
+  * `Makefile`: kept `-Wall` for host code and silenced the legacy upstream
+    engine/dependency warning categories (`-Wstringop-truncation`,
+    `-Wstringop-overflow`, `-Wformat-truncation`, `-Wformat-overflow`,
+    `-Wmisleading-indentation`, `-Wpointer-to-int-cast`, `-Waddress`,
+    `-Wmultistatement-macros`, `-Wmemset-elt-size`, `-Wmaybe-uninitialized`,
+    `-Wtautological-compare`, `-Wenum-int-mismatch`, `-Wunused-value`).
+  * Engine 7530: bounded NUL-terminated copies in `glue_set_paths()`,
+    `savelevelinfo()` and `selectplayer()`; removed the always-true platform
+    array check; matched `find_ent_here`/`set_blockpain` prototypes to their
+    enum parameters; fixed the `stringify` token append; guarded the
+    `_WIN32_WINNT` define in `ram.c`; printed `VT_PTR` values as 64-bit
+    unsigned; bounded the `fademusic` music-name copy.
+  * Other engines/deps: guarded `_WIN32_WINNT` in 7142/7555/7735/8025;
+    enlarged 3711 `jumpTargetType` to 2 bits so imported-script jump targets
+    (`jumpTargetType = 2`) are no longer truncated to 0; fixed the
+    `MAX_DOTS` off-by-one loop in 3711/4153; fixed host `main.c`,
+    `gl_video.c` and `fb_trace.c` truncation warnings.
+* **`--list-engines`**: now prints only the engine builds, one per line
+  (exactly 7 in `romsetbor.exe`, 43 in `romsetbor_full.exe`; `auto` is no
+  longer printed as if it were a build). `--engine auto` is unchanged.
+* **Documentation accuracy**: README/options corrected for extra-engine
+  auto-detection in the full build (still never a blind fallback), the
+  `--quick-exit` requirement for Select+Start, 6330's skip-intro/auto-start
+  support, width-based `--shader-auto`, current `romsetbor.exe` examples
+  instead of stale `fartsbor.exe` names, and stb_image_write 1.19 in
+  `CREDITS.md`. Per-file SPDX/licence headers added to the remaining guest
+  CRT shader includes and bundled `.glslp` presets; `shaders/LICENSES.md`
+  covers the full list.
+* **Release package**: `out-release/stage` and
+  `out-release/RomsetBOR-1.0-beta-win64.zip` rebuilt deterministically from
+  the fresh binaries and current docs/shaders, with regenerated
+  `SHA256SUMS.txt`. Engine start checks for all 7 main and 43 full builds and
+  the final verification results were recorded in a local release checklist
+  (kept outside the public tree).
+
+## Fix 4 new games + legacy compatibility (2026-12-15)
+
+* **Legacy 8025 assets and scripts**: restored static GIF/BMP/PCX loaders and Adam7
+  interlaced PNG decoding (`source/gamelib/loadimg.c`); legacy hard-coded special sprites
+  (`shadow1..6`, arrow) fall back from `.png` to `.gif/.bmp/.pcx`; `spriteq_add_sprite`
+  ignores an invalid (-1) sprite id. Added the legacy `SAMPLE_*` constants in 8025/7735/7555
+  and the old layout/runtime constants (`PLAYER_MIN_Z`, `PLAYER_MAX_Z`, `FRONTPANEL_Z`, ...)
+  in 8025. Malformed legacy `delay delay 555` lines use the old `atoi` fallback and `cancel`
+  may omit input steps. Top-level model `@script` no longer dereferences an uninitialised
+  animation (`ani_id` starts invalid), and `load_palette` uses 32-bit palette entries
+  (fixes the Marvel access violation).
+* **Direct PAK lookup**: enabled the pack-table hash index for the 8025 direct reader
+  (previously compiled only with `-DFAB`), and `isRawData()` now checks for a real loose
+  `data/models.txt` instead of any `data` folder in the working directory. Large paks
+  (Art of Fighting 888 MB, Marvel 587 MB, Sonic 515 MB) load in seconds instead of minutes.
+* **Skip-intro cutscenes**: `--skip-intro` also skips level-order cut scenes in 3711, 4153,
+  6391, 7555, 7735 and 8025, so Fighting Street's unskippable 39 s training GIF no longer
+  consumes the gameplay-test window.
+* **New games (8025/8025_webm, hidden/muted, 35 s target)**: Art of Fighting 3.0.4,
+  Marvel Infinity War 100a, Sonic Revolution v12, Streets of Rage X v36 and Fighting Street
+  1.0 all reach **Gameplay OK** (36.2 s / 38.0 s / 35.7 s / 36.0 s / 38.8 s). Art of
+  Fighting 3.0.4 additionally passed combo cheats; Marvel 100a lives/credits/one-hit.
+* **Regression**: SOR Z 3 (3711), Batman Metro City Mission (4153), Nintendo Vs Sega (7735),
+  Scorer (4153 and 7735), Final Fight LNS V04.3 and Napalm (6330) remain gameplay-passing.
+
+## Scorer 4153 + capture/input fixes (2026-12-15)
+
+* **Scorer on 4153/3711**: `execute_animation_script()` now checks that the script has a
+  `main` entry (`pinterpreter->pMainEntry`) before `Script_Execute`. Helper-only
+  animationscript files such as Scorer's `data/chars/misc/portFX.txt` (no `main`) no longer
+  raise `exception while executing script 'animationscript'` on New Game. Verified
+  `Gameplay OK` on 4153 (34.8 s, log score 20) and 7735 (34.9 s, log score 0).
+* **Gameplay/input start after engine load**: `retro_load_game()` releases the input and
+  gameplay bots as soon as `startup_done()` is true. Older engines write their
+  `Loading models ... Done!` lines directly to OpenBorLog, so the log-callback signal never
+  arrived and tests/captures waited for the two-minute frame fallback.
+* **Capture + video snap together**: when `--auto-clip` finishes with `--capture-exit`,
+  `finish_auto_capture()` saves the already-collected screenshots (`title.png`,
+  `gameplay.png`, ... and `capture.json`) before quitting; the old direct `quit` dropped
+  them when the clip finished first. Final Fight LNS V04.3: `title.png`, `gameplay.png`
+  and `preview.mp4` captured through the app media path on the hidden desktop, muted.
+
+## LNS crash + large-PAK index (2026-12-14)
+
+* **Final Fight LNS / Napalm after mode select**: deferred `load` entries were missing from
+  `findmodel()` when the select/skipselect/subclass/entity-model code asked for them,
+  causing a NULL dereference in `load_playable_list` (gdb). `findmodel_cached()` and the
+  select navigation now load the needed cache entry on demand; the LNS character roster is
+  no longer parsed up front. Napalm and V04.3 reach real gameplay (55.6 s / 55.4 s in the
+  bot, 14 / 21 entities).
+* **PAK directory index for packs above 2 GiB**: the 6330 direct 64-bit reader now caches
+  the PAK header once and looks names up in the filename list instead of re-reading the
+  whole 60k-entry header for every file. Startup and the select screen on V04.3 are fast.
+* **6330 lifecycle log to the host**: 6330 forwards `Loading models` / `Level Loaded` to the
+  standalone so its gameplay clock and input start at the right point.
+* **Gameplay test** no-frame watchdog raised from 10 s to 60 s; a long model/select load is
+  not a hang.
+
+## Engine choice + compatibility phase (2026-12-14)
+
+* **64-bit PAK32 reader in 6330** (V04.3, 2.7 GB): `paksize`, `pak_headerstart`,
+  `pak_headersize` and the header sector math are `long long`; files above 2 GiB use
+  the direct 64-bit reader. `common/detect.c` uses `_fseeki64/_ftelli64` on Windows.
+* **FFLNS deferred `load`**: under the `Final Fight LNS` profile, `load` models are
+  cached like `know` and parsed on demand in `spawn`; `cache_model` skips the startup
+  name peek for deferred entries. Napalm starts in 0.7 s and V04.3 in 14.8 s (own LNS
+  exe ~4 s). Profiles now reach the engine on a normal Play launch too.
+* **Long save paths (savefilestream)**: `dirExists` used a 128-byte buffer in all 42
+  engines; widened to 1024 bytes (`getPakName` too). Scorer's app-style long save path
+  now loads and plays on 7735/6391.
+* **Binary/NUL text files**: `getNewLineStart` advances one byte on NUL instead of
+  returning 0 (all 42 engines), and `init_videomodes` stops on a zero advance; Knights
+  Of Valour no longer hangs on its binary `video.txt`/encrypted data.
+* **Gameplay bot**: `--auto-start` presses Start through the title screen, the main
+  menu and the mode/select screens instead of jumping past the title; the app's
+  gameplay test passes it. Ikari Warriors 2010 on 4153 reaches 30 s of gameplay.
+
+## 1.0 beta release preparation (2026-12-14)
+
+* Version labels: the standalone banner, `--help`, `--version`, the startup
+  trace and `retro_get_system_info()` report **RomsetBOR 1.0 beta**; each
+  engine's own build number is unchanged. Romset Studio remains 1.0.0.
+* New release documents: this expanded README, `CREDITS.md`, `QUICKSTART.txt`,
+  a local release checklist and the local `RomsetBOR-1.0-beta-win64.zip` release
+  package with `SHA256SUMS.txt`.
+* `LICENSE` keeps OpenBOR's full BSD 3-clause text and original notices and
+  adds the RomsetBOR notice.
+
+## Crash fixes
+
+* **7735 PNG / Shell Shocked crash (2026-12-14).** Older engine sources typed
+  `UInt64` as `unsigned long` under `__x86_64__`. Every previous Windows
+  release was 32-bit, where `long` is 32 bits; the 64-bit LLP64 build truncated
+  `SwapMSB64()`, so every PNG signature compare failed and `loadsprite()`
+  returned NULL. Shell Shocked's PNG select/mode previews then raised a script
+  exception (`drawsprite(NULL, ...)`) and a follow-up `free()` exception at
+  shutdown. Backported the upstream 8025 `SInt64`/`UInt64` typedefs
+  (`s64`/`u64`) to engines 3711, 4153, 4432, 4453, 4456, 4574, 4580, 4583,
+  4596, 4624, 4626, 4642, 4665, 4682, 4696, 4742, 4750, 4905, 5134, 6119,
+  6175, 6187, 6196, 6212, 6223, 6238, 6258, 6271, 6276, 6291, 6297, 6315,
+  6325, 6330, 6384, 6385, 6391, 7142, 7530, 7555 and 7735. PNG assets now load
+  in every engine.
+* **3711 player-slot crash (2026-12-12).** 3711 now clears old `player[]`
+  entries on character select, matching the other engines. This removes the
+  A Tale Of Vengeance crash when the lives cheat was applied during selection.
+* **Import/compile crash in 3711 (2026-12-14).** 3711 received the working
+  `#import` implementation from 4153: imported scripts are indexed by function
+  name, calls resolve into the imported file, and the jump-target conversion no
+  longer overwrites the function pointer. Streets Of Rage Z 3 (Build 3780),
+  whose `animationscript` imports `pblock.c`, now compiles and plays.
+* **Model-cache abort during automation (2026-12-14).** The gameplay and
+  capture bots wait for the engine's model-cache log line before pressing
+  buttons. Pressing Start during a long load could abort the cache in large
+  mods (Final Fight Gold Plus LNS stopped at Zangief with "Invalid animation
+  name"). The gameplay test's no-gameplay timeout now starts after loading, and
+  a 20-second no-frame safety net still applies once the game has started.
+* **Startup pacing (2026-12-14).** The standalone host no longer paces startup
+  at 60 fps. It used to sleep between startup yields, so every model load waited
+  for the frame clock; large mods now load at full speed.
+
+## Compatibility
+
+* **Per-game compatibility profiles (2026-12-14).** Profiles are keyed by the
+  game path in `common/fb_profile.h` and passed to the engine through
+  `ob_engine_settings.compat_profile`:
+  * `Ghosts 'N Demons` — empty-value leniency for an uninitialised global used
+    as a numeric level-property value.
+  * `Final Fight LNS` — a 60-minute startup limit for the very large model
+    cache (about 37 minutes on the test machine).
+* **LNS fields in engine 6330 (2026-12-14).** Diffing the game's own
+  executable added entity properties `nextforcedirection` (one-shot direction
+  override for the next landed attack) and `overridenextforcedirection`, the
+  model command/entity property `ignore_projectile_wall_collision` (projectiles
+  pass through walls and obstacles), `flashoverride` with `overridesource` /
+  `overridetarget` sub-properties, and the `in_sa_count` openborvariant
+  (returns 0; the mod does not read it).
+* **2009-era layer functions (2026-12-14).** Engines 4153 and 6391 accept
+  `changebglayerproperty()` and `changefglayerproperty()` with
+  `index, "enabled", value`, and `changelevelproperty("rock", ...)` as an alias
+  of `rocking`. 4153 also accepts an uninitialised global as a numeric
+  level-property value for the Ghosts 'N Demons profile.
+* **`know` model aliases (2026-12-14).** A `know` model entry keeps its
+  `models.txt` name as an alias after the model file renames the cache entry
+  (for example `know ycoin` whose model is called `Yoshi Coin`). Level
+  `item`/spawn references by the original name resolve again on 3711, 4153,
+  6391, 7555, 7735 and 8025.
+* **Duplicate `background` lines (2026-12-14).** A second `background` line in
+  a level is warned about and ignored instead of stopping the level
+  ("Background is already defined!") on 3711, 4153, 6391, 7555, 7735, 8025 and
+  6330.
+* **SPAK reader (2026-12-12).** Read-only `SPAK` support was added to the
+  packfile layer of engines 3711 and 4153: `SPAK` detection in `pak_init`, a
+  direct table reader, per-handle data shift and cached mode disabled for SPAK.
+  Night Slashers X 2021 and Infection 2720 now load and reach gameplay on 3711.
+* **Pak offset shim (2026-12-12).** Valley-era PAK files that add a 32-bit base
+  to every `filestart` (Warriors of Fate 2013) are read through a validated
+  offset shim used by both detection and the engine readers. The first file must
+  still begin at byte 8 and every corrected entry must stay inside the data
+  area.
+* **64-bit large paks (2026-12-12).** Windows engine readers use 64-bit `lseek`,
+  so PAK32 archives above 2 GiB can be addressed where the rest of the build
+  supports it. Final Fight LNS Ultimate's 2.7 GB table (68,564 entries) is read;
+  remaining failures are engine/script and GIF-loader issues, not table
+  offsets.
+* **Sprite offset gfx properties (2026-12-13).** Sprite-offset graphics
+  properties used by newer mods are accepted by the relevant engines.
+* **Forced-engine retests (2026-12-12).** Fourteen games that failed under Auto
+  were re-tested and work with a forced engine: Aliens Survival, Castlevania
+  Dracula LCD, Final Fight Special Edition, Scorer and Super Final Fight Gold
+  Plus Lns on 4153; Night Slashers X Advanced on 6391; Ed Edd N Eddy, Evil
+  Dead 2, Final Fight Hyper 2, Final Fight Luta, Samurai Pizza Cats Demo 2,
+  Streets Of Fighting Final Edition, Streets Of Rage Silent Hill and TMNT Shell
+  Shocked on 7735.
+* **Per-game exception phase (2026-12-14).** Streets Of Rage Z 3, Ghosts 'N
+  Demons, Strider 2, Nintendo Vs Sega, TMNT Shell Shocked and Final Fight LNS
+  Ultimate Napalm Hack were re-tested. Five reached gameplay; FFLNS Napalm
+  loads to the main menu with no script errors after the 37-minute model cache,
+  but the automated bot does not reach gameplay.
+
+## Features
+
+* **Controllers and controls INI (2026-12-12, Batch E1).**
+  `gamecontrollerdb.txt`, raw joystick fallback, hot-plug,
+  `romsetbor_controls.ini`, per-player GUID lock, deadzone, analog D-pad,
+  fast-forward binding, macros, `--list-pads`, `--pad-test`, F1 move list and
+  F2 input strip.
+* **Exit-game combo (2026-12-12, refined 2026-12-13).** The host gained
+  `OB_ACTION_EXIT`, `exit`/`exit_game`/`quit` action names, `+` combinations,
+  `all_bindings` and `ob_input_exit_game()`. The default is
+  `gc:select+gc:start` held for 2 seconds; older controls files keep that
+  default, and keyboard Esc remains independent.
+* **Gameplay helpers (2026-12-12, Batch E2).** Cheat-menu override, skip intro,
+  auto-Start, fast-forward, quick exit, skip outro and skip endings.
+* **Direct cheats, unlocks and character tools (2026-12-12, Batch 2).** For the
+  seven main builds: `--cheat-lives`, `--cheat-credits`, `--cheat-health`,
+  `--cheat-onehit` and matching INI keys. `--unlock-secrets` exposes hidden
+  `type player` and `know` models; `--start-as <character>` skips selection;
+  `--list-characters` prints the roster as JSON; `--cheat-status` appends JSON
+  state for tests and Romset Studio. Extra builds log that the options are not
+  available.
+* **Gameplay test (2026-12-12, Batch 1w).** `--gameplay-test <json>` with
+  `--gameplay-seconds` and `--gameplay-exit`: skip intro, auto-start, auto-play
+  the first character on stage 1, and pass only after 30 seconds of real level
+  play with entities and advancing frames. Detects black/frozen screens, return
+  to menu, early game over, engine exit and frame hangs; writes one JSON result
+  and a `ROMBOR_GAMEPLAY_JSON` log line.
+* **Play-like gameplay driver (2026-12-13).** The bot walks, attacks and jumps
+  in a more game-like pattern instead of only pressing fixed buttons, and the
+  title/menu detector treats a custom title or menu level as a title rather than
+  gameplay.
+* **Skip-intro title/menu fix (2026-12-13, Batch 2c).** Skip-intro and the
+  gameplay verdicts now handle mods whose title screen is a normal level set,
+  and title captures are recorded correctly.
+* **Auto-capture and video snap (2026-12-12, Batch E4; mute/audio 2026-12-13,
+  Batch 1y).** `--auto-capture title,select,gameplay,gameover,stage` drives the
+  game and saves scored PNGs plus `capture.json`. F12 screenshots,
+  `--extract-assets`, F9 recording, `--auto-clip` and `--auto-clip-gameplay`
+  cover media capture. `--capture-mute on|off` mutes the SDL speaker queue
+  during capture while still feeding audio to the recorder; `--capture-audio
+  on|off` chooses whether the clip contains game audio. Video snap defaults to
+  30 seconds in Romset Studio and is saved as `preview.mp4`.
+* **OpenGL and shaders (2026-12-12, Batch E3).** libretro `.glslp` presets,
+  auto preset by resolution, integer/fit/stretch scaling, aspect modes,
+  shader hotkeys F3/F4 and offline `--render-preview`.
+* **Translation (2026-12-12, Batch E2).** `--translation` UTF-8 tables,
+  `[scene]`/`[script]` sections, ASCII transliteration, and `--dump-text` to
+  collect the strings actually displayed.
+* **Designed-build detection (2026-12-12, Batch E5).** `--detect-build`,
+  `--detect-build-batch`, command/script vocabularies generated from engine
+  sources, hints from logs/exe names/file-name tags, confidence scores and the
+  new "newest on a tie" Auto rule; `--auto-legacy` keeps the old rule.
+* **Self-contained libretro cores (2026-12-12).** Windows cores are built
+  without `libwinpthread-1.dll` and export `retro_init`, `retro_run`,
+  `retro_load_game` and `retro_get_system_info`. `tools/build-dll-main.sh` and
+  `tools/build-dll-full.sh` produce the main and full cores.
+* **Headless smoke-test frontend (2026-12-12).** A Windows build of
+  `test/frontend` runs a fixed number of frames and can dump frames/audio
+  without a window.
+
+## Tooling and distribution
+
+* **Renamed to RomsetBOR (2026-12-12).** Executables are `romsetbor.exe`,
+  `romsetbor_full.exe`, `romsetbor_libretro.dll` and
+  `romsetbor_full_libretro.dll`; host config files are `romsetbor.ini` and
+  `romsetbor_controls.ini`; the trace environment variable is
+  `ROMSETBOR_TRACE` (`FB_TRACE` is still read as a fallback).
+* **Build scripts (2026-12-12).** `tools/build-release-main.sh`,
+  `tools/build-release-full.sh`, `tools/build-dll-main.sh`,
+  `tools/build-dll-full.sh`, `test/build_frontend_win.sh` and
+  `tools/sdl2-config-static`; release builds link SDL2 statically and write UCRT64
+  logs under `logs/`.
+* **Engine import and table generation (2026-12-12).**
+  `tools/import_engine.py`, `gen_engine_table.py`, `gen_detect_tables.py`,
+  `pak_fix_magic.py`, `pak_replace.py` and `sorx_renamable.py` document and
+  automate the upstream build import and detection vocabularies.
+* **Library and testing documentation (2026-12-12/13).**
+  `docs/ROMSETBOR_OPTIONS.md` records the option surface; the batch, test
+  matrix and cleanup notes are kept in the local internal docs folder.
+* **Release package (2026-12-14).** `out-release/RomsetBOR-1.0-beta-win64.zip`
+  contains both executables, both libretro cores and `.info` files, README,
+  LICENSE, CREDITS, CHANGES, QUICKSTART, `gamecontrollerdb.txt`, the shader
+  presets and `SHA256SUMS.txt`.
+* **Cleanup (2026-12-12, Batch 2).** Old FartsBOR build/test output, maps and
+  logs were removed; release scripts moved to `tools/`.
+
+## Inherited from FartsBOR (2026-12-07 baseline)
+
+FartsBOR already provided the multi-engine OpenBOR loader, the controller
+database and controls INI, cheat-menu override, skip intro/auto-Start, skip
+outro/endings, OpenGL renderer with GLSL presets, screenshots/auto-capture,
+video recording, asset extraction, translation hooks, F1/F2 overlays and
+`--detect-build`. RomsetBOR keeps those features; the sections above describe
+what changed after the fork. FartsBOR is by zanac:
+<https://github.com/zanac/FartsBOR>. OpenBOR is by the OpenBOR Team / Senile
+Team, maintained upstream by DCurrent and contributors:
+<https://github.com/DCurrent/openbor>.

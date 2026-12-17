@@ -1,0 +1,155 @@
+# RomsetBOR 1.0 beta release builds for Linux x64 and macOS (BETA).
+#
+# Triggers:
+#   - release: published  (uses the published release tag)
+#   - workflow_dispatch   (provide the existing release tag in "tag")
+#
+# Builds the 7 main engines as a standalone program on Linux x64 and on macOS
+# (arm64 on macos-latest and x64 on the Intel runner), packages the archives,
+# appends their SHA-256 hashes to the release's existing SHA256SUMS.txt and
+# re-uploads everything with gh release upload --clobber.
+#
+# Self-update is Windows-only; no updater helper is built here.
+name: Release Linux and macOS BETA builds
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to build and upload Linux/macOS assets for"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  linux-x64:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential libsdl2-dev libgl1-mesa-dev \
+            libpng-dev libvorbis-dev libogg-dev zlib1g-dev
+      - name: Build standalone (7 main engines)
+        run: |
+          make -j"$(nproc)" platform=unix \
+            ENGINES="3711 4153 6391 7555 7735 8025 8025_webm" \
+            standalone
+      - name: Package
+        run: |
+          set -euo pipefail
+          PKG="romsetbor-1.0-beta-linux-x64"
+          rm -rf "dist/$PKG"
+          mkdir -p "dist/$PKG/docs" "dist/$PKG/shaders"
+          cp romsetbor README.md LICENSE CREDITS.md CHANGES.md QUICKSTART.txt \
+             README-OpenBOR.md RELEASE-NOTES-1.0-beta.md gamecontrollerdb.txt \
+             "dist/$PKG/"
+          cp docs/ROMSETBOR_OPTIONS.md docs/TESTED-GAMES.md "dist/$PKG/docs/"
+          cp -R shaders/. "dist/$PKG/shaders/"
+          chmod +x "dist/$PKG/romsetbor"
+          tar -C dist -czf "dist/$PKG.tar.gz" "$PKG"
+          ls -lh "dist/$PKG.tar.gz"
+      - name: Upload Linux artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: romsetbor-linux-x64
+          path: dist/romsetbor-1.0-beta-linux-x64.tar.gz
+          if-no-files-found: error
+
+  macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-latest
+            package: romsetbor-1.0-beta-macos-arm64
+          - arch: x64
+            runner: macos-15-intel
+            package: romsetbor-1.0-beta-macos-x64
+    runs-on: ${{ matrix.runner }}
+    # x64 is best-effort ("+x64 if built"); arm64 is required.
+    continue-on-error: ${{ matrix.arch == 'x64' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install SDL2
+        run: brew install sdl2
+      - name: Build standalone (7 main engines)
+        run: |
+          set -euo pipefail
+          SDL2_PREFIX="$(brew --prefix sdl2)"
+          make -j"$(sysctl -n hw.ncpu)" platform=osx \
+            SDL2_CONFIG="$SDL2_PREFIX/bin/sdl2-config" \
+            ENGINES="3711 4153 6391 7555 7735 8025 8025_webm" \
+            standalone
+      - name: Package
+        run: |
+          set -euo pipefail
+          PKG="${{ matrix.package }}"
+          rm -rf "dist/$PKG"
+          mkdir -p "dist/$PKG/docs" "dist/$PKG/shaders"
+          cp romsetbor README.md LICENSE CREDITS.md CHANGES.md QUICKSTART.txt \
+             README-OpenBOR.md RELEASE-NOTES-1.0-beta.md gamecontrollerdb.txt \
+             "dist/$PKG/"
+          cp docs/ROMSETBOR_OPTIONS.md docs/TESTED-GAMES.md "dist/$PKG/docs/"
+          cp -R shaders/. "dist/$PKG/shaders/"
+          chmod +x "dist/$PKG/romsetbor"
+          (cd dist && zip -9 -r "$PKG.zip" "$PKG")
+          ls -lh "dist/$PKG.zip"
+      - name: Upload macOS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: romsetbor-macos-${{ matrix.arch }}
+          path: dist/${{ matrix.package }}.zip
+          if-no-files-found: error
+
+  publish-checksums:
+    needs: [linux-x64, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Upload packages and update SHA256SUMS.txt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [ -z "$TAG" ]; then
+            echo "::error::No release tag was provided"
+            exit 1
+          fi
+          mkdir -p upload existing
+          cp artifacts/romsetbor-1.0-beta-linux-x64.tar.gz upload/
+          for f in artifacts/romsetbor-1.0-beta-macos-arm64.zip \
+                   artifacts/romsetbor-1.0-beta-macos-x64.zip; do
+            if [ -f "$f" ]; then
+              cp "$f" upload/
+            fi
+          done
+          if gh release download "$TAG" --repo "$REPO" \
+               --pattern SHA256SUMS.txt --dir existing; then
+            cp existing/SHA256SUMS.txt SHA256SUMS.txt
+          else
+            : > SHA256SUMS.txt
+          fi
+          # Replace any previous entries for the assets this workflow uploads.
+          awk '!/  romsetbor-1\.0-beta-(linux-x64\.tar\.gz|macos-(arm64|x64)\.zip)$/' \
+            SHA256SUMS.txt > SHA256SUMS.new || true
+          mv SHA256SUMS.new SHA256SUMS.txt
+          (cd upload && sha256sum romsetbor-1.0-beta-*) >> SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          gh release upload "$TAG" upload/* SHA256SUMS.txt \
+            --repo "$REPO" --clobber
