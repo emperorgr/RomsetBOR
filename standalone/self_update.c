@@ -25,6 +25,73 @@
 #define SU_API_DEFAULT "https://api.github.com"
 #define SU_API_REPO "emperorgr/RomsetBOR"
 
+typedef struct
+{
+    char *data;
+    size_t len;
+    size_t cap;
+} SuBuf;
+
+static int buf_reserve(SuBuf *b, size_t extra)
+{
+    size_t need;
+    char *p;
+    if (!b)
+        return 0;
+    if (extra > (size_t)-1 - b->len - 1)
+        return 0;
+    need = b->len + extra + 1;
+    if (need <= b->cap)
+        return 1;
+    if (b->cap == 0)
+        b->cap = 256;
+    while (b->cap < need)
+    {
+        if (b->cap > ((size_t)-1) / 2)
+        {
+            b->cap = need;
+            break;
+        }
+        b->cap *= 2;
+    }
+    p = (char *)realloc(b->data, b->cap);
+    if (!p)
+        return 0;
+    b->data = p;
+    return 1;
+}
+
+static int buf_append(SuBuf *b, const void *data, size_t n)
+{
+    if (!buf_reserve(b, n))
+        return 0;
+    if (n)
+        memcpy(b->data + b->len, data, n);
+    b->len += n;
+    b->data[b->len] = 0;
+    return 1;
+}
+
+static int buf_append_str(SuBuf *b, const char *s)
+{
+    return buf_append(b, s, strlen(s));
+}
+
+static int buf_append_char(SuBuf *b, char c)
+{
+    return buf_append(b, &c, 1);
+}
+
+static void buf_free(SuBuf *b)
+{
+    if (b)
+    {
+        free(b->data);
+        b->data = NULL;
+        b->len = b->cap = 0;
+    }
+}
+
 #ifdef _WIN32
 
 #include <windows.h>
@@ -167,73 +234,6 @@ static int su_is_hex64(const char *s)
         if (!isxdigit((unsigned char)s[i]))
             return 0;
     return 1;
-}
-
-typedef struct
-{
-    char *data;
-    size_t len;
-    size_t cap;
-} SuBuf;
-
-static int buf_reserve(SuBuf *b, size_t extra)
-{
-    size_t need;
-    char *p;
-    if (!b)
-        return 0;
-    if (extra > (size_t)-1 - b->len - 1)
-        return 0;
-    need = b->len + extra + 1;
-    if (need <= b->cap)
-        return 1;
-    if (b->cap == 0)
-        b->cap = 256;
-    while (b->cap < need)
-    {
-        if (b->cap > ((size_t)-1) / 2)
-        {
-            b->cap = need;
-            break;
-        }
-        b->cap *= 2;
-    }
-    p = (char *)realloc(b->data, b->cap);
-    if (!p)
-        return 0;
-    b->data = p;
-    return 1;
-}
-
-static int buf_append(SuBuf *b, const void *data, size_t n)
-{
-    if (!buf_reserve(b, n))
-        return 0;
-    if (n)
-        memcpy(b->data + b->len, data, n);
-    b->len += n;
-    b->data[b->len] = 0;
-    return 1;
-}
-
-static int buf_append_str(SuBuf *b, const char *s)
-{
-    return buf_append(b, s, strlen(s));
-}
-
-static int buf_append_char(SuBuf *b, char c)
-{
-    return buf_append(b, &c, 1);
-}
-
-static void buf_free(SuBuf *b)
-{
-    if (b)
-    {
-        free(b->data);
-        b->data = NULL;
-        b->len = b->cap = 0;
-    }
 }
 
 static int mkdir_one(const char *path)
