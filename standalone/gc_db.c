@@ -10,7 +10,19 @@
 /* .incbin is supported by GNU as on the Unix targets too. */
 #endif
 
-#if defined(__GNUC__)
+#if defined(__APPLE__)
+/* Mach-O assembler syntax (Apple clang integrated assembler). */
+__asm__(
+    ".section __TEXT,__const\n"
+    ".p2align 4\n"
+    ".globl _ob_gc_db\n"
+    "_ob_gc_db:\n"
+    ".incbin \"standalone/gamecontrollerdb.txt\"\n"
+    ".globl _ob_gc_db_end\n"
+    "_ob_gc_db_end:\n"
+    ".byte 0\n"
+    ".text\n");
+#elif defined(__GNUC__)
 __asm__(
     ".section .rodata\n"
     ".balign 16\n"
