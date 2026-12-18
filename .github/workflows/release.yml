@@ -48,7 +48,7 @@ jobs:
           rm -rf "dist/$PKG"
           mkdir -p "dist/$PKG/docs" "dist/$PKG/shaders"
           cp romsetbor README.md LICENSE CREDITS.md CHANGES.md QUICKSTART.txt \
-             README-OpenBOR.md RELEASE-NOTES-1.0-beta.md gamecontrollerdb.txt \
+             README-OpenBOR.md RELEASE-NOTES-1.0-beta.md standalone/gamecontrollerdb.txt \
              "dist/$PKG/"
           cp docs/ROMSETBOR_OPTIONS.md docs/TESTED-GAMES.md "dist/$PKG/docs/"
           cp -R shaders/. "dist/$PKG/shaders/"
@@ -95,7 +95,7 @@ jobs:
           rm -rf "dist/$PKG"
           mkdir -p "dist/$PKG/docs" "dist/$PKG/shaders"
           cp romsetbor README.md LICENSE CREDITS.md CHANGES.md QUICKSTART.txt \
-             README-OpenBOR.md RELEASE-NOTES-1.0-beta.md gamecontrollerdb.txt \
+             README-OpenBOR.md RELEASE-NOTES-1.0-beta.md standalone/gamecontrollerdb.txt \
              "dist/$PKG/"
           cp docs/ROMSETBOR_OPTIONS.md docs/TESTED-GAMES.md "dist/$PKG/docs/"
           cp -R shaders/. "dist/$PKG/shaders/"

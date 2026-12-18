@@ -70,6 +70,15 @@ endif
 
 include Makefile.common
 
+ifeq ($(platform), osx)
+   # macOS has no <malloc.h>; the shim maps it to <stdlib.h> and provides a
+   # zeroed mallinfo() for the engines' memory-usage log lines.
+   INCFLAGS += -I$(CORE_DIR)/compat/macos
+   # Engine sources call strcasecmp/strncasecmp via stricmp macros; make sure
+   # the declarations from <strings.h> are always visible to clang.
+   CFLAGS += -include strings.h
+endif
+
 # WebM playback (engine 8025_webm) decodes in threads (Win32 threads on Windows)
 ifneq ($(filter 8025_webm,$(ENGINES_BUILT)),)
    ifneq ($(platform), win)
