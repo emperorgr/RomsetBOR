@@ -78,14 +78,143 @@ jobs:
     continue-on-error: ${{ matrix.arch == 'x64' }}
     steps:
       - uses: actions/checkout@v4
-      - name: Install SDL2
-        run: brew install sdl2
+      - name: Install SDL2 and dependencies
+        run: brew install sdl2 libpng libvorbis libogg pkg-config
+      - name: Configure SDL2 build flags
+        run: |
+          set -euo pipefail
+          brew_prefix() {
+            brew --prefix "$1" 2>/dev/null || true
+          }
+          BREW_PREFIX="$(brew --prefix)"
+          SDL2_PREFIX="$(brew_prefix sdl2)"
+          SDL2_COMPAT_PREFIX="$(brew_prefix sdl2-compat)"
+
+          # Homebrew's sdl2 formula is sdl2-compat. Prefer its prefix, then
+          # the HOMEBREW_PREFIX where its files are linked.
+          SDL2_PREFIXES=()
+          for p in "$SDL2_PREFIX" "$SDL2_COMPAT_PREFIX" "$BREW_PREFIX"; do
+            if [ -n "$p" ] && [ -d "$p" ]; then
+              SDL2_PREFIXES+=("$p")
+            fi
+          done
+
+          PKG_CONFIG_PATH="${PKG_CONFIG_PATH:-}"
+          for p in "${SDL2_PREFIXES[@]}"; do
+            if [ -d "$p/lib/pkgconfig" ]; then
+              case ":${PKG_CONFIG_PATH}:" in
+                *":$p/lib/pkgconfig:"*) ;;
+                *)
+                  PKG_CONFIG_PATH="$p/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+                  ;;
+              esac
+            fi
+          done
+          export PKG_CONFIG_PATH
+
+          SDL2_INCLUDE=""
+          SDL2_LIBDIR=""
+          for p in "${SDL2_PREFIXES[@]}"; do
+            if [ -z "$SDL2_INCLUDE" ] && [ -f "$p/include/SDL2/SDL.h" ]; then
+              SDL2_INCLUDE="$p/include/SDL2"
+            fi
+            if [ -z "$SDL2_LIBDIR" ] && ls "$p"/lib/libSDL2* >/dev/null 2>&1; then
+              SDL2_LIBDIR="$p/lib"
+            fi
+          done
+          if [ -z "$SDL2_INCLUDE" ]; then
+            for d in "$BREW_PREFIX"/opt/sdl2*/include/SDL2 \
+                     "$BREW_PREFIX"/Cellar/sdl2*/*/include/SDL2; do
+              if [ -f "$d/SDL.h" ]; then
+                SDL2_INCLUDE="$d"
+                break
+              fi
+            done
+          fi
+          if [ -z "$SDL2_LIBDIR" ]; then
+            for d in "$BREW_PREFIX"/opt/sdl2*/lib \
+                     "$BREW_PREFIX"/Cellar/sdl2*/*/lib; do
+              if ls "$d"/libSDL2* >/dev/null 2>&1; then
+                SDL2_LIBDIR="$d"
+                break
+              fi
+            done
+          fi
+          if [ -z "$SDL2_INCLUDE" ] || [ -z "$SDL2_LIBDIR" ]; then
+            echo "::error::Could not locate Homebrew SDL2 (include='$SDL2_INCLUDE', lib='$SDL2_LIBDIR')"
+            brew list --versions sdl2 sdl2-compat sdl3 || true
+            find "$BREW_PREFIX" -maxdepth 6 \
+              \( -name SDL.h -o -name 'libSDL2*' \) -print 2>/dev/null || true
+            exit 1
+          fi
+
+          SDL2_CONFIG_PATH=""
+          for p in "${SDL2_PREFIXES[@]}"; do
+            if [ -x "$p/bin/sdl2-config" ]; then
+              SDL2_CONFIG_PATH="$p/bin/sdl2-config"
+              break
+            fi
+          done
+          if [ -z "$SDL2_CONFIG_PATH" ] && command -v sdl2-config >/dev/null 2>&1; then
+            SDL2_CONFIG_PATH="$(command -v sdl2-config)"
+          fi
+
+          SDL_CFLAGS=""
+          SDL2_LIBS=""
+          if [ -n "$SDL2_CONFIG_PATH" ]; then
+            echo "sdl2-config: $SDL2_CONFIG_PATH"
+            "$SDL2_CONFIG_PATH" --version || true
+            SDL_CFLAGS="$("$SDL2_CONFIG_PATH" --cflags 2>/dev/null || true)"
+            SDL2_LIBS="$("$SDL2_CONFIG_PATH" --libs 2>/dev/null || true)"
+            echo "sdl2-config --cflags: $SDL_CFLAGS"
+            echo "sdl2-config --libs: $SDL2_LIBS"
+          fi
+          if [ -z "$SDL_CFLAGS" ] || [ -z "$SDL2_LIBS" ]; then
+            if command -v pkg-config >/dev/null 2>&1; then
+              PKG_CFLAGS="$(pkg-config --cflags sdl2 2>/dev/null || true)"
+              PKG_LIBS="$(pkg-config --libs sdl2 2>/dev/null || true)"
+              echo "pkg-config sdl2 --cflags: $PKG_CFLAGS"
+              echo "pkg-config sdl2 --libs: $PKG_LIBS"
+              if [ -z "$SDL_CFLAGS" ]; then SDL_CFLAGS="$PKG_CFLAGS"; fi
+              if [ -z "$SDL2_LIBS" ]; then SDL2_LIBS="$PKG_LIBS"; fi
+            fi
+          fi
+
+          # Explicit fallback guarantees the SDL2 include and library paths
+          # even if sdl2-config and pkg-config return nothing.
+          if [ -z "$SDL_CFLAGS" ]; then SDL_CFLAGS="-D_THREAD_SAFE"; fi
+          SDL_CFLAGS="-I$SDL2_INCLUDE $SDL_CFLAGS"
+          case " $SDL2_LIBS " in
+            *" -lSDL2 "*) ;;
+            *) SDL2_LIBS="${SDL2_LIBS:+$SDL2_LIBS }-lSDL2" ;;
+          esac
+          SDL2_LIBS="-L$SDL2_LIBDIR $SDL2_LIBS"
+
+          # GNU make imports CFLAGS/LDFLAGS from the environment and appends
+          # its own flags; LDFLAGS carries the SDL2 library search path.
+          CFLAGS="${CFLAGS:-} $SDL_CFLAGS"
+          LDFLAGS="${LDFLAGS:-} -L$SDL2_LIBDIR"
+          export CFLAGS LDFLAGS PKG_CONFIG_PATH
+          echo "CFLAGS=$CFLAGS"
+          echo "LDFLAGS=$LDFLAGS"
+          echo "PKG_CONFIG_PATH=$PKG_CONFIG_PATH"
+          echo "SDL2 flags: $SDL_CFLAGS $SDL2_LIBS"
+          {
+            echo "CFLAGS=$CFLAGS"
+            echo "LDFLAGS=$LDFLAGS"
+            echo "PKG_CONFIG_PATH=$PKG_CONFIG_PATH"
+            if [ -n "$SDL2_CONFIG_PATH" ]; then
+              echo "SDL2_CONFIG=$SDL2_CONFIG_PATH"
+            fi
+          } >> "$GITHUB_ENV"
       - name: Build standalone (7 main engines)
         run: |
           set -euo pipefail
-          SDL2_PREFIX="$(brew --prefix sdl2)"
+          echo "CFLAGS=$CFLAGS"
+          echo "LDFLAGS=$LDFLAGS"
+          echo "PKG_CONFIG_PATH=$PKG_CONFIG_PATH"
+          echo "SDL2_CONFIG=${SDL2_CONFIG:-}"
           make -j"$(sysctl -n hw.ncpu)" platform=osx \
-            SDL2_CONFIG="$SDL2_PREFIX/bin/sdl2-config" \
             ENGINES="3711 4153 6391 7555 7735 8025 8025_webm" \
             standalone
       - name: Package
@@ -111,6 +240,7 @@ jobs:
 
   publish-checksums:
     needs: [linux-x64, macos]
+    if: always()
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -132,23 +262,35 @@ jobs:
             exit 1
           fi
           mkdir -p upload existing
-          cp artifacts/romsetbor-1.0-beta-linux-x64.tar.gz upload/
-          for f in artifacts/romsetbor-1.0-beta-macos-arm64.zip \
+          count=0
+          for f in artifacts/romsetbor-1.0-beta-linux-x64.tar.gz \
+                   artifacts/romsetbor-1.0-beta-macos-arm64.zip \
                    artifacts/romsetbor-1.0-beta-macos-x64.zip; do
             if [ -f "$f" ]; then
               cp "$f" upload/
+              echo "Found artifact: $(basename "$f")"
+              count=$((count + 1))
+            else
+              echo "Missing artifact: $(basename "$f")"
             fi
           done
+          if [ "$count" -eq 0 ]; then
+            echo "::error::No platform build artifacts were produced; nothing to publish"
+            exit 1
+          fi
           if gh release download "$TAG" --repo "$REPO" \
                --pattern SHA256SUMS.txt --dir existing; then
             cp existing/SHA256SUMS.txt SHA256SUMS.txt
           else
             : > SHA256SUMS.txt
           fi
-          # Replace any previous entries for the assets this workflow uploads.
-          awk '!/  romsetbor-1\.0-beta-(linux-x64\.tar\.gz|macos-(arm64|x64)\.zip)$/' \
-            SHA256SUMS.txt > SHA256SUMS.new || true
-          mv SHA256SUMS.new SHA256SUMS.txt
+          # Merge into the existing SHA256SUMS.txt: replace only entries for
+          # artifacts being re-uploaded, keeping checksums for other assets.
+          for f in upload/*; do
+            name="$(basename "$f")"
+            awk -v name="$name" '$2 != name' SHA256SUMS.txt > SHA256SUMS.new
+            mv SHA256SUMS.new SHA256SUMS.txt
+          done
           (cd upload && sha256sum romsetbor-1.0-beta-*) >> SHA256SUMS.txt
           cat SHA256SUMS.txt
           gh release upload "$TAG" upload/* SHA256SUMS.txt \

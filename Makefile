@@ -204,10 +204,30 @@ else
       SDL_LIBS += -lGL -ldl
    endif
    ifeq ($(platform), osx)
+      # Homebrew's sdl2-compat may not provide a usable sdl2-config at the
+      # expected path. Fall back to pkg-config or the Homebrew prefix so the
+      # macOS link still gets -lSDL2. Linux/Windows behaviour is unchanged.
+      SDL2_BREW_PREFIX := $(shell brew --prefix sdl2 2>/dev/null || brew --prefix 2>/dev/null)
+      SDL_LIBS := $(shell $(SDL2_CONFIG) --libs 2>/dev/null)
+      ifeq ($(strip $(SDL_LIBS)),)
+         SDL_LIBS := $(shell pkg-config --libs sdl2 2>/dev/null)
+      endif
+      ifeq ($(strip $(SDL_LIBS)),)
+         SDL_LIBS := -L$(SDL2_BREW_PREFIX)/lib -lSDL2
+      endif
       SDL_LIBS += -framework OpenGL
    endif
 endif
 SDL_CFLAGS = $(shell $(SDL2_CONFIG) --cflags)
+ifeq ($(platform), osx)
+   SDL_CFLAGS := $(shell $(SDL2_CONFIG) --cflags 2>/dev/null)
+   ifeq ($(strip $(SDL_CFLAGS)),)
+      SDL_CFLAGS := $(shell pkg-config --cflags sdl2 2>/dev/null)
+   endif
+   ifeq ($(strip $(SDL_CFLAGS)),)
+      SDL_CFLAGS := -I$(SDL2_BREW_PREFIX)/include/SDL2 -D_THREAD_SAFE
+   endif
+endif
 
 STANDALONE_OBJECTS := \
 	$(OBJDIR)/$(ENGINE_SET)/standalone/main.o \
