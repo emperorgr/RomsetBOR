@@ -41,6 +41,7 @@ OBJCOPY ?= objcopy
 OBJDUMP ?= objdump
 LIBS := -lm
 SYM_PREFIX :=
+STANDALONE_LDFLAGS :=
 
 ifeq ($(platform), unix)
    TARGET  := $(TARGET_NAME)_libretro.so
@@ -53,6 +54,11 @@ else ifeq ($(platform), osx)
    SHARED  := -dynamiclib
    DEFINES += -DLINUX -DDARWIN
    SYM_PREFIX := _
+   # Legacy OpenBOR headers use #pragma pack(4), placing some relocated
+   # pointers on 4-byte boundaries. Modern arm64 Mach-O linkers reject those
+   # when chained fixups are enabled, so use classic rebase/bind fixups for
+   # the macOS standalone executable.
+   STANDALONE_LDFLAGS += -Wl,-no_fixup_chains
    ifneq ($(arch),)
       CFLAGS  += -arch $(arch)
       LDFLAGS += -arch $(arch)
@@ -252,7 +258,7 @@ $(OBJDIR)/$(ENGINE_SET)/standalone/%.o: standalone/%.c
 standalone: $(STANDALONE) $(UPDATER)
 
 $(STANDALONE): $(OBJECTS) $(ENGINE_OBJECTS) $(STANDALONE_OBJECTS)
-	$(CC) $(LDFLAGS) -o $@ $(STANDALONE_OBJECTS) $(OBJECTS) $(ENGINE_OBJECTS) $(SDL_LIBS) $(LIBS)
+	$(CC) $(LDFLAGS) $(STANDALONE_LDFLAGS) -o $@ $(STANDALONE_OBJECTS) $(OBJECTS) $(ENGINE_OBJECTS) $(SDL_LIBS) $(LIBS)
 
 ifeq ($(platform), win)
 $(UPDATER): $(UPDATER_OBJ)
