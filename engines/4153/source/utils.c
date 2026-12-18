@@ -24,8 +24,9 @@
 #include <dirent.h>
 #endif
 
-#ifdef _POSIX_SOURCE
+#if defined(_POSIX_SOURCE) || defined(LINUX) || defined(DARWIN)
 #include <sys/stat.h>
+#include <unistd.h>
 #endif
 
 #ifdef SDL

@@ -69,7 +69,7 @@ cothread_t co_create(unsigned int size, void (*entrypoint)(void))
 	uint64_t *ptr     = NULL;
    cothread_t handle = 0;
    size              = (size + 1023) & ~1023;
-#if HAVE_POSIX_MEMALIGN >= 1
+#if defined(__APPLE__) || HAVE_POSIX_MEMALIGN >= 1
    if (posix_memalign(&handle, 1024, size + 512) < 0)
       return 0;
 #else
