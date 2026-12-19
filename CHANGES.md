@@ -7,6 +7,16 @@ engines keep their own upstream build numbers.
 
 ## RomsetBOR 1.0 beta 2 (2026-12-19)
 
+* **Classic Fantasy Advanced Alpha fails on engine 3711 after character select**:
+  the first level (`data/levels/town0.txt`) has 44 walls but engine 3711 had
+  the fixed `LEVEL_MAX_WALLS` limit of 40 and aborted with
+  `load_level ... Too many walls in level (check LEVEL_MAX_WALLS)!`; later
+  levels use up to 196 walls. Engine 3711's limit is now 256, and walls beyond
+  the limit are skipped with one warning per level instead of failing the
+  load (levels with up to 40 walls are unchanged). Verified by the manual
+  title -> Start -> select path for all 7 characters and 2 players on 3711
+  (all reach `Level Loaded: data/levels/town0.txt`), plus a 40 s auto-start
+  gameplay test (`Gameplay OK`) and the 15-game regression (15/15).
 * **Move macros (one button = special move)**:
   * New read-only per-game file `<game>.macros.json` next to the pak, or
     `--macros <file>` override; entries choose trigger (physical gamepad

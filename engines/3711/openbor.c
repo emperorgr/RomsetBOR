@@ -8927,6 +8927,7 @@ void load_level(char *filename){
 	s_layer* panels[LEVEL_MAX_PANELS][3];
 	int order[LEVEL_MAX_PANELS];
 	int panelcount = 0;
+	int wall_warned = 0;
 
 	unload_level();
 
@@ -9418,8 +9419,11 @@ void load_level(char *filename){
 				break;
 			case CMD_LEVEL_WALL:
 				if(level->numwalls >= LEVEL_MAX_WALLS) {
-					errormessage = "Too many walls in level (check LEVEL_MAX_WALLS)!";
-					goto lCleanup;
+					if(!wall_warned) {
+						printf("\nWARNING: %s: more than %d walls in level; extra walls ignored\n", filename, LEVEL_MAX_WALLS);
+						wall_warned = 1;
+					}
+					break;
 				}
 				level->walls[level->numwalls][0] = GET_FLOAT_ARG(1);
 				level->walls[level->numwalls][1] = GET_FLOAT_ARG(2);
