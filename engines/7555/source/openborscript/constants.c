@@ -1540,6 +1540,23 @@ int mapstrings_transconst(ScriptVariant **varlist, int paramCount)
 
 
         /*
+         * Legacy layout/global constants still used by older mods
+         * (Mortal Kombat - The Chosen One 0.6.3 and others call
+         * openborconstant("PLAYER_MIN_Z") and friends).
+         */
+        else if(stricmp("PLAYER_MIN_Z", constname)==0) { v.lVal = (LONG)PLAYER_MIN_Z; }
+        else if(stricmp("PLAYER_MAX_Z", constname)==0) { v.lVal = (LONG)PLAYER_MAX_Z; }
+        else if(stricmp("MAX_WALL_HEIGHT", constname)==0) { v.lVal = (LONG)MAX_WALL_HEIGHT; }
+        else if(stricmp("FRONTPANEL_Z", constname)==0) { v.lVal = (LONG)FRONTPANEL_Z; }
+        else if(stricmp("HOLE_Z", constname)==0) { v.lVal = (LONG)HOLE_Z; }
+        else if(stricmp("SHADOW_Z", constname)==0) { v.lVal = (LONG)SHADOW_Z; }
+        else if(stricmp("NEONPANEL_Z", constname)==0) { v.lVal = (LONG)NEONPANEL_Z; }
+        else if(stricmp("SCREENPANEL_Z", constname)==0) { v.lVal = (LONG)SCREENPANEL_Z; }
+        else if(stricmp("PANEL_Z", constname)==0) { v.lVal = (LONG)PANEL_Z; }
+        else if(stricmp("MIRROR_Z", constname)==0) { v.lVal = (LONG)MIRROR_Z; }
+        else if(stricmp("TYPE_MAX", constname)==0) { v.lVal = (LONG)TYPE_PANEL; }
+
+        /*
          * Legacy default sound-effect constants. Newer builds replaced them
          * with SYSTEM_PROPERTY_GLOBAL_SAMPLE_* / openborvariant(), but old
          * scripts still call openborconstant("SAMPLE_1UP") and friends.
