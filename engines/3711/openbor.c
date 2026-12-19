@@ -14,6 +14,7 @@
 #include "openbor.h"
 #include "commands.h"
 #include "models.h"
+#include "../../common/fb_macros_impl.h"
 #include "fb_engine.h"
 #include "../../common/fb_cheats_impl.h"
 
@@ -20654,6 +20655,7 @@ void inputrefresh()
 		pl->playkeys |= pl->newkeys;
 		pl->playkeys &= pl->keys;
 		
+		fb_macros_apply_player(p, pl, 0);
 		if(pl->ent && pl->ent->movetime<time){
 			memset(pl->combokey, 0, sizeof(u32)*MAX_SPECIAL_INPUTS);
 			memset(pl->inputtime, 0, sizeof(u32)*MAX_SPECIAL_INPUTS);

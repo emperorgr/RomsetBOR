@@ -217,6 +217,12 @@ Everything below was added after the FartsBOR fork; see
 * **F1/F2 overlays** — F1 pauses and shows the options/move-list menu (player
   1-4 switch, Windows self-update entries), F2 toggles the last-input strip.
   Move lists are implemented for the 7 main builds.
+* **Move macros** — per-game `<game>.macros.json` next to the pak (or
+  `--macros <file>`) maps a physical button/combo or keyboard key to a sequence
+  of OpenBOR inputs (`D`, `DF`, `F`, `A`, …), facing-relative forward/back,
+  per-character filtering and `--macro-test` JSON logs. Feeds the engine's own
+  `com`/`check_combo` path; no file means no behaviour change. See
+  [docs/macros.md](docs/macros.md).
 
 ### Media, shaders, translation and tooling
 
@@ -292,6 +298,8 @@ Windows standalone build.
 | `--unlock-secrets` | Make secret/hidden playable models selectable (main builds and 6330). |
 | `--start-as <name>` | Skip the select screen and start P1 as this model; `random` picks a seeded random selectable player. |
 | `--cheat-status <file>` | Append JSON cheat/state lines for tests and Romset Studio. |
+| `--macros <file>` | Load a move-macro JSON file instead of `<game>.macros.json` (read-only; see [docs/macros.md](docs/macros.md)). |
+| `--macro-test` | Log macro triggers, per-frame injected inputs and recognised specials as `ROMBOR_MACRO_JSON` lines. |
 | `--list-characters <pak\|dir>` | Print playable characters as JSON and exit. |
 | `--translation <file>` | Load a UTF-8 translation table. |
 | `--dump-text <file>` | Record distinct displayed strings. |
@@ -331,7 +339,8 @@ Windows standalone build.
 
 See [docs/ROMSETBOR_OPTIONS.md](docs/ROMSETBOR_OPTIONS.md) for the complete
 option reference, `romsetbor.ini`, controller bindings, macros, screenshots,
-video capture, translation, self-update and detection details.
+video capture, translation, self-update and detection details, and
+[docs/macros.md](docs/macros.md) for the per-game move-macro file format.
 Game compatibility results are in [docs/TESTED-GAMES.md](docs/TESTED-GAMES.md)
 (459 recorded games; 457 gameplay passes, 268 passing all recorded tests).
 

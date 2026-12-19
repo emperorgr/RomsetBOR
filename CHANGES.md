@@ -7,6 +7,35 @@ engines keep their own upstream build numbers.
 
 ## RomsetBOR 1.0 beta 2 (2026-12-19)
 
+* **Move macros (one button = special move)**:
+  * New read-only per-game file `<game>.macros.json` next to the pak, or
+    `--macros <file>` override; entries choose trigger (physical gamepad
+    button/combo or `key:<name>` in standalone), player 1-4, optional
+    case-insensitive character model, and a sequence of OpenBOR tokens
+    (`U D F B UF UB DF DB`, `A A2 A3 A4 J S SP`, `+` chords, `-` neutral) with
+    optional per-step `delay`/`hold` frames. Bad JSON/entries warn and skip;
+    the macro file is never modified; no file leaves normal play unchanged.
+  * Implemented in all 43 engine builds via shared `common/fb_macros_impl.h`
+    (7 mains + extras): on a physical trigger edge, that player's input fields
+    are injected over the next frames at the exact point `inputrefresh()` feeds
+    the engine's combo history (`combokey`/`inputtime` in legacy builds,
+    `command_input_history` in 8025/8025_webm), so `check_combo` recognises the
+    move naturally. `F`/`B` resolve against the character's facing on every
+    step (left/right), normal input is ignored while playing, repeated keys get
+    a release frame, sequences are capped/compressed to the ~50-tick combo
+    window, and macros are disabled in menus/cutscenes/replay (`A_REC_PLAY`).
+    Per-character macros check the player's current model; game scripts cannot
+    trigger macros.
+  * `--macro-test` writes `ROMBOR_MACRO_JSON` lines (config, warnings,
+    triggers, per-frame inject with facing/resolved direction, special
+    animation id/name recognised, complete/skip) to `OpenBorLog.txt` and
+    stderr. `docs/macros.md` documents the format and Romset Studio writer
+    notes; linked from README/options docs. Verified specials on 8025
+    (Avengers Template 2, global), 4153 (Street Fighter Legends, per-character
+    ryu fires / guile skipped), 7735 (Special Squadron Cyberman) and 3711
+    (Balance of Power) with both facings; 15-game gameplay regression without a
+    macro file passes; all 7 main + 43 full engines, standalones, both libretro
+    DLLs and updater built with zero warnings.
 * **Stuck-games fixes (auto-start, 4153 cancel alias, fixed copies)**:
   * `--auto-start` / gameplay-test now chooses the first playable level set in
     the Game Mode menu instead of a scene-only set, so **Kill Ryu 2** and

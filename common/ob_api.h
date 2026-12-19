@@ -69,6 +69,9 @@ typedef struct ob_host
     void (*log)(int level, const char *msg);
     /* borExit(): the engine has finished; never returns */
     void (*engine_exit)(int status);
+    /* optional raw keyboard state (SDL key name, e.g. "F1", "Z"); NULL/0 when
+     * the frontend gives no keyboard access (a libretro core normally does not) */
+    int (*raw_key_down)(const char *name);
 } ob_host;
 
 /* Gameplay options passed to an engine before startup(). Engines that do not

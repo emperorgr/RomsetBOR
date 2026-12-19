@@ -69,6 +69,12 @@ void control_set_pad_state(int port, uint32_t buttons)
     if (port < 0 || port >= CONTROL_MAX_PADS) return;
     padstate[port] = buttons;
 }
+uint32_t control_get_pad_state(int port)
+{
+    if (port < 0 || port >= CONTROL_MAX_PADS) return 0;
+    return scanstate[port];
+}
+
 
 void control_exit()
 {

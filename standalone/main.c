@@ -103,6 +103,8 @@ static int opt_cheat_onehit;
 static int opt_unlock_secrets;
 static char opt_start_as[64];
 static char opt_cheat_status[1024];
+static char opt_macros[1024];
+static int opt_macro_test;
 static char opt_list_chars_path[2048];
 static int list_chars_mode;
 static char opt_translation[1024];
@@ -447,6 +449,31 @@ static int16_t RETRO_CALLCONV input_state_cb(unsigned port, unsigned device, uns
     if (device == RETRO_DEVICE_ANALOG && index == RETRO_DEVICE_INDEX_ANALOG_LEFT)
         return ob_input_axis((int)port, (int)id);
     return 0;
+}
+
+/* Raw keyboard state for `key:` macro triggers (SDL key names). */
+static int host_macro_key_down(const char *name)
+{
+    SDL_Keycode kc;
+    SDL_Scancode sc;
+    const Uint8 *keys;
+    if (!name || !name[0])
+        return 0;
+    kc = SDL_GetKeyFromName(name);
+    if (kc == SDLK_UNKNOWN && name[0] && name[1] == 0)
+    {
+        char low[2];
+        low[0] = (char)tolower((unsigned char)name[0]);
+        low[1] = 0;
+        kc = SDL_GetKeyFromName(low);
+    }
+    if (kc == SDLK_UNKNOWN)
+        return 0;
+    sc = SDL_GetScancodeFromKey(kc);
+    if (sc == SDL_SCANCODE_UNKNOWN)
+        return 0;
+    keys = SDL_GetKeyboardState(NULL);
+    return keys && keys[sc] ? 1 : 0;
 }
 
 static void toggle_fullscreen(void)
@@ -1556,6 +1583,10 @@ static int set_option(const char *key0, const char *value)
         snprintf(opt_start_as, sizeof(opt_start_as), "%s", value);
     else if (!strcmp(key, "cheat_status"))
         snprintf(opt_cheat_status, sizeof(opt_cheat_status), "%s", value);
+    else if (!strcmp(key, "macros") || !strcmp(key, "macro_file") || !strcmp(key, "macros_file"))
+        snprintf(opt_macros, sizeof(opt_macros), "%s", value);
+    else if (!strcmp(key, "macro_test"))
+        opt_macro_test = bool_value(value);
     else if (!strcmp(key, "translation") || !strcmp(key, "translation_file"))
         snprintf(opt_translation, sizeof(opt_translation), "%s", value);
     else if (!strcmp(key, "dump_text") || !strcmp(key, "dump_text_file"))
@@ -1923,6 +1954,8 @@ static void usage(const char *argv0)
             "  --unlock-secrets  make secret/hidden playable characters selectable\n"
             "  --start-as <name> skip the select screen and start P1 as this model\n"
             "  --cheat-status <file>  append JSON cheat/state lines for tests\n"
+            "  --macros <file>   load a move-macro JSON file instead of <game>.macros.json\n"
+            "  --macro-test      log macro inputs and specials as ROMBOR_MACRO_JSON\n"
             "  --list-characters <pak|dir>  print playable characters as JSON\n"
             "  --translation <file>  load a UTF-8 translation table\n"
             "  --dump-text <file>    record distinct displayed strings\n"
@@ -2115,6 +2148,10 @@ int main(int argc, char **argv)
             set_option("start_as", argv[++i]);
         else if (!strcmp(argv[i], "--cheat-status") && i + 1 < argc)
             set_option("cheat_status", argv[++i]);
+        else if (!strcmp(argv[i], "--macros") && i + 1 < argc)
+            set_option("macros", argv[++i]);
+        else if (!strcmp(argv[i], "--macro-test"))
+            set_option("macro_test", "on");
         else if (!strcmp(argv[i], "--list-characters") && i + 1 < argc)
         {
             snprintf(opt_list_chars_path, sizeof(opt_list_chars_path), "%s", argv[++i]);
@@ -2499,6 +2536,7 @@ int main(int argc, char **argv)
 
     fb_trace("input init: begin save-dir='%s' controls='%s'", save_dir, opt_controls[0] ? opt_controls : "(default)");
     ob_input_init(save_dir, opt_controls[0] ? opt_controls : NULL, opt_analog);
+    fartsbor_set_key_provider(host_macro_key_down);
     fb_trace("input init: done (%d devices, controls '%s')", ob_input_device_count(), ob_input_controls_path());
 
     if (preview_mode)
@@ -2623,6 +2661,8 @@ int main(int argc, char **argv)
         go.unlock_secrets = opt_unlock_secrets;
         snprintf(go.start_as, sizeof(go.start_as), "%s", opt_start_as);
         snprintf(go.cheat_status, sizeof(go.cheat_status), "%s", opt_cheat_status);
+        snprintf(go.macros_file, sizeof(go.macros_file), "%s", opt_macros);
+        go.macro_test = opt_macro_test;
         go.translation_file = opt_translation[0] ? opt_translation : NULL;
         go.dump_text_file = opt_dump_text[0] ? opt_dump_text : NULL;
         fb_trace("gameplay options: cheats=%d intro=%d auto=%d quick=%d outro=%d endings=%d lives=%d credits=%d health=%d onehit=%d unlock=%d start_as='%s' translation='%s' dump='%s'",

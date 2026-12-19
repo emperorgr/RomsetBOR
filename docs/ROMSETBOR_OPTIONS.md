@@ -28,6 +28,8 @@ options with system SDL2/OpenGL; self-update and its options are Windows-only.
 | `--unlock-secrets` | Make secret/hidden playable characters selectable, including `know` models (main engines). |
 | `--start-as <character>` | Skip the select screen and start P1 as that model; `random` picks a seeded random selectable player; a missing model falls back to the normal select screen and is logged. |
 | `--cheat-status <file>` | Append JSON `cheat_state` lines (lives, credits, health, enemies, one-hit kills) for tests and Romset Studio. |
+| `--macros <file>` | Load a move-macro JSON file instead of `<game>.macros.json` (read-only; see [macros.md](macros.md)). |
+| `--macro-test` | Log macro triggers, per-frame injected inputs and recognised specials as `ROMBOR_MACRO_JSON` lines. |
 | `--list-characters <pak\|dir>` | Print playable characters as JSON and exit (no game launch). |
 | `--skip-intro` | Skip the startup logo and the mod's intro scene(s). |
 | `--auto-start` | Drive title, mode/character select and level-based custom menus with Start/movement/confirm input until gameplay starts; picks the first playable game mode. |
@@ -105,6 +107,7 @@ save_dir=.
 Recognised keys: `engine`, `fullscreen`, `scale`, `gamma`, `analog`, `rumble`,
 `save_dir`, `controls`, `allow_cheats`, `cheat_lives`, `cheat_credits`,
 `cheat_health`, `cheat_onehit`, `unlock_secrets`, `start_as`, `cheat_status`,
+`macros` (`macro_file`/`macros_file`), `macro_test`,
 `skip_intro`, `auto_start`,
 `fast_forward_key` (`ff_key`), `ff_speed`, `ff_toggle`, `quick_exit`,
 `quick_exit_key`, `skip_outro`, `skip_endings`, `check_updates_at_startup`
@@ -328,6 +331,21 @@ ROMBOR_CHEAT_JSON {"cheat":"lives","status":"blocked_by_script","player":1}
 `character`, `lives`, `credits`, `health`, `max_health`, `enemies`,
 `enemies_at_one`, `onehit_kills`, `playable` and `secret_selectable`. Romset
 Studio and the hidden tests read these lines.
+
+### Move macros
+
+Per-game one-button specials use a read-only `<game>.macros.json` next to the
+pak, or `--macros <file>` (`macros=<file>` in `romsetbor.ini`) to override it.
+Entries select a physical trigger (gamepad button/combo or `key:<name>`),
+player 1-4, optional character model (case-insensitive) and a sequence of
+OpenBOR tokens with optional frame delays; `F`/`B` resolve against the
+character's facing on every injected step and the sequence is fed into the
+engine's normal `com`/`check_combo` input history. Macros are disabled in
+menus/cutscenes/replay, require physical input and do nothing when no file is
+present. `--macro-test` (`macro_test=on`) writes `ROMBOR_MACRO_JSON` config,
+warning, trigger, per-frame inject and recognised `special` lines to
+`OpenBorLog.txt` and stderr. See [macros.md](macros.md) for the full file
+format and examples.
 
 ### Characters
 

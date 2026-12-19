@@ -139,6 +139,31 @@ static char translation_path[1024];
 static char dump_text_path[1024];
 
 static void core_log(int level, const char *fmt, ...);
+static int (*key_provider)(const char *name);
+
+void fartsbor_set_key_provider(int (*fn)(const char *name))
+{
+    key_provider = fn;
+}
+
+static int host_raw_key_down(const char *name)
+{
+    return (key_provider && name) ? key_provider(name) : 0;
+}
+
+static void set_host_env(const char *name, const char *value)
+{
+    if (!name)
+        return;
+#ifdef _WIN32
+    _putenv_s(name, value ? value : "");
+#else
+    if (value && value[0])
+        setenv(name, value, 1);
+    else
+        unsetenv(name);
+#endif
+}
 
 void fartsbor_set_gameplay_options(const fb_gameplay_options *options)
 {
@@ -152,6 +177,12 @@ void fartsbor_set_gameplay_options(const fb_gameplay_options *options)
         return;
     gameplay_options = *options;
     gameplay_options_set = 1;
+    /* Macro options are internal process plumbing to every engine build
+     * (including extra builds that predate the set_settings hook). */
+    if (options->macros_file[0])
+        set_host_env("ROMSETBOR_MACROS_FILE", options->macros_file);
+    if (options->macro_test)
+        set_host_env("ROMSETBOR_MACRO_TEST", "1");
     if (options->translation_file && options->translation_file[0])
     {
         snprintf(translation_path, sizeof(translation_path), "%s", options->translation_file);
@@ -413,6 +444,7 @@ static const ob_host host = {
     host_set_rumble,
     host_log,
     host_engine_exit,
+    host_raw_key_down,
 };
 
 static void engine_entry(void)

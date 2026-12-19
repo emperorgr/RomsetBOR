@@ -15,6 +15,7 @@
 #include "openbor.h"
 #include "commands.h"
 #include "models.h"
+#include "../../common/fb_macros_impl.h"
 #include "translation.h"
 #include "soundmix.h"
 
@@ -45276,6 +45277,7 @@ void inputrefresh(int playrecmode)
             pl->playkeys &= ~pl->disablekeys;
         }
 				
+		fb_macros_apply_player(p, pl, playrecmode);
 		execute_input_scripts(p);		
 
         if(pl->ent && pl->ent->movetime < _time)

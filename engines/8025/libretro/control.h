@@ -85,6 +85,7 @@ void control_rumble(int port, int ratio, int msec);
 
 /* libretro side */
 void control_set_pad_state(int port, uint32_t buttons);
+uint32_t control_get_pad_state(int port);
 void control_tick_rumble(unsigned elapsed_ms);
 
 /* Default RetroPad layout of one player, into a savedata.keys[] row

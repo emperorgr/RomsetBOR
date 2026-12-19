@@ -53,11 +53,16 @@ typedef struct fb_gameplay_options
     int unlock_secrets;
     char start_as[64];
     char cheat_status[1024];        /* append JSON state lines (empty = off) */
+    char macros_file[1024];         /* --macros override (empty = auto next to pak) */
+    int macro_test;                 /* --macro-test JSON input/special lines */
     const char *translation_file;   /* NULL/empty = off */
     const char *dump_text_file;     /* NULL/empty = off */
 } fb_gameplay_options;
 
 void fartsbor_set_gameplay_options(const fb_gameplay_options *options);
+
+/* Optional raw keyboard provider for `key:` macro triggers (SDL key name). */
+void fartsbor_set_key_provider(int (*fn)(const char *name));
 
 /* Called when the host initiates a quick exit: makes the active engine skip
  * its outro/credits before retro_unload_game(). */

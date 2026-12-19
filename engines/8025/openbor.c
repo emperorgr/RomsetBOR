@@ -15,6 +15,7 @@
 #include "openbor.h"
 #include "commands.h"
 #include "models.h"
+#include "../../common/fb_macros_impl.h"
 #include "fb_engine.h"
 #include "../../common/fb_cheats_impl.h"
 #include "translation.h"
@@ -51064,6 +51065,7 @@ void inputrefresh(int playrecmode) {
             acting_player->playkeys &= ~acting_player->disablekeys;
         }
 				
+		fb_macros_apply_player(p, acting_player, playrecmode);
 		execute_input_scripts(p);		
 
         /*
