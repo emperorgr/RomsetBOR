@@ -240,6 +240,34 @@ def main():
         record("config_option_preserved", ok,
                "on=%r off=%r" % (text(after_on), text(after_off)))
 
+        # ---------------------------------------------------------- semver ordering
+        # The installed build is 1.0 beta 3 (tag v1.0-beta3 / semver
+        # 1.0.0-beta.3). It must compare equal to its own tag, newer than
+        # 1.0 beta 2 (v1.0-beta2) and older than a newer beta.
+        semver_ok = True
+        semver_details = []
+        for tag, expected_latest, expect_update in (
+            ("v1.0-beta3", "1.0-beta3", False),
+            ("v1.0.0-beta.3", "1.0.0-beta.3", False),
+            ("v1.0-beta2", "1.0-beta2", False),
+            ("v1.0-beta4", "1.0-beta4", True),
+        ):
+            server.set_release(tag, notes, new_zip,
+                               sums_body=("%s  %s\n" % (zip_hash, ASSET_NAME)).encode("utf-8"))
+            chk_v = run(exe, ["--check-updates"], env=env_base)
+            pv = None
+            try:
+                pv = json.loads(text(chk_v.stdout))
+            except Exception:
+                pass
+            ok_v = (chk_v.returncode == 0 and pv is not None and
+                    pv.get("installed") == "1.0 beta 3" and
+                    pv.get("latest") == expected_latest and
+                    pv.get("update_available") is expect_update)
+            semver_ok = semver_ok and ok_v
+            semver_details.append("%s->%r" % (tag, pv))
+        record("semver_beta3_order", semver_ok, " ".join(semver_details))
+
         # ---------------------------------------------------------- happy path
         server.set_release(
             "v1.1.0-beta", notes, new_zip,
@@ -253,7 +281,7 @@ def main():
         except Exception:
             pass
         ok = (chk.returncode == 0 and parsed is not None and
-              parsed.get("installed") == "1.0 beta 2" and
+              parsed.get("installed") == "1.0 beta 3" and
               parsed.get("latest") == "1.1.0-beta" and
               parsed.get("update_available") is True and
               parsed.get("asset") == ASSET_NAME and

@@ -1,6 +1,6 @@
 # Credits
 
-RomsetBOR 1.0 beta 2 is the second public beta release of the Romset Studio
+RomsetBOR 1.0 beta 3 is the third public beta release of the Romset Studio
 multi-engine OpenBOR host fork, published at
 <https://github.com/emperorgr/RomsetBOR>. It would not exist without the
 following projects and people.
@@ -39,7 +39,7 @@ BSD 3-clause licence; the original notice is the first part of `LICENSE`.
   damaged PACK signature only after directory + GIF/PNG anchor validation, and
   engine auto-detection hints (adjacent executable candidates, explicit content
   overrides, bounded executable scanning). See common/fb_savestate.c,
-  common/pak_prepare.c, common/detect.c and logs/savestates/research.md.
+  common/pak_prepare.c and common/detect.c.
   AnyBOR's own glue/port files carried the BSD-3-Clause notice
   "Copyright (c) 2026 retrodiv <retrodiv@proton.me>"; no code was taken from
   engine 3400's separately licensed sources.
@@ -54,7 +54,7 @@ BSD 3-clause licence; the original notice is the first part of `LICENSE`.
 
 RomsetBOR is an independent project. It is not affiliated with or endorsed by
 the OpenBOR Team, Senile Team or the FartsBOR author. "Romset Studio" keeps its
-own version 1.0.0; the **1.0 beta 2** label applies to RomsetBOR only.
+own version 1.0.0; the **1.0 beta 3** label applies to RomsetBOR only.
 
 ## Third-party libraries linked into the release
 

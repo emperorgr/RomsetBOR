@@ -2,10 +2,11 @@
 
 Everything below happened after the FartsBOR fork, newest first within each
 group. FartsBOR's first release was 2026-12-07; RomsetBOR's release labels are
-**1.0 beta** (2026-12-14) and **1.0 beta 2** (2026-12-19). The bundled OpenBOR
-engines keep their own upstream build numbers.
+**1.0 beta** (2026-12-14), **1.0 beta 2** (2026-12-19) and
+**1.0 beta 3** (2026-12-19). The bundled OpenBOR engines keep their own
+upstream build numbers.
 
-## RomsetBOR 1.0 beta 2 (2026-12-19)
+## RomsetBOR 1.0 beta 3 (2026-12-19)
 
 * **Save states, rewind, pak repair and detection hints (AnyBOR ideas)**:
   * 10 save-state slots per main engine (3711 4153 6391 7555 7735 8025
@@ -21,9 +22,9 @@ engines keep their own upstream build numbers.
     GIF/PNG anchors (private cache copy under OpenBOR/pakcache/; source pak
     untouched). Optional engine=/.anybor hints, UTF-16LE executable build
     tags and bounded multi-executable scanning added to detection.
-  * Research in logs/savestates/research.md; docs in docs/savestates.md and
-    docs/ROMSETBOR_OPTIONS.md; AnyBOR (retrodiv, BSD-3-Clause) credited in
-    CREDITS.md. Verified mid-level save/load (same process and after
+  * Docs in docs/savestates.md and docs/ROMSETBOR_OPTIONS.md; AnyBOR
+    (retrodiv, BSD-3-Clause) credited in CREDITS.md. Verified mid-level
+    save/load (same process and after
     restarting the engine) on 5+ games across engines, rewind on 2 games, pak
     repair/transforms on corrupted/transformed copies, 15-game regression,
     macros/capture/auto-start smoke, and 0-warning main/full standalone and
@@ -57,7 +58,7 @@ engines keep their own upstream build numbers.
     capture tests verified stage/gameover/timeout and 15-game gameplay
     regression without the new flags; installed with backup.
 * **Knights and Dragons - The Endless Quest v3.3 failed on engine 3711; engine 3711 remap and level limits fixed**:
-  the S: folder had a `NotTested` cache entry and its bundled `OpenBOR.exe`
+  the library folder had a `NotTested` cache entry and its bundled `OpenBOR.exe`
   (build 3842) made `auto_engine_for` pick 3711 from the build hint even though
   detection recommended 4153. Engine 3711 aborted in `load_cached_model` at
   `data/chars/elf/elf2.txt:39` with `Failed to create colourmap. Image Used
@@ -74,7 +75,7 @@ engines keep their own upstream build numbers.
   and root pak (chosen verified engine 4153; 3711 logs 3 remap warnings per
   model load and scores 805 vs 166). The folder's manual engine choice (4153)
   and all user marks were preserved.
-  * **All 15 unverified/`NotTested` S: OpenBOR entries verified**: 40 s gameplay
+  * **All 15 unverified/`NotTested` library entries verified**: 40 s gameplay
     tests on all 7 main engines (plus the recommended extra 7142 for the three
     games that recommend it). All 15 now have a verified passing engine in the
     compatibility cache: Legend of Korr 6391; Legend of The Double Dragon BBE
@@ -92,6 +93,13 @@ engines keep their own upstream build numbers.
     `RomsetStudio.testresults.json` DBs and `docs/TESTED-GAMES.md` regenerated.
   * Built main/full standalones, both libretro DLLs and updater with 0 warnings;
     15-game regression 15/15; installed with backup.
+* **Legacy layout constants (engines 7530/7555/7735)**: `openborconstant()`
+  maps the legacy layout constants (`PLAYER_MIN_Z`, `PLAYER_MAX_Z`,
+  `MAX_WALL_HEIGHT`, `FRONTPANEL_Z`, `HOLE_Z`, `SHADOW_Z`, `NEONPANEL_Z`,
+  `SCREENPANEL_Z`, `PANEL_Z`, `MIRROR_Z`, `TYPE_MAX`) in 7530, 7555 and 7735
+  as 8025 and older builds already did; **Mortal Kombat - The Chosen One
+  v0.6.3** reaches `Gameplay OK` on 7735 (as well as 8025) and the 10-game
+  7735 regression passes.
 * **Classic Fantasy Advanced Alpha fails on engine 3711 after character select**:
   the first level (`data/levels/town0.txt`) has 44 walls but engine 3711 had
   the fixed `LEVEL_MAX_WALLS` limit of 40 and aborted with
@@ -170,19 +178,33 @@ engines keep their own upstream build numbers.
     cheats: lives/health/one-hit PASS, credits FAIL (matches baseline),
     unlock/start-as N/A (no secret characters). After the running Romset Studio
     instance closed, the compatibility cache was backed up and updated
-    (518 records; 11 re-added stale `D:\Downloads\OpenBOR Games\...` records
-    removed; 32 user marks preserved), the original v1.0, demo and fixed copy
-    records set to Working 8025 with the cheat results, and both bundled test
-    DBs plus `docs/TESTED-GAMES.md` regenerated (513 games / 512 gameplay
-    passes; 2 pre-existing S: file paths were no longer present on disk).
-  * Compatibility cache cleaned: 22 stale `D:\Downloads\OpenBOR Games\...`
-    records removed (11 extracted-pipeline results moved to their S: pak keys,
-    no user marks touched, 32 marks preserved); fixed-copy and newly-passing
-    game results added. Bundled test DB regenerated in both data folders
-    (515 records; 512 gameplay passes) and `docs/TESTED-GAMES.md` regenerated.
-    Rebuilt all engines, standalone executables and libretro DLLs with zero
-    warnings; 15-game auto-start regression across the 7 main engines passes
-    15/15; installed to the Romset Studio emulator folder with backup.
+    (11 re-added stale extracted-pipeline records removed; 32 user marks
+    preserved), the original v1.0, demo and fixed copy records set to Working
+    8025 with the cheat results, and both bundled test DBs plus
+    `docs/TESTED-GAMES.md` regenerated (2 pre-existing library file paths
+    were no longer present on disk).
+  * Compatibility cache cleaned: 22 stale extracted-pipeline records removed
+    (11 extracted-pipeline results moved to their library pak keys, no user
+    marks touched, 32 marks preserved); fixed-copy and newly-passing game
+    results added. Bundled test DB regenerated in both data folders and
+    `docs/TESTED-GAMES.md` regenerated. Rebuilt all engines, standalone
+    executables and libretro DLLs with zero warnings; 15-game auto-start
+    regression across the 7 main engines passes 15/15; installed to the
+    Romset Studio emulator folder with backup.
+* **Tested games**: both bundled test-results databases and
+  `docs/TESTED-GAMES.md` regenerated for the release: **523 games**,
+  **521 gameplay passes**, 294 passing all recorded tests.
+* **Version / updater**: release label updated to **1.0 beta 3** in binaries,
+  libretro info files and docs; tag `v1.0-beta3` (semver `1.0.0-beta.3`). The
+  self-updater parses `1.0 beta 3`, `v1.0-beta3` and `1.0.0-beta.3`
+  equivalently, sees beta 3 as equal to its own tag and newer than 1.0 beta 2.
+* **Build / release**: rebuilt all 7 main + 36 extra engines (43 builds), both
+  standalone executables, both libretro DLLs and `romsetbor-updater.exe` with
+  zero warnings; packaged the Windows x64 release zip, installed to the Romset
+  Studio emulator folder with backup, and verified smoke play plus save/load.
+
+## RomsetBOR 1.0 beta 2 (2026-12-19)
+
 * **Dungeon Magic heap corruption (0xC0000374)**: root cause was the model
   parser writing `newchar->defense[tempInt + STA_ATKS - 1]` and
   `newchar->offense_factors[tempInt + STA_ATKS - 1]` past the allocated arrays

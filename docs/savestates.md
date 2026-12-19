@@ -1,12 +1,12 @@
 # Save states, rewind and pak preparation
 
-RomsetBOR 1.0 beta 2 adds 10 save-state slots, optional hold-to-rewind history,
+RomsetBOR 1.0 beta 3 adds 10 save-state slots, optional hold-to-rewind history,
 in-memory PACK signature repair and simple per-game pak transforms. All state
 files and derived pak copies are written under the writable RomsetBOR save
 directory; the loaded game pak is never modified.
 
 The design follows the ideas of AnyBOR (retrodiv, BSD-3-Clause); see
-`CREDITS.md` and `logs/savestates/research.md`.
+`CREDITS.md`.
 
 ## Supported engines
 

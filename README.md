@@ -1,17 +1,17 @@
-# RomsetBOR 1.0 beta 2
+# RomsetBOR 1.0 beta 3
 
 **RomsetBOR** is a multi-engine OpenBOR host: one program that carries several
 official OpenBOR engine builds and starts each game with the build it was
 designed for. The engine is chosen from a `[ob<build>]` file-name tag, from the
 game's contents (`--detect-build`), or by hand (`--engine`). Version **1.0
-beta 2** is the second public release of the fork.
+beta 3** is the third public release of the fork.
 
 RomsetBOR is a fork of **FartsBOR** and **OpenBOR**, made for **Romset Studio**
 but fully usable standalone. Repository:
 <https://github.com/emperorgr/RomsetBOR>.
 
 RomsetBOR is an independent project and is not affiliated with or endorsed by
-the OpenBOR Team, Senile Team or the FartsBOR author. The **1.0 beta 2** label is
+the OpenBOR Team, Senile Team or the FartsBOR author. The **1.0 beta 3** label is
 the RomsetBOR release label; Romset Studio keeps its own version 1.0.0 and
 every bundled engine keeps its own upstream build number.
 
@@ -20,16 +20,16 @@ every bundled engine keeps its own upstream build number.
 Release assets are attached to the GitHub release and listed in
 `SHA256SUMS.txt`:
 
-* `RomsetBOR-1.0-beta2-win64.zip` — Windows x64, 7 main engines plus the 43-build
+* `RomsetBOR-1.0-beta3-win64.zip` — Windows x64, 7 main engines plus the 43-build
   full executable, libretro cores, updater, shaders and docs.
-* `romsetbor-1.0-beta2-linux-x64.tar.gz` — Linux x64 **BETA** standalone build
+* `romsetbor-1.0-beta3-linux-x64.tar.gz` — Linux x64 **BETA** standalone build
   with the 7 main engines.
-* `romsetbor-1.0-beta2-macos-arm64.zip` (and `romsetbor-1.0-beta2-macos-x64.zip`
+* `romsetbor-1.0-beta3-macos-arm64.zip` (and `romsetbor-1.0-beta3-macos-x64.zip`
   when built) — macOS **BETA** standalone builds with the 7 main engines.
 
 ### Windows x64 (supported)
 
-1. Extract `RomsetBOR-1.0-beta2-win64.zip` to any folder. Keep `romsetbor.exe`,
+1. Extract `RomsetBOR-1.0-beta3-win64.zip` to any folder. Keep `romsetbor.exe`,
    `romsetbor_full.exe`, the `.dll`/`.info` files, `romsetbor-updater.exe`,
    `gamecontrollerdb.txt`, `shaders/` and `docs/` together.
 2. Run a game:
@@ -68,8 +68,8 @@ Windows-only); download new releases manually.
 2. Extract and run:
 
    ```sh
-   tar -xzf romsetbor-1.0-beta2-linux-x64.tar.gz
-   cd romsetbor-1.0-beta2-linux-x64
+   tar -xzf romsetbor-1.0-beta3-linux-x64.tar.gz
+   cd romsetbor-1.0-beta3-linux-x64
    chmod +x romsetbor
    ./romsetbor --version
    ./romsetbor "/path/to/My Game.pak"
@@ -132,11 +132,42 @@ maintainer. Treat them as BETA and report problems through GitHub Issues.
 * Each engine writes its settings, saves and logs below `OpenBOR/<engine>/`;
   saves are not portable between engine builds.
 
-## What's new in 1.0 beta 2
+## What's new in 1.0 beta 3
 
 Everything below was added after the FartsBOR fork; see
 [CHANGES.md](CHANGES.md) for the full dated list and
-[RELEASE-NOTES-1.0-beta2.md](RELEASE-NOTES-1.0-beta2.md) for the release summary.
+[RELEASE-NOTES-1.0-beta3.md](RELEASE-NOTES-1.0-beta3.md) for the release summary.
+
+### New in 1.0 beta 3
+
+* **Save states, rewind and pak preparation** — 10 save-state slots per main
+  engine (and 6330) with F5 save, F6 next slot, F7 load and F1 menu entries;
+  optional OFF-by-default hold-to-rewind history (`--rewind`, hold Backspace);
+  in-memory damaged-PACK signature repair; optional `<game>.pak.ini`
+  header/byte-range/word-swap transforms; `.anybor` and `engine=` detection
+  hints plus UTF-16LE build-tag and bounded multi-executable scanning. See
+  [docs/savestates.md](docs/savestates.md) and the AnyBOR credit in
+  [CREDITS.md](CREDITS.md).
+* **Move macros** — per-game `<game>.macros.json` for one-button specials with
+  facing-aware input injection and `--macro-test` JSON logs; see
+  [docs/macros.md](docs/macros.md).
+* **Stuck-games and compatibility fixes** — `--auto-start` picks the first
+  playable level set and drives custom menus (Kill Ryu 2, Mortal Kombat
+  Konquest, Downtown Nekketsu); engine 4153 accepts the `A1` cancel alias;
+  legacy layout constants in 7530/7555/7735 fix Mortal Kombat - The Chosen One
+  on 7735; undefined model `load` dependencies warn and skip; legacy
+  `openborvariant("cheats")` restored and `xpos`/`ypos` return 0 before a level
+  (Power Rangers fixes).
+* **Engine 3711 limits** — wall limit raised to 256; colourmap/remap failures
+  and excess layers, panels, holes, spawns and palettes warn and skip instead
+  of aborting the level load (Classic Fantasy Advanced Alpha, Knights and
+  Dragons).
+* **Capture fixes** — reliable stage/game-over capture, `--capture-timeout`
+  and `--capture-force-gameover`.
+* **Version / updater / tested games** — release label **1.0 beta 3**, tag
+  `v1.0-beta3` (semver `1.0.0-beta.3`); tested games now **523** recorded
+  games with **521** gameplay passes and 294 passing all recorded tests; see
+  [docs/TESTED-GAMES.md](docs/TESTED-GAMES.md).
 
 ### Engine choice, builds and detection
 
@@ -231,11 +262,12 @@ Everything below was added after the FartsBOR fork; see
   and offline `--render-preview`.
 * **Captures and video snap** — F12 screenshots, `--auto-capture
   title,select,gameplay,gameover,stage` with scored PNGs and `capture.json`,
-  F9/`--auto-clip [seconds]` / `--auto-clip-gameplay` through external ffmpeg,
-  `--capture-mute on|off`, `--capture-audio on|off`, `--capture-shader` and
-  saving screenshots together with a finished clip. Video recording and
-  auto-clip require an external `ffmpeg` (not bundled); on non-Windows BETA
-  builds frame capture uses the raw-file fallback.
+  `--capture-timeout`, `--capture-force-gameover`, F9/`--auto-clip [seconds]` /
+  `--auto-clip-gameplay` through external ffmpeg, `--capture-mute on|off`,
+  `--capture-audio on|off`, `--capture-shader` and saving screenshots together
+  with a finished clip. Video recording and auto-clip require an external
+  `ffmpeg` (not bundled); on non-Windows BETA builds frame capture uses the
+  raw-file fallback.
 * **Translation** — `--translation` UTF-8 table, `--dump-text` string capture,
   ASCII transliteration into the engine bitmap font.
 * **Asset extraction** — `--extract-assets <pak|dir> <outdir>` exports images
@@ -337,14 +369,16 @@ Windows standalone build.
 | `--no-rumble` | Disable controller rumble. |
 | `--save-dir <dir>` | Where `OpenBOR/` is written (default: next to the executable on Windows). |
 | `-h`, `--help` | Usage. |
-| `-v`, `--version` | Print `RomsetBOR 1.0 beta 2 - based on OpenBOR`. |
+| `-v`, `--version` | Print `RomsetBOR 1.0 beta 3 - based on OpenBOR`. |
 
 See [docs/ROMSETBOR_OPTIONS.md](docs/ROMSETBOR_OPTIONS.md) for the complete
 option reference, `romsetbor.ini`, controller bindings, macros, screenshots,
-video capture, translation, self-update and detection details, and
-[docs/macros.md](docs/macros.md) for the per-game move-macro file format.
-Game compatibility results are in [docs/TESTED-GAMES.md](docs/TESTED-GAMES.md)
-(459 recorded games; 457 gameplay passes, 268 passing all recorded tests).
+video capture, translation, self-update and detection details,
+[docs/macros.md](docs/macros.md) for the per-game move-macro file format and
+[docs/savestates.md](docs/savestates.md) for save states, rewind, pak repair
+and transforms. Game compatibility results are in
+[docs/TESTED-GAMES.md](docs/TESTED-GAMES.md) (523 recorded games; 521 gameplay
+passes, 294 passing all recorded tests).
 
 ## Build from source
 
@@ -468,29 +502,29 @@ SHA-256 hashes into the release `SHA256SUMS.txt`.
   Hack reach gameplay on engine 6330; older/variant LNS releases can still
   fail on their own content.
 * The libretro cores ship as Windows x64 DLLs with `.info` files. They report
-  `savestate = false` and `cheats = false`; save states, rewind and frontend
-  cheats are not implemented. Content must be loaded by full path.
+  `savestate = false` and `cheats = false`; frontend save states and cheats are
+  not implemented there (standalone save states/rewind are documented in
+  [docs/savestates.md](docs/savestates.md)). Content must be loaded by full path.
 * Translation is ASCII-transliterated into the engine's bitmap font. CJK and
   other glyphs outside that charset become `?`; use `--dump-text` to build a
   table from the exact displayed strings.
 * GLSL presets do not implement true previous-frame feedback; presets that
   require it fall back or use the current-frame pass output. A preset that
   fails to compile logs the error and the renderer falls back to scaling.
-* Auto-capture state detection is implemented for the 7 main builds only.
+* Auto-capture state detection is implemented for the 7 main builds and 6330.
 * Video recording and auto-clip require an external `ffmpeg`; it is not part
   of the release zip. H.264 uses `libx264` where available and falls back to
   `libopenh264`.
 * Physical controller testing, Select+Start hold, F1/F2 visual checks and
   translation tables depend on your hardware; the CI does not test a game or a
-  physical controller. Two records in `docs/TESTED-GAMES.md` (Kill Ryu 2 and
-  Mortal Kombat Konquest) load but do not reach gameplay; see that file for the
-  complete per-game results and notes.
+  physical controller. See [docs/TESTED-GAMES.md](docs/TESTED-GAMES.md) for the
+  complete per-game results and notes (523 games, 521 gameplay passes).
 
 ## Testing and feedback
 
 Report bugs and BETA feedback through GitHub Issues:
 <https://github.com/emperorgr/RomsetBOR/issues>. Please include the RomsetBOR
-version (1.0 beta 2), platform, engine build if known, game name, steps to
+version (1.0 beta 3), platform, engine build if known, game name, steps to
 reproduce and relevant log/output excerpts. Do not attach copyrighted game
 paks.
 
@@ -511,5 +545,5 @@ See [CREDITS.md](CREDITS.md) for the full list and the third-party libraries
 actually linked into the release. The OpenBOR BSD 3-clause licence is kept in
 [LICENSE](LICENSE); [README-OpenBOR.md](README-OpenBOR.md) is the upstream
 readme. See [CHANGES.md](CHANGES.md) for everything since the FartsBOR fork and
-[RELEASE-NOTES-1.0-beta2.md](RELEASE-NOTES-1.0-beta2.md) for the 1.0 beta 2 release
+[RELEASE-NOTES-1.0-beta3.md](RELEASE-NOTES-1.0-beta3.md) for the 1.0 beta 3 release
 summary.

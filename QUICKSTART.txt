@@ -1,4 +1,4 @@
-RomsetBOR 1.0 beta 2 - quick start (Windows x64; Linux/macOS BETA)
+RomsetBOR 1.0 beta 3 - quick start (Windows x64; Linux/macOS BETA)
 ==================================================================
 
 1. Unzip this folder anywhere. Keep the .exe, .dll, .info,
@@ -58,7 +58,8 @@ Linux x64 and macOS (arm64/x64) packages are BETA builds; see README.md for
 dependencies, the unsigned macOS Right-click -> Open / xattr instructions and
 the Windows-only self-update note. Self-update does not exist on Linux/macOS.
 
-More options: README.md, RELEASE-NOTES-1.0-beta2.md and docs/ROMSETBOR_OPTIONS.md.
+More options: README.md, RELEASE-NOTES-1.0-beta3.md and docs/ROMSETBOR_OPTIONS.md.
+Save states: F5 save, F6 next slot, F7 load (10 slots; docs/savestates.md).
 Tested games: docs/TESTED-GAMES.md.
 Licence and credits: LICENSE and CREDITS.md.
 Changes since FartsBOR: CHANGES.md.
