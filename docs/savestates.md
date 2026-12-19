@@ -245,3 +245,16 @@ Compared with AnyBOR's detection notes, RomsetBOR's detector now additionally:
 
 Existing hints (`OpenBorLog.txt`, ASCII build tags in executables and file/
 folder names, content vocabulary analysis, FAB/WebM detection) are unchanged.
+
+## Heap and peak sizing note
+
+RomsetBOR snapshots size themselves to the engine arena's live heap length
+(the current allocator break) and allocate the snapshot/compression buffer for
+that exact length; rewind history uses page-shared dynamic snapshots capped at
+192 MiB. There is no fixed frontend state capacity to pre-size, so a learned
+per-game heap peak would not reduce memory use or save-state size. Such a
+per-game peak cache was deliberately not added: it would add a writable-dir
+side file without a memory/size benefit, and trimming or skipping heap bytes
+would change restore semantics for games that currently work. Existing save
+states for `.pak` games keep the same pak identity; loose-folder and zip
+content use a 64-bit content hash bound the same way.

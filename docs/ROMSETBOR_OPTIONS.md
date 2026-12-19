@@ -13,7 +13,7 @@ options with system SDL2/OpenGL; self-update and its options are Windows-only.
 
 | Option | Meaning |
 |---|---|
-| `<game.pak>` | Game pak to run. |
+| `<game.pak\|folder\|zip>` | Game pak, unpacked folder (with `data/models.txt`, or the `data` folder itself) or single-game `.zip` to run. |
 | `--engine <name>` | `auto` (default: file-name tag, then detection) or one of `--list-engines`. |
 | `--list-engines` | Print the engine versions built into this executable, one per line (`auto` is not listed). |
 | `--list-pads` | Print connected pads as JSON and exit (no window). |
@@ -30,7 +30,7 @@ options with system SDL2/OpenGL; self-update and its options are Windows-only.
 | `--cheat-status <file>` | Append JSON `cheat_state` lines (lives, credits, health, enemies, one-hit kills) for tests and Romset Studio. |
 | `--macros <file>` | Load a move-macro JSON file instead of `<game>.macros.json` (read-only; see [macros.md](macros.md)). |
 | `--macro-test` | Log macro triggers, per-frame injected inputs and recognised specials as `ROMBOR_MACRO_JSON` lines. |
-| `--list-characters <pak\|dir>` | Print playable characters as JSON and exit (no game launch). |
+| `--list-characters <pak\|dir\|zip>` | Print playable characters as JSON and exit (no game launch). |
 | `--skip-intro` | Skip the startup logo and the mod's intro scene(s). |
 | `--auto-start` | Drive title, mode/character select and level-based custom menus with Start/movement/confirm input until gameplay starts; picks the first playable game mode. |
 | `--fast-forward-key <key>` | Key for fast-forward (default `Tab`, SDL key name, `none` disables). |
@@ -70,9 +70,9 @@ options with system SDL2/OpenGL; self-update and its options are Windows-only.
 | `--auto-clip <seconds>` | Automatically record a clip (title/attract). |
 | `--auto-clip-gameplay` | Start the auto-clip after auto-play reaches gameplay. |
 | `--record-shader` | Record post-shader output instead of native frames. |
-| `--extract-assets <pak\|dir> <outdir>` | Export images + `assets.json` from a pak or unpacked game. |
-| `--detect-build <pak\|dir>` | Analyse the mod against every engine's own command/script vocabulary and print JSON (no game launched). |
-| `--detect-build-batch <dir> <out.json>` | Scan loose `.pak` files and game folders below a folder, one JSON report (read-only). |
+| `--extract-assets <pak\|dir\|zip> <outdir>` | Export images + `assets.json` from a pak, unpacked game or single-game zip. |
+| `--detect-build <pak\|dir\|zip>` | Analyse the mod against every engine's own command/script vocabulary and print JSON (no game launched). |
+| `--detect-build-batch <dir> <out.json>` | Scan loose `.pak`, `.zip` files and game folders below a folder, one JSON report (read-only for games). |
 | `--auto-legacy` | `--engine auto`: restore the old fewest-unknowns / oldest-on-a-tie rule (and main engines only). |
 | `--fullscreen` | Start fullscreen. `F11` or `Alt+Enter` toggles. |
 | `--scale <n>` | Window size is `n` times the game resolution (default `2`). |
@@ -80,6 +80,7 @@ options with system SDL2/OpenGL; self-update and its options are Windows-only.
 | `--no-analog` | The left stick does not move like the D-pad. Per-player `analog_dpad` overrides it. |
 | `--no-rumble` | Disable controller rumble. |
 | `--save-dir <dir>` | Where `OpenBOR/` (settings, saves, logs) is written. Default: next to the executable. |
+| `--licenses` | Print the embedded `LICENSES.txt` (RomsetBOR/OpenBOR/FartsBOR, AnyBOR BSD-3 and bundled dependency notices) and exit. |
 | `-h`, `--help` | Usage. |
 
 Command-line options override values from `romsetbor.ini`. `--list-*` and
@@ -127,6 +128,52 @@ Recognised keys: `engine`, `fullscreen`, `scale`, `gamma`, `analog`, `rumble`,
 
 Booleans accept `1/0`, `on/off`, `yes/no`, `true/false`, `enabled/disabled`.
 
+## Content types: `.pak`, unpacked folders and ZIP games
+
+RomsetBOR accepts three content forms in the standalone executable and in the
+libretro cores:
+
+* **`.pak`** — the existing packed OpenBOR archive. Behaviour is unchanged
+  (including `.pak.ini` transforms/repair and save-state pak identity).
+* **Unpacked game folder** — a folder containing `data/models.txt`, or its
+  `data` folder itself (RomsetBOR uses the parent as the game root). The
+  engine is chosen normally from the content, `[ob<build>]` folder/file-name
+  tags and adjacent executable build strings. The game folder is strictly
+  read-only: loose files are resolved relative to the game root, while
+  settings, saves, logs, screenshots, prepared-pak caches and save states go
+  to the normal writable `<save dir>/OpenBOR/<engine>/` directories. Loose
+  files in a normal game folder also continue to work for `.pak` games.
+* **Single-game ZIP** — a `.zip` containing exactly one game: one
+  `.pak`/`.spk` file (optionally in a wrapper folder) or one `data/` tree
+  (root or wrapper folder). The archive is never modified and nothing is
+  written next to it. Extraction goes into a private cache:
+  `<save dir>/OpenBOR/zipcache/<16-hex-archive-hash>/` (64-bit FNV-1a of the
+  zip bytes). A `.complete` marker makes reuse safe; extraction is staged
+  under `<hash>.partial-<pid>` and published by rename. Stale partial
+  directories are removed and the cache is cleaned oldest-first to at most
+  32 directories / 4 GiB. Limits: 8192 entries, 2 GiB per file, 4 GiB total,
+  compression-ratio cap, only stored/deflated single-disk ZIPs (no encrypted
+  entries, symlinks, ZIP64 markers or unsafe paths). If the archive contains
+  more than one game or no recognizable game it is rejected with a clear
+  message. Engine detection uses the original zip name for `[ob<build>]` hints
+  and also scans adjacent executable build tags at the zip location and inside
+  the extracted game tree.
+
+Detection (`--detect-build`, `--detect-build-batch`, `--list-characters`,
+`--extract-assets`) accepts folders and single-game ZIPs too. Adjacent
+executable build tags are read from the folder itself for unpacked content and
+from the zip's surrounding directory plus the extracted content tree for ZIPs.
+
+### Licence file and `--licenses`
+
+`LICENSES.txt` at the repository root contains the combined notice: OpenBOR /
+FartsBOR / RomsetBOR BSD-3-Clause terms, the AnyBOR BSD-3-Clause notice and
+the bundled dependency licences. The same text is embedded in all RomsetBOR
+binaries and printed by `romsetbor.exe --licenses`. On first run (or when the
+file is missing/outdated) RomsetBOR writes it to `<save dir>/LICENSES.txt`;
+an identical existing file is left untouched. The game folder is never used
+for this file.
+
 Default keyboard (player 1), unchanged from earlier builds:
 
 | Key | Action |
@@ -160,7 +207,10 @@ Save states cover the seven main engines (`3711`, `4153`, `6391`, `7555`,
 `7735`, `8025`, `8025_webm`) and full-build extra `6330`; other extra engines
 report save states unavailable with no change to gameplay. The standalone
 executable disables ASLR so states also work after restarting the program with
-the same build and pak.
+the same build and pak. Unpacked folders and ZIP games are supported too:
+their state identity is a 64-bit hash of all loose files (or of the zip
+archive), validated like the pak hash/size, and state files stay under the
+normal writable `Saves/` directory.
 
 A deliberately damaged PACK signature is repaired in memory when the directory
 validates (version 0, contiguous exhaustive table, two verified GIF/PNG image

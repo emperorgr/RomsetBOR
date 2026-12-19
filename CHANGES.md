@@ -1,7 +1,99 @@
 # Changes in RomsetBOR
 
 Everything below happened after the FartsBOR fork, newest first within each
-group. FartsBOR's first release was 2026-12-07; RomsetBOR's release labels are
+group.
+
+## RomsetBOR 1.0 beta 3 — Phase A: loose folders, ZIP games, licence file (2026-12-20)
+
+* **Unpacked game folders (standalone + libretro)**:
+  * A folder containing `data/models.txt` — or its `data` folder itself — is
+    accepted as content everywhere a `.pak` is accepted, for all 7 main
+    engines and the 43-build full executable/libretro core (shared engine
+    path resolver + `isRawData` patch in every engine build).
+  * Engine loose-file lookups resolve against the game root
+    (`common/fb_game_path.h`, static `libretro_resolve_game_path()` wrapper in
+    every engine's `libretroport.h`; 8025's existing resolver now recognises an
+    unpacked game root directly). No process `chdir` is used and the game
+    folder is strictly read-only; settings, saves, logs, screenshots, prepared
+    pak copies, zip cache and save states stay under the normal writable
+    `OpenBOR/` directories.
+  * Save-state content identity for folders is a deterministic 64-bit FNV-1a
+    hash over the sorted relative paths and bytes of all game files; `.pak`
+    identity is unchanged, so existing pak save states remain compatible.
+* **Single-game ZIP games**:
+  * New `common/fb_content.c` accepts a `.zip` containing one `.pak`/`.spk`
+    (optionally under a wrapper folder) or one `data/` tree (root or wrapper
+    folder). Stored and raw-deflated entries are extracted with the bundled
+    zlib into `<save dir>/OpenBOR/zipcache/<16-hex-FNV64-hash>/`, staged as
+    `<hash>.partial-<pid>` and published with a `.complete` marker. Never
+    writes next to the zip or touches the archive.
+  * Hardened ZIP reader: central-directory parsing, CRC32 and size checks,
+    path-traversal/DOS-device/absolute/ADS rejection, duplicate-path
+    rejection, symlink rejection, encrypted/ZIP64/unsupported-method refusal,
+    limits of 8192 entries, 2 GiB/file, 4 GiB total and compression-ratio cap;
+    stale partials removed and oldest caches cleaned to 32 dirs / 4 GiB.
+  * ZIP content also works for `--detect-build`, `--detect-build-batch`,
+    `--list-characters` and `--extract-assets`.
+* **Detection/launch for folder and ZIP content**:
+  * Core engine selection uses the resolved content path with separate outer
+    hints (original folder/zip path for name tags and sibling exe build tags)
+    and content-side hints (executable build tags inside unpacked folders or
+    extracted ZIP trees); `[ob<build>]` tags are checked on the original input
+    and resolved content. New `ob_detect_analyze_hints()` /
+    `ob_detect_version_hints()` APIs keep existing detection callers intact.
+  * `--detect-build-batch` scans `.zip` files too and reports `zip_count`.
+  * Libretro `valid_extensions` / `.info` files advertise `pak|zip`.
+* **Licence file and `--licenses`**:
+  * Added repository-root `LICENSES.txt` combining the OpenBOR / FartsBOR /
+    RomsetBOR BSD-3-Clause notice (LICENSE), credits/project notices
+    (CREDITS.md), AnyBOR's own BSD-3-Clause licence notice (no engine 3400
+    terms), bundled dependency licences (SDL2, libpng, zlib, libogg,
+    libvorbis, libvpx, libretro-common/libretro.h, libco, stb_image/
+    stb_image_write, MinGW-w64 runtime) and bundled shader notices.
+  * The text is embedded in all executables and libretro cores
+    (`common/fb_licenses.c` + generated `common/fb_licenses_text.h` from
+    `tools/gen_licenses_header.py`). `--licenses` prints the exact embedded
+    bytes and exits.
+  * On first run (or when missing/outdated) RomsetBOR writes
+    `<save dir>/LICENSES.txt` atomically; an identical existing file is left
+    untouched. This happens in standalone and libretro paths.
+* **Memory sizing**: reviewed the save-state heap/peak handling. Snapshots
+  size to the current arena heap length (no fixed peak-derived capacity) and
+  rewind uses dynamic page-shared snapshots capped at 192 MiB. Learned
+  per-game peak-heap sizing would not reduce memory or save-state size without
+  changing heap/restore semantics, so it was skipped; see the note in
+  `docs/savestates.md`.
+* **Docs**: README, `docs/ROMSETBOR_OPTIONS.md`, `docs/savestates.md`,
+  `LICENSES.txt`, `CHANGES.md` updated.
+* **Tests** (hidden desktop, `SDL_AUDIODRIVER=dummy`, keep-awake; logs in
+  `target\rs_logs\anybor2\`):
+  * Clean 7-engine and 43-engine standalone + both libretro DLL builds with
+    MSYS2 UCRT64 (`build_clean_*.log`, final incremental `build_final_*.log`):
+    **0 warnings/errors**; `--list-engines` prints 7 / 43.
+  * Test folder games unpacked from copies of 3 S: paks (Golden Axe Myth
+    4153, Balance Of Power 3711, Pafman Demo 7735 including its `data` folder
+    input) and a wrapper-folder data ZIP (Balance Of Power 3711; plus a
+    `.pak`-inside ZIP on 3711): **Gameplay OK** on 4153/3711/7735; folder game
+    **Gameplay OK** on all 7 main engines (6391, 7555, 8025, 8025_webm also)
+    and extra 6330; 4453 loaded the folder (gameplay-test options unavailable
+    on that extra). Game folders and the zip directory stayed unchanged
+    (manifest/no-write checks); ZIP cache stayed under the save dir.
+  * Folder-game save state: F5 save/load after restart on Golden Axe Myth
+    4153 folder (`state_slot_01.rbst`, matching frame hash and 14 entities);
+    game folder untouched.
+  * Detection: folder/zip `[ob<build>]` name tags (6391/7555), adjacent
+    executable build tags inside folder and extracted ZIP (4153), folder data
+    input, unsafe-traversal/multi-game ZIP rejection, `--detect-build-batch`
+    folders+zips, `--list-characters` folder/zip, libretro main/full cores
+    loading folder and ZIP (frontend 600/900 frames, unload OK).
+  * Macros smoke on Avengers Template 2 (8025, 69 triggers / 9 specials);
+    capture gameplay PNG + `capture.json`; 15-game S: pak regression on repo
+    and installed binaries **15/15 Gameplay OK** (including 7 main engines).
+  * `--licenses` exact-byte match with `LICENSES.txt` in both executables;
+    save-dir write/outdated-update/no-rewrite-when-current verified.
+  * Installed to `D:\Downloads\mame folders\data\emulators\romsetbor` with
+    backups of replaced files in `backups\phase_a_20261220\`; installed
+    folder/ZIP gameplay OK and 15/15 regression pass. FartsBOR's first release was 2026-12-07; RomsetBOR's release labels are
 **1.0 beta** (2026-12-14), **1.0 beta 2** (2026-12-19) and
 **1.0 beta 3** (2026-12-19). The bundled OpenBOR engines keep their own
 upstream build numbers.

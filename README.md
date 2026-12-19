@@ -37,14 +37,24 @@ Release assets are attached to the GitHub release and listed in
    ```bat
    romsetbor.exe "C:\Games\My Game\My Game.pak"
    romsetbor.exe "My Game.pak" --engine 4153
+   romsetbor.exe "C:\Games\MyGameFolder"
+   romsetbor.exe "C:\Games\MyGameFolder\data"
+   romsetbor.exe "C:\Games\MyGame.zip"
    romsetbor_full.exe "My Game.pak"
    ```
 
    `romsetbor.exe` has the 7 main engines. `romsetbor_full.exe` has the same
    games plus 36 extra OpenBOR builds (43 total). `--list-engines` prints the
-   builds in the executable.
+   builds in the executable. An unpacked game folder (containing
+   `data/models.txt`, or its `data` folder itself) and a single-game `.zip`
+   (containing one `.pak` or one `data/` tree) are accepted wherever a `.pak`
+   is accepted, in the standalone program and the libretro cores.
 3. Settings, saves and logs go to `OpenBOR\<engine>\` next to the executable;
-   use `--save-dir <dir>` to keep them elsewhere.
+   use `--save-dir <dir>` to keep them elsewhere. The game folder or ZIP is
+   read-only: saves/logs and the `OpenBOR\zipcache\<hash>\` extraction cache
+   stay under the writable save directory, never next to the zip. A
+   `LICENSES.txt` notice file is written to the save directory on first run
+   (only when missing or outdated); `--licenses` prints the embedded text.
 4. The F1 menu includes the Windows-only self-update entries: Check for
    updates, Check at startup (OFF by default) and Rollback last update.
    Updates verify `SHA256SUMS.txt` and swap through `romsetbor-updater.exe`
@@ -140,6 +150,19 @@ Everything below was added after the FartsBOR fork; see
 
 ### New in 1.0 beta 3
 
+* **Loose folders, ZIP games and licence file** — unpacked game folders
+  (a folder with `data/models.txt`, or its `data` folder) and single-game
+  `.zip` files (one `.pak` inside or one `data/` tree) work in the standalone
+  program and libretro cores for the 7 main engines and all shared-code extra
+  builds. Game folders stay read-only; ZIPs are extracted to a hash-keyed,
+  size-capped private cache under `<save dir>/OpenBOR/zipcache/`, never next
+  to the zip. Detection accepts folder/zip content, file-name tags and
+  adjacent executable build tags. `LICENSES.txt` is written to the writable
+  save dir on first run when missing/outdated and embedded in the binaries
+  (`--licenses` prints it). Save-state heap sizing was reviewed; per-game
+  learned peak-heap sizing was skipped because the current snapshots size to
+  the live arena (not a fixed peak-derived capacity), so it would not reduce
+  memory or save-state size without changing heap semantics.
 * **Save states, rewind and pak preparation** — 10 save-state slots per main
   engine (and 6330) with F5 save, F6 next slot, F7 load and F1 menu entries;
   optional OFF-by-default hold-to-rewind history (`--rewind`, hold Backspace);
@@ -270,8 +293,8 @@ Everything below was added after the FartsBOR fork; see
   raw-file fallback.
 * **Translation** — `--translation` UTF-8 table, `--dump-text` string capture,
   ASCII transliteration into the engine bitmap font.
-* **Asset extraction** — `--extract-assets <pak|dir> <outdir>` exports images
-  and `assets.json` read-only.
+* **Asset extraction** — `--extract-assets <pak|dir|zip> <outdir>` exports
+  images and `assets.json` read-only.
 * **Libretro cores** — Windows x64 `romsetbor_libretro.dll` and
   `romsetbor_full_libretro.dll` with `.info` files; self-contained (no
   `libwinpthread-1.dll`), engine choice as core option, `.pak` content.
@@ -299,7 +322,7 @@ Windows standalone build.
 
 | Option | Meaning |
 |---|---|
-| `<game.pak>` | Game pak to run. |
+| `<game.pak\|folder\|zip>` | Game pak, unpacked folder (or its `data` folder) or single-game `.zip` to run. |
 | `--engine <name>` | `auto` (default) or a build from `--list-engines`. |
 | `--list-engines` | Print the engine builds in this executable (one per line, `auto` is not listed) and exit. |
 | `--list-pads` | Print connected pads as JSON and exit (no window). |
@@ -332,7 +355,7 @@ Windows standalone build.
 | `--cheat-status <file>` | Append JSON cheat/state lines for tests and Romset Studio. |
 | `--macros <file>` | Load a move-macro JSON file instead of `<game>.macros.json` (read-only; see [docs/macros.md](docs/macros.md)). |
 | `--macro-test` | Log macro triggers, per-frame injected inputs and recognised specials as `ROMBOR_MACRO_JSON` lines. |
-| `--list-characters <pak\|dir>` | Print playable characters as JSON and exit. |
+| `--list-characters <pak\|dir\|zip>` | Print playable characters as JSON and exit. |
 | `--translation <file>` | Load a UTF-8 translation table. |
 | `--dump-text <file>` | Record distinct displayed strings. |
 | `--video-driver sdl\|gl\|auto` | Renderer (default `auto`). |
@@ -358,9 +381,9 @@ Windows standalone build.
 | `--auto-clip <seconds>` | Record a clip automatically. |
 | `--auto-clip-gameplay` | Start the auto-clip in gameplay. |
 | `--record-shader` | Record post-shader output. |
-| `--extract-assets <pak\|dir> <outdir>` | Export images plus `assets.json`. |
-| `--detect-build <pak\|dir>` | Analyse the mod and print a recommendation as JSON. |
-| `--detect-build-batch <dir> <out.json>` | Scan loose paks and game folders below a folder. |
+| `--extract-assets <pak\|dir\|zip> <outdir>` | Export images plus `assets.json`. |
+| `--detect-build <pak\|dir\|zip>` | Analyse the mod and print a recommendation as JSON. |
+| `--detect-build-batch <dir> <out.json>` | Scan loose paks, game folders and single-game zips below a folder. |
 | `--auto-legacy` | Restore the old oldest-on-a-tie auto rule. |
 | `--fullscreen` | Start fullscreen (`F11` / `Alt+Enter` toggles). |
 | `--scale <n>` | Window size is `n` times the game resolution (default `2`). |
@@ -368,6 +391,7 @@ Windows standalone build.
 | `--no-analog` | The left stick does not move like the D-pad. |
 | `--no-rumble` | Disable controller rumble. |
 | `--save-dir <dir>` | Where `OpenBOR/` is written (default: next to the executable on Windows). |
+| `--licenses` | Print the embedded `LICENSES.txt` notice/credits/dependency licence text and exit. |
 | `-h`, `--help` | Usage. |
 | `-v`, `--version` | Print `RomsetBOR 1.0 beta 3 - based on OpenBOR`. |
 
@@ -493,6 +517,14 @@ SHA-256 hashes into the release `SHA256SUMS.txt`.
 * **SPAK** is read-only and implemented natively only in 3711 and 4153.
   Unknown/encrypted containers are reported as unreadable; arbitrary paks are
   never decrypted.
+* **ZIP games** must contain one game (one `.pak`/`.spk` or one `data/` tree,
+  possibly in a wrapper folder). Only single-disk stored or deflated ZIPs are
+  accepted; encrypted entries, symlinks, unsafe paths, ZIP64 markers, more
+  than 8192 entries, files over 2 GiB or totals over 4 GiB are rejected.
+  Extraction is cached under the writable save directory and stale partials
+  and oldest caches are cleaned (4 GiB / 32 cache cap). **Unpacked folders**
+  must contain `data/models.txt` (or be that `data` folder). Folder and ZIP
+  content is read-only; writes still go only to the normal save directory.
 * The **PAK offset shim** only accepts a validated, consistent base
   correction; the Knights Of Valour profile accepts its documented biased
   offsets. Other malformed pak tables are rejected rather than guessed.
@@ -542,7 +574,11 @@ paks.
   packaging and the RomsetBOR documentation.
 
 See [CREDITS.md](CREDITS.md) for the full list and the third-party libraries
-actually linked into the release. The OpenBOR BSD 3-clause licence is kept in
+actually linked into the release. The full combined notice — OpenBOR /
+FartsBOR / RomsetBOR BSD-3-Clause notices, the AnyBOR BSD-3-Clause notice and
+bundled dependency licences — is in [LICENSES.txt](LICENSES.txt), embedded in
+the binaries (`--licenses`) and copied to the writable save directory on first
+run when missing or outdated. The OpenBOR BSD 3-clause licence is kept in
 [LICENSE](LICENSE); [README-OpenBOR.md](README-OpenBOR.md) is the upstream
 readme. See [CHANGES.md](CHANGES.md) for everything since the FartsBOR fork and
 [RELEASE-NOTES-1.0-beta3.md](RELEASE-NOTES-1.0-beta3.md) for the 1.0 beta 3 release
