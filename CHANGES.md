@@ -29,11 +29,19 @@ engines keep their own upstream build numbers.
     moves `keyall.c` declarations to the function top for 3711's parser.
     **Power Rangers It's Morphin' Time v1.0** remains broken: `triarrow` model
     and assets are missing from the pak and several scripts fail to compile.
+    The 2025-12-24 demo (`Logs\popherogames.pop`, an Enigma Virtual Box `EVB`
+    external filesystem containing the loose `Data` tree) was extracted with
+    `evbunpack` and repacked with RomsetBOR's pack tool. Its PACK is byte
+    identical to the v1.0 pak (SHA-256 `e8c862d5...`; only the excluded 2-byte
+    `desktop.ini` differs), so it supplies none of the missing files and fails
+    to load on all 43 bundled engines; no combined fixed copy was made and no
+    engine decoder was needed. Its Broken result was added to the cache and
+    test DB.
   * Compatibility cache cleaned: 22 stale `D:\Downloads\OpenBOR Games\...`
     records removed (11 extracted-pipeline results moved to their S: pak keys,
     no user marks touched, 32 marks preserved); fixed-copy and newly-passing
     game results added. Bundled test DB regenerated in both data folders
-    (514 records; 512 gameplay passes) and `docs/TESTED-GAMES.md` regenerated.
+    (515 records; 512 gameplay passes) and `docs/TESTED-GAMES.md` regenerated.
     Rebuilt all engines, standalone executables and libretro DLLs with zero
     warnings; 15-game auto-start regression across the 7 main engines passes
     15/15; installed to the Romset Studio emulator folder with backup.

@@ -10,10 +10,10 @@ Compatibility results recorded by RomsetBOR test runs and exported to the saniti
 
 | Metric | Count |
 |---|---:|
-| Games in the test results | 514 |
+| Games in the test results | 515 |
 | Gameplay passes (`Gameplay OK`) | 512 |
 | Passes all tests | 296 |
-| Other results | 218 |
+| Other results | 219 |
 
 | Cheat | PASS |
 |---|---:|
@@ -327,7 +327,7 @@ Compatibility results recorded by RomsetBOR test runs and exported to the saniti
 | Xmen Vs. Street Fighter [V.3.0 Build 4086].pak | V.3.0 Build 4086 | 4153 | Yes | 8 | lives, credits, health, one-hit |
 | XMEN_Arcade.pak | — | 7555 | Yes | 37 | lives, credits, health, one-hit |
 
-## Other results (218)
+## Other results (219)
 
 | Game | Pak version | Engine | Gameplay | Log score | Cheats passed | Notes |
 |---|---|---|---|---:|---|---|
@@ -461,6 +461,7 @@ Compatibility results recorded by RomsetBOR test runs and exported to the saniti
 | PDC2_V23.pak | v23 | 6391 | Yes | 118 | lives, credits, health | one-hit: N/A (no enemy reached (none spawned in the test)); unlock: N/A (secret characters already selectable (1); no change) |
 | Phantasy Star Online [V.3.0 Build 4086].pak | V.3.0 Build 4086 | 4153 | Yes | 1 | lives, credits, health | one-hit: N/A (no enemy reached (none spawned in the test)); unlock: N/A (no secret characters (playable 5 unchanged)) |
 | Power Rangers Beats Of Power Special Edition v2.0.1][V.3.0 Build 3984].pak | V.3.0 Build 3984 | 4153 | Yes | 1099 | lives, credits, one-hit | health: N/A (baseline never lost health); unlock: N/A (no secret characters (playable 11 unchanged)) |
+| power rangers demo 1 2025.12.24.pak | — | — | No | 0 | — | gameplay: Broken; engines tried: Broken: 7142, 8025_webm, 8025, 7735, 7555, 6391, 4153, 3711 |
 | Power Rangers It's Morphin' Time v1.0.pak | v1.0 | — | No | 0 | — | gameplay: Broken; engines tried: Broken: 7142, 7555, 7735, 6391, 8025, 8025_webm, 4153, 3711 |
 | Prisoners Of War (P.O.W) 2010 [V.3.0 Build 2252].pak | V.3.0 Build 2252 | 3711 | Yes | 11 | lives, credits, start-as | health: N/A (baseline never lost health); one-hit: N/A (no enemy reached (none spawned in the test)); unlock: N/A (secret characters already selectable (1); no change) |
 | Prisoners Of War Bootleg (P.O.W)[V.3.0 Build 2252].pak | V.3.0 Build 2252 | 4153 | Yes | 20 | lives, credits | health: N/A (baseline never lost health); one-hit: N/A (no enemy reached (none spawned in the test)); unlock: N/A (no secret characters (playable 3 unchanged)) |
