@@ -132,6 +132,10 @@ jobs:
     runs-on: ${{ matrix.runner }}
     # x64 is best-effort ("+x64 if built"); arm64 is required.
     continue-on-error: ${{ matrix.arch == 'x64' }}
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      HOMEBREW_NO_ANALYTICS: "1"
     steps:
       - uses: actions/checkout@v4
       - name: Install SDL2 and dependencies
