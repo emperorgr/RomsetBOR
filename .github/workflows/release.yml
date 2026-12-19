@@ -1,13 +1,19 @@
-# RomsetBOR 1.0 beta 3 release builds for Linux x64 and macOS (BETA).
+# RomsetBOR 1.0 beta 3 release builds for Linux (x64/ARM64), macOS (arm64/x64)
+# and libretro cores (Linux x64/ARM64, macOS arm64/x64, Android arm64) (BETA).
 #
 # Triggers:
 #   - release: published  (uses the published release tag)
-#   - workflow_dispatch   (provide the existing release tag in "tag")
+#   - workflow_dispatch:
+#       mode=release      provide the existing release tag in "tag"; builds,
+#                         packages, uploads to the release and merges SHA-256
+#                         hashes into the release SHA256SUMS.txt.
+#       mode=test-build   builds and packages every artifact but uploads them
+#                         only as workflow artifacts; never touches a release.
 #
-# Builds the 7 main engines as a standalone program on Linux x64 and on macOS
-# (arm64 on macos-latest and x64 on the Intel runner), packages the archives,
-# appends their SHA-256 hashes to the release's existing SHA256SUMS.txt and
-# re-uploads everything with gh release upload --clobber.
+# Best-effort platforms (continue-on-error, reported but do not fail the run):
+# Linux ARM64, macOS x64 and Android arm64. Windows x64 libretro cores are
+# built locally (tools/build-libretro-windows-release.sh) and attached to the
+# release by hand; see README.md / docs/BETA-PLATFORMS.md.
 #
 # Self-update is Windows-only; no updater helper is built here.
 name: Release Linux and macOS BETA builds
@@ -18,9 +24,17 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing release tag to build and upload Linux/macOS assets for"
-        required: true
+        description: "Existing release tag to build and upload assets for (release mode only; ignored by test-build)"
+        required: false
         type: string
+      mode:
+        description: "release = build and upload to the release; test-build = build all artifacts only (workflow artifacts, no release upload)"
+        required: true
+        default: release
+        type: choice
+        options:
+          - release
+          - test-build
 
 permissions:
   contents: write
@@ -47,10 +61,11 @@ jobs:
           PKG="romsetbor-1.0-beta3-linux-x64"
           rm -rf "dist/$PKG"
           mkdir -p "dist/$PKG/docs" "dist/$PKG/shaders"
-          cp romsetbor README.md LICENSE CREDITS.md CHANGES.md QUICKSTART.txt \
+          cp romsetbor README.md LICENSE LICENSES.txt CREDITS.md CHANGES.md QUICKSTART.txt \
              README-OpenBOR.md RELEASE-NOTES-1.0-beta3.md standalone/gamecontrollerdb.txt \
              "dist/$PKG/"
-          cp docs/ROMSETBOR_OPTIONS.md docs/TESTED-GAMES.md docs/savestates.md docs/macros.md "dist/$PKG/docs/"
+          cp docs/ROMSETBOR_OPTIONS.md docs/TESTED-GAMES.md docs/savestates.md docs/macros.md \
+             docs/BETA-PLATFORMS.md "dist/$PKG/docs/"
           cp -R shaders/. "dist/$PKG/shaders/"
           chmod +x "dist/$PKG/romsetbor"
           tar -C dist -czf "dist/$PKG.tar.gz" "$PKG"
@@ -60,6 +75,47 @@ jobs:
         with:
           name: romsetbor-linux-x64
           path: dist/romsetbor-1.0-beta3-linux-x64.tar.gz
+          if-no-files-found: error
+
+  linux-arm64:
+    # Best-effort new platform: GitHub's public arm64 Ubuntu runner.
+    runs-on: ubuntu-24.04-arm
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential libsdl2-dev libgl1-mesa-dev \
+            libpng-dev libvorbis-dev libogg-dev zlib1g-dev
+      - name: Build standalone (7 main engines)
+        run: |
+          uname -m
+          make -j"$(nproc)" platform=unix \
+            ENGINES="3711 4153 6391 7555 7735 8025 8025_webm" \
+            standalone
+          file romsetbor
+      - name: Package
+        run: |
+          set -euo pipefail
+          PKG="romsetbor-1.0-beta3-linux-arm64"
+          rm -rf "dist/$PKG"
+          mkdir -p "dist/$PKG/docs" "dist/$PKG/shaders"
+          cp romsetbor README.md LICENSE LICENSES.txt CREDITS.md CHANGES.md QUICKSTART.txt \
+             README-OpenBOR.md RELEASE-NOTES-1.0-beta3.md standalone/gamecontrollerdb.txt \
+             "dist/$PKG/"
+          cp docs/ROMSETBOR_OPTIONS.md docs/TESTED-GAMES.md docs/savestates.md docs/macros.md \
+             docs/BETA-PLATFORMS.md "dist/$PKG/docs/"
+          cp -R shaders/. "dist/$PKG/shaders/"
+          chmod +x "dist/$PKG/romsetbor"
+          tar -C dist -czf "dist/$PKG.tar.gz" "$PKG"
+          ls -lh "dist/$PKG.tar.gz"
+      - name: Upload Linux ARM64 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: romsetbor-linux-arm64
+          path: dist/romsetbor-1.0-beta3-linux-arm64.tar.gz
           if-no-files-found: error
 
   macos:
@@ -223,10 +279,11 @@ jobs:
           PKG="${{ matrix.package }}"
           rm -rf "dist/$PKG"
           mkdir -p "dist/$PKG/docs" "dist/$PKG/shaders"
-          cp romsetbor README.md LICENSE CREDITS.md CHANGES.md QUICKSTART.txt \
+          cp romsetbor README.md LICENSE LICENSES.txt CREDITS.md CHANGES.md QUICKSTART.txt \
              README-OpenBOR.md RELEASE-NOTES-1.0-beta3.md standalone/gamecontrollerdb.txt \
              "dist/$PKG/"
-          cp docs/ROMSETBOR_OPTIONS.md docs/TESTED-GAMES.md docs/savestates.md docs/macros.md "dist/$PKG/docs/"
+          cp docs/ROMSETBOR_OPTIONS.md docs/TESTED-GAMES.md docs/savestates.md docs/macros.md \
+             docs/BETA-PLATFORMS.md "dist/$PKG/docs/"
           cp -R shaders/. "dist/$PKG/shaders/"
           chmod +x "dist/$PKG/romsetbor"
           (cd dist && zip -9 -r "$PKG.zip" "$PKG")
@@ -238,9 +295,115 @@ jobs:
           path: dist/${{ matrix.package }}.zip
           if-no-files-found: error
 
+  libretro:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux-x64
+            runner: ubuntu-latest
+            make_platform: unix
+            core: romsetbor_libretro.so
+            best_effort: false
+          - platform: linux-arm64
+            runner: ubuntu-24.04-arm
+            make_platform: unix
+            core: romsetbor_libretro.so
+            best_effort: true
+          - platform: macos-arm64
+            runner: macos-latest
+            make_platform: osx
+            core: romsetbor_libretro.dylib
+            best_effort: false
+          - platform: macos-x64
+            runner: macos-15-intel
+            make_platform: osx
+            core: romsetbor_libretro.dylib
+            best_effort: true
+    runs-on: ${{ matrix.runner }}
+    continue-on-error: ${{ matrix.best_effort }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux build tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential zip
+      - name: Build libretro core (7 main engines)
+        run: |
+          set -euo pipefail
+          JOBS="$(nproc 2>/dev/null || sysctl -n hw.ncpu)"
+          make -j"$JOBS" platform=${{ matrix.make_platform }} \
+            ENGINES="3711 4153 6391 7555 7735 8025 8025_webm"
+          ls -lh "${{ matrix.core }}"
+          file "${{ matrix.core }}" || true
+      - name: Package libretro core
+        run: |
+          set -euo pipefail
+          PKG="romsetbor-1.0-beta3-libretro-${{ matrix.platform }}"
+          rm -rf "dist/$PKG"
+          mkdir -p "dist/$PKG"
+          cp "${{ matrix.core }}" "dist/$PKG/"
+          cp romsetbor_libretro.info README.md LICENSE LICENSES.txt CREDITS.md \
+             docs/BETA-PLATFORMS.md "dist/$PKG/"
+          (cd "dist/$PKG" && zip -9 -r "../$PKG.zip" .)
+          ls -lh "dist/$PKG.zip"
+      - name: Upload libretro artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: libretro-${{ matrix.platform }}
+          path: dist/romsetbor-1.0-beta3-libretro-${{ matrix.platform }}.zip
+          if-no-files-found: error
+
+  android-arm64:
+    # Best-effort: cross-compile the libretro core with the Android NDK.
+    # RetroArch Android loads it as romsetbor_libretro_android.so (API 26+).
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Android NDK r28c
+        run: |
+          set -euo pipefail
+          NDK_ZIP="android-ndk-r28c-linux.zip"
+          curl -fsSL -o "$RUNNER_TEMP/$NDK_ZIP" \
+            "https://dl.google.com/android/repository/$NDK_ZIP"
+          unzip -q "$RUNNER_TEMP/$NDK_ZIP" -d "$RUNNER_TEMP"
+          echo "ANDROID_NDK_HOME=$RUNNER_TEMP/android-ndk-r28c" >> "$GITHUB_ENV"
+      - name: Build libretro core (Android arm64-v8a)
+        run: |
+          set -euo pipefail
+          TC="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          make -j"$(nproc)" platform=android \
+            CC="$TC/aarch64-linux-android26-clang" \
+            OBJCOPY="$TC/llvm-objcopy" \
+            OBJDUMP="$TC/llvm-objdump" \
+            AR="$TC/llvm-ar" \
+            ENGINES="3711 4153 6391 7555 7735 8025 8025_webm"
+          ls -lh romsetbor_libretro_android.so
+          file romsetbor_libretro_android.so || true
+      - name: Package Android libretro core
+        run: |
+          set -euo pipefail
+          PKG="romsetbor-1.0-beta3-libretro-android-arm64"
+          rm -rf "dist/$PKG"
+          mkdir -p "dist/$PKG"
+          cp romsetbor_libretro_android.so romsetbor_libretro.info \
+             README.md LICENSE LICENSES.txt CREDITS.md docs/BETA-PLATFORMS.md \
+             "dist/$PKG/"
+          (cd "dist/$PKG" && zip -9 -r "../$PKG.zip" .)
+          ls -lh "dist/$PKG.zip"
+      - name: Upload Android libretro artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: libretro-android-arm64
+          path: dist/romsetbor-1.0-beta3-libretro-android-arm64.zip
+          if-no-files-found: error
+
   publish-checksums:
-    needs: [linux-x64, macos]
-    if: always()
+    needs: [linux-x64, linux-arm64, macos, libretro, android-arm64]
+    # Never run in test-build mode: test-build only keeps workflow artifacts.
+    if: always() && (github.event_name == 'release' || inputs.mode != 'test-build')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -264,8 +427,14 @@ jobs:
           mkdir -p upload existing
           count=0
           for f in artifacts/romsetbor-1.0-beta3-linux-x64.tar.gz \
+                   artifacts/romsetbor-1.0-beta3-linux-arm64.tar.gz \
                    artifacts/romsetbor-1.0-beta3-macos-arm64.zip \
-                   artifacts/romsetbor-1.0-beta3-macos-x64.zip; do
+                   artifacts/romsetbor-1.0-beta3-macos-x64.zip \
+                   artifacts/romsetbor-1.0-beta3-libretro-linux-x64.zip \
+                   artifacts/romsetbor-1.0-beta3-libretro-linux-arm64.zip \
+                   artifacts/romsetbor-1.0-beta3-libretro-macos-arm64.zip \
+                   artifacts/romsetbor-1.0-beta3-libretro-macos-x64.zip \
+                   artifacts/romsetbor-1.0-beta3-libretro-android-arm64.zip; do
             if [ -f "$f" ]; then
               cp "$f" upload/
               echo "Found artifact: $(basename "$f")"

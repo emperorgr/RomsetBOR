@@ -24,8 +24,37 @@ Release assets are attached to the GitHub release and listed in
   full executable, libretro cores, updater, shaders and docs.
 * `romsetbor-1.0-beta3-linux-x64.tar.gz` — Linux x64 **BETA** standalone build
   with the 7 main engines.
+* `romsetbor-1.0-beta3-linux-arm64.tar.gz` — Linux ARM64 **BETA, untested**
+  standalone build (Raspberry Pi 64-bit / ARM64 handhelds).
 * `romsetbor-1.0-beta3-macos-arm64.zip` (and `romsetbor-1.0-beta3-macos-x64.zip`
   when built) — macOS **BETA** standalone builds with the 7 main engines.
+* `romsetbor-1.0-beta3-libretro-linux-x64.zip`,
+  `romsetbor-1.0-beta3-libretro-linux-arm64.zip`,
+  `romsetbor-1.0-beta3-libretro-macos-arm64.zip`,
+  `romsetbor-1.0-beta3-libretro-macos-x64.zip` — **BETA, untested** RetroArch
+  cores (7 main engines) with `.info` files.
+* `romsetbor-1.0-beta3-libretro-android-arm64.zip` — **BETA, untested,
+  best-effort** RetroArch Android arm64 core (`romsetbor_libretro_android.so`,
+  Android 8.0+) with `.info`; built when the Android CI job succeeds.
+* `romsetbor-1.0-beta3-libretro-windows-x64.zip` — **BETA** Windows x64
+  libretro-only package (`romsetbor_libretro.dll` + `.info`, plus the 43-engine
+  `romsetbor_full_libretro.dll` + `.info`), built locally and attached to the
+  release by hand; the same DLLs are also in `RomsetBOR-1.0-beta3-win64.zip`.
+
+### Platform table
+
+| Platform | Packages | Status |
+|---|---|---|
+| Windows x64 | `RomsetBOR-1.0-beta3-win64.zip`, `romsetbor-1.0-beta3-libretro-windows-x64.zip` (local) | **Supported** (standalone), **BETA** (libretro) |
+| Linux x64 | `romsetbor-1.0-beta3-linux-x64.tar.gz`, `romsetbor-1.0-beta3-libretro-linux-x64.zip` | **BETA** (CI-built) |
+| Linux ARM64 (Raspberry Pi 64-bit, ARM64 handhelds) | `romsetbor-1.0-beta3-linux-arm64.tar.gz`, `romsetbor-1.0-beta3-libretro-linux-arm64.zip` | **BETA, untested** (best-effort CI) |
+| macOS arm64 / x64 | `romsetbor-1.0-beta3-macos-{arm64,x64}.zip`, `romsetbor-1.0-beta3-libretro-macos-{arm64,x64}.zip` | **BETA, untested**, unsigned (x64 best-effort CI) |
+| Android arm64 (RetroArch) | `romsetbor-1.0-beta3-libretro-android-arm64.zip` | **BETA, untested**, best-effort CI, Android 8.0+ |
+| RetroArch (Linux/macOS/Windows/Android) | matching `romsetbor-1.0-beta3-libretro-<platform>.zip` | **BETA, untested** (Windows DLLs already in Windows zip) |
+
+Detailed install notes for Raspberry Pi, Linux handhelds, RetroArch and
+Android are in [docs/BETA-PLATFORMS.md](docs/BETA-PLATFORMS.md); all of those
+platforms are marked **BETA/untested**.
 
 ### Windows x64 (supported)
 
@@ -122,6 +151,40 @@ maintainer. Treat them as BETA and report problems through GitHub Issues.
    directory unless `--save-dir` is given. Self-update is Windows-only;
    macOS builds have no update menu. Report macOS issues through GitHub Issues
    with your macOS version and CPU type.
+
+### Linux ARM64 — Raspberry Pi / Linux handhelds (BETA, untested)
+
+The Linux ARM64 standalone build requires a 64-bit userland (Raspberry Pi OS
+64-bit, Ubuntu 24.04 arm64 or a similar glibc ARM64 handheld image); 32-bit
+ARM and musl-only images are not supported.
+
+1. Install the SDL2/OpenGL runtime (`libsdl2-2.0-0 libgl1 libgl1-mesa-dri` on
+   Debian/Ubuntu).
+2. Extract `romsetbor-1.0-beta3-linux-arm64.tar.gz`, `chmod +x romsetbor` and
+   run `./romsetbor --version`. Use `--save-dir ~/.romsetbor` (or a writable
+   SD-card directory) on read-only/portable setups, and `--video-driver sdl`
+   if OpenGL is unavailable.
+3. On RetroArch/Lakka-style handheld images use the ARM64 libretro core
+   package instead of the standalone binary.
+
+This platform is **BETA and untested**; see
+[docs/BETA-PLATFORMS.md](docs/BETA-PLATFORMS.md) for the full Raspberry Pi and
+Linux handheld notes.
+
+### RetroArch / libretro cores (BETA, untested)
+
+`romsetbor_libretro.so` (Linux x64/ARM64), `romsetbor_libretro.dylib` (macOS
+arm64/x64), `romsetbor_libretro.dll` (Windows x64) and
+`romsetbor_libretro_android.so` (Android arm64) each come with
+`romsetbor_libretro.info`. Copy the core and `.info` into RetroArch's `cores/`
+directory (for Android keep the `_android.so` name; build targets Android 8.0+
+/ API 26 arm64 only), then select **Load Core → RomsetBOR** and load a `.pak`,
+unpacked game folder or single-game `.zip` by full path. On Windows the DLLs
+are already inside `RomsetBOR-1.0-beta3-win64.zip`; the separate Windows
+libretro zip is built locally with `tools/build-libretro-windows-release.sh`
+and attached at release time with `tools/attach-release-asset.sh` (see
+[docs/BETA-PLATFORMS.md](docs/BETA-PLATFORMS.md)). All libretro builds remain
+**BETA and untested** on non-Windows platforms.
 
 ## Engines
 
@@ -296,8 +359,11 @@ Everything below was added after the FartsBOR fork; see
 * **Asset extraction** — `--extract-assets <pak|dir|zip> <outdir>` exports
   images and `assets.json` read-only.
 * **Libretro cores** — Windows x64 `romsetbor_libretro.dll` and
-  `romsetbor_full_libretro.dll` with `.info` files; self-contained (no
-  `libwinpthread-1.dll`), engine choice as core option, `.pak` content.
+  `romsetbor_full_libretro.dll`, plus BETA Linux x64/ARM64, macOS arm64/x64
+  and best-effort Android arm64 7-engine cores with `.info` files; Windows
+  DLLs are self-contained (no `libwinpthread-1.dll`). Engine choice as core
+  option; `.pak`, unpacked folder and single-game `.zip` content. See
+  [docs/BETA-PLATFORMS.md](docs/BETA-PLATFORMS.md) for install notes.
 
 ### Self-update menu (Windows only)
 
@@ -467,6 +533,14 @@ make -j"$(nproc)" platform=unix ENGINES_EXTRA=all TARGET_NAME=romsetbor_full sta
 The output binary is `romsetbor` (or `romsetbor_full`). The Linux build uses
 the system SDL2 and OpenGL libraries and does not build the Windows updater.
 
+The same command builds on ARM64 Linux and on GitHub's `ubuntu-24.04-arm`
+runner. Libretro cores for Linux/macOS use the default make target
+(`romsetbor_libretro.so` / `.dylib`); Android arm64 cross-compiles with NDK
+clang via `make platform=android CC=<ndk>/aarch64-linux-android26-clang
+OBJCOPY=<ndk>/llvm-objcopy OBJDUMP=<ndk>/llvm-objdump` (API 26, arm64-v8a).
+The Windows libretro-only release zip is built locally with
+`./tools/build-libretro-windows-release.sh`.
+
 ### macOS arm64 / x64 (BETA)
 
 ```sh
@@ -483,15 +557,25 @@ install notes above.
 ### CI
 
 `.github/workflows/release.yml` runs on published releases and
-`workflow_dispatch`. It builds the Linux x64 and macOS (arm64 and x64)
-7-engine standalone packages, uploads them to the release and merges their
-SHA-256 hashes into the release `SHA256SUMS.txt`.
+`workflow_dispatch`. It builds the Linux x64/ARM64 and macOS (arm64 and x64)
+7-engine standalone packages and the Linux x64/ARM64 and macOS arm64/x64
+libretro core zips, plus a best-effort Android arm64 libretro core. In normal
+release mode it uploads them to the release and merges their SHA-256 hashes
+into the release `SHA256SUMS.txt`. `workflow_dispatch` with
+`mode=test-build` runs the same builds without uploading to (or modifying) any
+release: every artifact is kept only as a workflow artifact for verification.
+Linux ARM64, macOS x64 and Android jobs are best-effort (`continue-on-error`).
+The Windows libretro zip is built locally and attached by hand as described in
+[docs/BETA-PLATFORMS.md](docs/BETA-PLATFORMS.md).
 
 ## Known limitations and BETA notes
 
 * **Windows x64** is the primary tested release. **Linux x64** is CI-built and
-  **BETA**. **macOS** builds are CI-built, unsigned and **untested**; use the
-  right-click Open or `xattr` instructions above.
+  **BETA**. **macOS**, **Linux ARM64** (Raspberry Pi 64-bit / ARM64 handhelds)
+  and **Android arm64** builds are CI-built, best-effort for ARM64/macOS x64/
+  Android, and **untested**; use the right-click Open or `xattr` instructions
+  above and see [docs/BETA-PLATFORMS.md](docs/BETA-PLATFORMS.md) (all marked
+  BETA/untested).
 * **Self-update is Windows-only.** Linux and macOS builds compile it out and
   have no update menu, no `romsetbor-updater`, and no startup update check.
 * **Video recording** on non-Windows BETA builds uses a raw-file fallback rather
@@ -533,10 +617,15 @@ SHA-256 hashes into the release `SHA256SUMS.txt`.
   60-minute startup limit for the very large model cache. V04.3 and Napalm
   Hack reach gameplay on engine 6330; older/variant LNS releases can still
   fail on their own content.
-* The libretro cores ship as Windows x64 DLLs with `.info` files. They report
+* The libretro cores ship for Windows x64 (DLLs in the Windows zip and the
+  separate locally built libretro zip) and as BETA CI-built Linux x64/ARM64,
+  macOS arm64/x64 and best-effort Android arm64 packages. They report
   `savestate = false` and `cheats = false`; frontend save states and cheats are
   not implemented there (standalone save states/rewind are documented in
   [docs/savestates.md](docs/savestates.md)). Content must be loaded by full path.
+  The non-Windows cores are untested by the release maintainer; see
+  [docs/BETA-PLATFORMS.md](docs/BETA-PLATFORMS.md). The Android core requires
+  Android 8.0+ (API 26) arm64 and has no standalone APK.
 * Translation is ASCII-transliterated into the engine's bitmap font. CJK and
   other glyphs outside that charset become `?`; use `--dump-text` to build a
   table from the exact displayed strings.

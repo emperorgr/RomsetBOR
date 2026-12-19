@@ -3,6 +3,40 @@
 Everything below happened after the FartsBOR fork, newest first within each
 group.
 
+## RomsetBOR 1.0 beta 3 — Phase B: more platforms via CI, libretro cores (2026-12-20)
+
+* **CI platforms (BETA/untested)**: `.github/workflows/release.yml` now also
+  builds a Linux ARM64 standalone package (`romsetbor-1.0-beta3-linux-arm64.tar.gz`,
+  `ubuntu-24.04-arm`, best-effort) and libretro core packages for Linux x64,
+  Linux ARM64, macOS arm64 and macOS x64 (`romsetbor_libretro.so`/`.dylib` +
+  `romsetbor_libretro.info` → `romsetbor-1.0-beta3-libretro-<platform>.zip`).
+  Linux ARM64, macOS x64 and Android jobs are best-effort
+  (`continue-on-error`); release uploads still merge all produced packages
+  into the release `SHA256SUMS.txt`.
+* **Test-build mode**: `workflow_dispatch` gained `mode: release | test-build`
+  (`release` remains the default; `tag` is no longer required for
+  `test-build`). `test-build` runs all builds and keeps them only as workflow
+  artifacts; the publish/upload job is skipped, so no release is created or
+  modified. Normal release behaviour is unchanged.
+* **Android best-effort libretro core**: new `platform=android` Makefile target
+  cross-compiles the 7-engine core with Android NDK r28c for arm64-v8a / API 26
+  (Android 8.0+), linked with 16 KiB page alignment, producing
+  `romsetbor_libretro_android.so` packaged as
+  `romsetbor-1.0-beta3-libretro-android-arm64.zip` (with `.info`). No standalone
+  Android app/APK or 32-bit/x86_64 ABI is built; the core has not been run on a
+  device and the CI job is best-effort.
+* **Windows libretro-only zip (local)**: added
+  `tools/build-libretro-windows-release.sh` to build and package
+  `romsetbor-1.0-beta3-libretro-windows-x64.zip` (main + full DLLs and `.info`
+  files) locally with MSYS2 UCRT64, and `tools/attach-release-asset.sh` to
+  attach it to an existing release and merge its SHA-256 into the release
+  `SHA256SUMS.txt`. It is not created by CI because the DLLs already ship in
+  the Windows standalone zip.
+* **Docs**: added the README platform table and
+  `docs/BETA-PLATFORMS.md` with Raspberry Pi (64-bit), Linux handheld,
+  RetroArch/libretro (Linux/macOS/Windows/Android) install notes, all marked
+  **BETA/untested**, plus Android limitations and local build instructions.
+
 ## RomsetBOR 1.0 beta 3 — Phase A: loose folders, ZIP games, licence file (2026-12-20)
 
 * **Unpacked game folders (standalone + libretro)**:

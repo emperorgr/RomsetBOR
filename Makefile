@@ -5,6 +5,8 @@
 #   make ENGINES_EXTRA="4456 7142"  add extra engines (tools/engines_extra.txt;
 #                              ENGINES_EXTRA=all: every one); manual choice only
 #   make platform=win          cross/MinGW build
+#   make platform=android      Android arm64-v8a libretro core build (NDK clang:
+#                              CC=<ndk>/aarch64-linux-android26-clang etc.)
 #   make DEBUG=1               unoptimised build with symbols
 #   make SYSTEM_ZLIB=1 SYSTEM_LIBPNG=1 SYSTEM_VORBIS=1
 #                              link against system libraries instead of deps/
@@ -74,6 +76,15 @@ else ifeq ($(platform), win)
    LIBS    += -lpsapi
    FB_WRAP_LDFLAGS := -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=free,--wrap=strdup,--wrap=_strdup
    STANDALONE_LDFLAGS += -Wl,--disable-dynamicbase,--disable-high-entropy-va
+else ifeq ($(platform), android)
+   # RetroArch Android loads <core>_libretro_android.so. Built with the NDK
+   # clang wrapper (for example aarch64-linux-android26-clang) and llvm-objcopy.
+   TARGET  := $(TARGET_NAME)_libretro_android.so
+   fpic    := -fPIC
+   # 16 KiB page alignment for Android 15+ arm64 devices.
+   SHARED  := -shared -Wl,--version-script=$(CORE_DIR)/link.T -Wl,--no-undefined -Wl,-z,max-page-size=16384
+   DEFINES += -DLINUX -DFB_STATE_REGIONS
+   FB_WRAP_LDFLAGS := -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=free,--wrap=strdup
 else
    $(error Unsupported platform '$(platform)')
 endif
@@ -91,7 +102,8 @@ endif
 
 # WebM playback (engine 8025_webm) decodes in threads (Win32 threads on Windows)
 ifneq ($(filter 8025_webm,$(ENGINES_BUILT)),)
-   ifneq ($(platform), win)
+   # bionic (Android) has pthread in libc and no separate -lpthread library.
+   ifneq ($(filter unix osx,$(platform)),)
       LIBS += -lpthread
    endif
 endif
@@ -162,6 +174,12 @@ OBJECTS := $(patsubst %.c,$(OBJDIR)/$(ENGINE_SET)/%.o,$(SOURCES_C))
 # (PE has a 96-section limit; the full build has 43 engines).
 # ---------------------------------------------------------------------------
 FB_STATE_ENGINES := 3711 4153 6330 6391 7555 7735 8025 8025_webm
+# GNU ld's -d forces common symbols into .bss; lld (Android NDK) has no
+# equivalent flag for partial links and does not need it.
+PARTIAL_LD_FLAGS := -Wl,-d
+ifeq ($(platform), android)
+   PARTIAL_LD_FLAGS :=
+endif
 define ENGINE_RULES
 ENGINE_$(1)_OBJECTS := $$(patsubst %.c,$(OBJDIR)/engine_$(1)/%.o,$$(ENGINE_$(1)_SOURCES))
 ENGINE_OBJECTS += $(OBJDIR)/engines/ob_engine_$(1).o
@@ -176,7 +194,7 @@ $(OBJDIR)/engines/ob_engine_$(1).o: $$(ENGINE_$(1)_OBJECTS)
 ifeq ($(platform), osx)
 	ld -r $(LDFLAGS) -exported_symbol $(SYM_PREFIX)ob_engine_$(1) -o $$@ $$^
 else
-	$$(CC) $(fpic) -nostdlib -r -Wl,-d -o $$@.tmp $$^
+	$$(CC) $(fpic) -nostdlib -r $(PARTIAL_LD_FLAGS) -o $$@.tmp $$^
 	sh $(CORE_DIR)/tools/refptr-opts.sh $$@.tmp $(1) "$(OBJDUMP)" > $$@.refptr.opts
 	$$(OBJCOPY) --keep-global-symbol=$(SYM_PREFIX)ob_engine_$(1) \
 		$(if $(filter $(1),$(FB_STATE_ENGINES)),--rename-section .data=obdata_$(1) --rename-section .bss=obbss_$(1)) \
