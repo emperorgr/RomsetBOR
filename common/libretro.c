@@ -42,6 +42,8 @@
 #include "fb_profile.h"
 #include "fb_savestate.h"
 #include "pak_prepare.h"
+#include "fb_content.h"
+#include "fb_licenses.h"
 
 #define FPS              60.0
 #define AUDIO_RATE       44100
@@ -307,6 +309,28 @@ static void make_dir(const char *path)
 #else
     mkdir(path, 0777);
 #endif
+}
+
+static void make_dir_p(const char *path)
+{
+    char tmp[PATH_LEN];
+    size_t n, i;
+    if (!path || !path[0] || strlen(path) >= sizeof(tmp))
+        return;
+    snprintf(tmp, sizeof(tmp), "%s", path);
+    n = strlen(tmp);
+    for (i = 1; i < n; i++)
+    {
+        if (tmp[i] == '/' || tmp[i] == '\\')
+        {
+            char c = tmp[i];
+            tmp[i] = 0;
+            if (tmp[0] && !(strlen(tmp) == 2 && tmp[1] == ':'))
+                make_dir(tmp);
+            tmp[i] = c;
+        }
+    }
+    make_dir(tmp);
 }
 
 /* ------------------------------------------------------------------------ */
@@ -697,7 +721,7 @@ RETRO_API void retro_get_system_info(struct retro_system_info *info)
 #define OB_BUILD_FLAVOR ""
 #endif
     info->library_version  = "1.0 beta 3 multi-engine" OB_BUILD_FLAVOR GIT_VERSION;
-    info->valid_extensions = "pak";
+    info->valid_extensions = "pak|zip";
     info->need_fullpath    = true;
     info->block_extract    = false;
 }
@@ -753,32 +777,29 @@ static void set_input_descriptors(void)
     environ_cb(RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS, desc);
 }
 
-/* root_dir: "<save dir>/OpenBOR/", paks_dir: directory of the content */
-static int compute_paths(const char *content_path, char *root_dir, char *paks_dir)
+/* save_base: writable save directory (frontend/--save-dir), root_dir:
+ * "<save base>/OpenBOR/".  The content folder is never used as a writable
+ * fallback, so unpacked games stay read-only. */
+static int compute_save_paths(char *save_base, char *root_dir)
 {
     const char *base = NULL;
-    char *slash;
-
-    fb_trace("compute_paths: begin content_path='%s'", content_path ? content_path : "(null)");
-    snprintf(paks_dir, PATH_LEN, "%s", content_path);
-    slash = strrchr(paks_dir, '/');
-#ifdef _WIN32
-    {
-        char *bslash = strrchr(paks_dir, '\\');
-        if (bslash && (!slash || bslash > slash)) slash = bslash;
-    }
-#endif
-    if (slash) *slash = 0;
-    else strcpy(paks_dir, ".");
 
     if (!environ_cb(RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY, &base) || !base || !base[0])
         if (!environ_cb(RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY, &base) || !base || !base[0])
-            base = paks_dir;
+            base = ".";
 
-    snprintf(root_dir, PATH_LEN, "%.*s/OpenBOR/", PATH_LEN - 10, base);
-    fb_trace("compute_paths: base='%s' paks_dir='%s' root_dir='%s'", base, paks_dir, root_dir);
-    make_dir(root_dir);
-    fb_trace("compute_paths: done");
+    snprintf(save_base, PATH_LEN, "%s", base);
+    {
+        size_t n = strlen(save_base);
+        while (n > 1 && (save_base[n - 1] == '/' || save_base[n - 1] == '\\'))
+            save_base[--n] = 0;
+        if (!save_base[0])
+            strcpy(save_base, ".");
+    }
+    snprintf(root_dir, PATH_LEN, "%.*s/OpenBOR/", PATH_LEN - 10, save_base);
+    fb_trace("compute_paths: base='%s' root_dir='%s'", save_base, root_dir);
+    make_dir_p(save_base);
+    make_dir_p(root_dir);
     return 1;
 }
 
@@ -798,7 +819,7 @@ static int engine_for_build(int id, int want_webm, int allow_extra)
 
 /* Starts engine `idx` and runs it until it has finished loading the game.
  * Returns 1 on success, 0 if the engine stopped (error message in last_error). */
-static int start_engine(int idx, const char *pak, const char *root_dir, const char *paks_dir)
+static int start_engine(int idx, const char *pak, const char *root_dir, const char *paks_dir, int is_raw_folder)
 {
     static char engine_root[PATH_LEN + 32];
     unsigned t0;
@@ -905,6 +926,7 @@ static int start_engine(int idx, const char *pak, const char *root_dir, const ch
         fb_trace("start_engine: set_paths FAILED (path too long)");
         return 0;
     }
+    fb_trace("start_engine: content is %s", is_raw_folder ? "unpacked folder (read-only)" : "packed pak");
     fb_trace("start_engine: set_paths done");
 
     core_log(RETRO_LOG_INFO, "Starting engine %s (%s)\n", engine->id, engine->name);
@@ -1001,12 +1023,14 @@ static int start_engine(int idx, const char *pak, const char *root_dir, const ch
 RETRO_API bool retro_load_game(const struct retro_game_info *game)
 {
     enum retro_pixel_format fmt = RETRO_PIXEL_FORMAT_XRGB8888;
-    static char root_dir[PATH_LEN], paks_dir[PATH_LEN];
+    static char save_base[PATH_LEN], root_dir[PATH_LEN], paks_dir[PATH_LEN];
     int order[MAX_ENGINES], cand[MAX_ENGINES], ncand = 0, n = 0, i, forced, first = -1;
     ob_detect_result det;
     char msg[600], tag[32];
     const char *load_path = game ? game->path : NULL;
+    const char *tag_path = NULL;
     fb_pak_prepare_result prep;
+    fb_content_result content;
 
     if (!game || !game->path || NUM_ENGINES == 0)
         return false;
@@ -1024,26 +1048,58 @@ RETRO_API bool retro_load_game(const struct retro_game_info *game)
     }
     fb_trace("retro_load_game: pixel format OK");
 
-    compute_paths(game->path, root_dir, paks_dir);
-    snprintf(active_pak_path, sizeof(active_pak_path), "%s", game->path);
-    active_pak_hash = fb_state_pak_hash_file(game->path, &active_pak_size);
-    fb_trace("retro_load_game: pak hash=%016llx size=%llu",
-             (unsigned long long)active_pak_hash, (unsigned long long)active_pak_size);
-    if (!fb_pak_prepare(game->path, root_dir, &prep))
+    compute_save_paths(save_base, root_dir);
+    fb_licenses_ensure_file(save_base);
+    if (!fb_content_resolve(game->path, root_dir, &content))
     {
-        core_log(RETRO_LOG_ERROR, "Pak preparation failed: %s\n", prep.message);
-        fb_trace("retro_load_game: pak preparation failed: %s", prep.message);
-        snprintf(msg, sizeof(msg), "RomsetBOR: %s", prep.message);
+        core_log(RETRO_LOG_ERROR, "Content resolution failed: %s\n", content.error);
+        fb_trace("retro_load_game: content resolution failed: %s", content.error);
+        snprintf(msg, sizeof(msg), "RomsetBOR: %s", content.error[0] ? content.error : "cannot read game content");
         show_message(msg, 600);
         return false;
     }
-    if (prep.prepared)
+    snprintf(paks_dir, sizeof(paks_dir), "%s", content.paks_dir);
+    fb_trace("retro_load_game: content '%s' -> path='%s' pak='%s' paks='%s' folder=%d zip=%d hash=%016llx size=%llu",
+             game->path, content.path, content.pak_path, content.paks_dir,
+             content.is_folder, content.from_zip,
+             (unsigned long long)content.hash, (unsigned long long)content.size);
+    if (content.from_zip)
+        core_log(RETRO_LOG_INFO, "ZIP extracted to private cache: %s\n", content.cache_dir);
+    else if (content.is_folder)
+        core_log(RETRO_LOG_INFO, "Using unpacked game folder (read-only): %s\n", content.path);
+    snprintf(active_pak_path, sizeof(active_pak_path), "%s", content.hint_path);
+    active_pak_hash = content.hash;
+    active_pak_size = content.size;
+
+    load_path = content.path;
+    if (!content.is_folder)
     {
-        load_path = prep.path;
-        core_log(RETRO_LOG_INFO, "%s: %s\n", prep.message, prep.path);
-        fb_trace("retro_load_game: prepared pak '%s' -> '%s'", game->path, prep.path);
-        snprintf(msg, sizeof(msg), "RomsetBOR: %s", prep.message);
-        show_message(msg, 240);
+        if (!fb_pak_prepare(content.path, root_dir, &prep))
+        {
+            core_log(RETRO_LOG_ERROR, "Pak preparation failed: %s\n", prep.message);
+            fb_trace("retro_load_game: pak preparation failed: %s", prep.message);
+            snprintf(msg, sizeof(msg), "RomsetBOR: %s", prep.message);
+            show_message(msg, 600);
+            return false;
+        }
+        if (prep.prepared)
+        {
+            load_path = prep.path;
+            core_log(RETRO_LOG_INFO, "%s: %s\n", prep.message, prep.path);
+            fb_trace("retro_load_game: prepared pak '%s' -> '%s'", content.path, prep.path);
+            snprintf(msg, sizeof(msg), "RomsetBOR: %s", prep.message);
+            show_message(msg, 240);
+        }
+        else
+        {
+            load_path = content.path;
+        }
+    }
+    else
+    {
+        /* The engine receives a synthetic .pak display/save name; the actual
+         * game files are resolved from paks_dir (the unpacked game root). */
+        load_path = content.pak_path;
     }
     fb_trace("retro_load_game: set_input_descriptors");
     set_input_descriptors();
@@ -1053,25 +1109,34 @@ RETRO_API bool retro_load_game(const struct retro_game_info *game)
     unloading = 0;
     shutdown_requested = 0;
 
-    /* 1. "Engine version" core option, 2. engine tag in the pak's file name
-     * ("Name [ob8025_webm].pak", see pak_tag.h): the engine is used as is.
-     * 3. Auto-detection, then the other engines as fallback: newer ones
-     * first, then older ones. */
+    /* 1. "Engine version" core option, 2. engine tag in the original input
+     * name (zip/folder/pak) or resolved name, see pak_tag.h. 3. Auto-
+     * detection (with outer and content hints), then other engines. */
     forced = option_engine();
     fb_trace("retro_load_game: option_engine=%d", forced);
     if (forced >= 0)
         core_log(RETRO_LOG_INFO, "Engine %s selected in the core options.\n", engines[forced].name);
-    else if (ob_pak_find_tag(load_path, tag, sizeof(tag), NULL))
+    else
     {
-        forced = engine_by_name(tag);
-        fb_trace("retro_load_game: file name tag '%s' -> engine %d", tag, forced);
-        if (forced >= 0)
-            core_log(RETRO_LOG_INFO, "Engine %s selected by the file name tag.\n", engines[forced].name);
-        else
+        if (ob_pak_find_tag(game->path, tag, sizeof(tag), NULL))
+            tag_path = game->path;
+        else if (ob_pak_find_tag(content.path, tag, sizeof(tag), NULL))
+            tag_path = content.path;
+        else if (ob_pak_find_tag(load_path, tag, sizeof(tag), NULL))
+            tag_path = load_path;
+        if (tag_path)
         {
-            core_log(RETRO_LOG_WARN, "Engine '%s' of the file name tag is not in this core, detecting.\n", tag);
-            snprintf(msg, sizeof(msg), "RomsetBOR: engine %s is not in this core, detecting", tag);
-            show_message(msg, 300);
+            forced = engine_by_name(tag);
+            fb_trace("retro_load_game: file name tag '%s' from '%s' -> engine %d",
+                     tag, tag_path, forced);
+            if (forced >= 0)
+                core_log(RETRO_LOG_INFO, "Engine %s selected by the file name tag.\n", engines[forced].name);
+            else
+            {
+                core_log(RETRO_LOG_WARN, "Engine '%s' of the file name tag is not in this core, detecting.\n", tag);
+                snprintf(msg, sizeof(msg), "RomsetBOR: engine %s is not in this core, detecting", tag);
+                show_message(msg, 300);
+            }
         }
     }
 
@@ -1081,6 +1146,9 @@ RETRO_API bool retro_load_game(const struct retro_game_info *game)
     {
         int ids[MAX_ENGINES], nids = 0;
         int allow_extra = !ob_detect_get_legacy();
+        const char *detect_path = content.is_folder ? content.path : content.path;
+        const char *hint_path = content.from_zip ? content.hint_path : content.hint_path;
+        const char *extra_hint = content.from_zip ? content.content_hint : NULL;
         /* one engine per upstream build, oldest first. Extra engines are
          * considered by the new score; --auto-legacy keeps the old policy
          * where only the main engines were auto-detected. */
@@ -1088,8 +1156,9 @@ RETRO_API bool retro_load_game(const struct retro_game_info *game)
             if ((allow_extra || !engines[i].extra) &&
                 (!nids || ids[nids - 1] != engines[i].id))
                 ids[nids++] = engines[i].id;
-        fb_trace("retro_load_game: detect begin (%d builds, extra=%d)", nids, allow_extra);
-        ob_detect_version(load_path, ids, nids, &det);
+        fb_trace("retro_load_game: detect begin (%d builds, extra=%d) path='%s' hint='%s' extra='%s'",
+                 nids, allow_extra, detect_path, hint_path, extra_hint ? extra_hint : "-");
+        ob_detect_version_hints(detect_path, hint_path, extra_hint, ids, nids, &det);
         fb_trace("retro_load_game: detect done version=%d webm=%d fab=%d reason='%s'",
                  det.version, det.webm_files, det.fab_calls, det.reason);
         for (ncand = 0; ncand < nids; ncand++)
@@ -1121,7 +1190,7 @@ RETRO_API bool retro_load_game(const struct retro_game_info *game)
             core_log(RETRO_LOG_WARN, "Engine %s was already used in this session; restart the core to use it again.\n", engines[idx].name);
             continue;
         }
-        if (start_engine(idx, load_path, root_dir, paks_dir))
+        if (start_engine(idx, load_path, root_dir, paks_dir, content.is_folder))
         {
             if (i > 0)
             {

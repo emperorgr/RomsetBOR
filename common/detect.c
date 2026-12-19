@@ -652,8 +652,8 @@ static int parse_name_tag(const char *name)
     {
         if (!isdigit((unsigned char)name[i])) continue;
         if (i > 0 && (isalnum((unsigned char)name[i - 1]) || name[i - 1] == '_') &&
-            !(i >= 3 && (name[i - 2] == 'b' || name[i - 2] == 'B') &&
-              (name[i - 3] == 'o' || name[i - 3] == 'O')))
+            !(i >= 2 && (name[i - 1] == 'b' || name[i - 1] == 'B') &&
+              (name[i - 2] == 'o' || name[i - 2] == 'O')))
             continue;
         {
             int v = atoi(name + i);
@@ -917,6 +917,33 @@ static void hint_override(const char *path, int is_folder, ob_detect_hints *h)
     }
 }
 
+static void merge_detect_hints(ob_detect_hints *dst, const ob_detect_hints *src)
+{
+    if (!dst || !src)
+        return;
+    if (!dst->override_build && src->override_build)
+    {
+        dst->override_build = src->override_build;
+        snprintf(dst->override_source, sizeof(dst->override_source), "%s",
+                 src->override_source);
+    }
+    if (!dst->log_build && src->log_build)
+    {
+        dst->log_build = src->log_build;
+        snprintf(dst->log_source, sizeof(dst->log_source), "%s", src->log_source);
+    }
+    if (!dst->exe_build && src->exe_build)
+    {
+        dst->exe_build = src->exe_build;
+        snprintf(dst->exe_source, sizeof(dst->exe_source), "%s", src->exe_source);
+    }
+    if (!dst->name_tag && src->name_tag)
+    {
+        dst->name_tag = src->name_tag;
+        snprintf(dst->name_source, sizeof(dst->name_source), "%s", src->name_source);
+    }
+}
+
 void ob_detect_collect_hints(const char *path, const char *hint_path, ob_detect_hints *out)
 {
     struct stat st;
@@ -932,7 +959,7 @@ void ob_detect_collect_hints(const char *path, const char *hint_path, ob_detect_
     hint_log(hp, is_folder, out);
     hint_exe(hp, is_folder, out);
 
-    if (is_folder && hp == path)
+    if (is_folder && (!hint_path || !strcmp(hp, path)))
         snprintf(stem, sizeof(stem), "%s", path_basename(hp));
     else
         path_stem(hp, stem, sizeof(stem));
@@ -1907,9 +1934,10 @@ static uint64_t source_key(const char *path)
     return h;
 }
 
-int ob_detect_analyze(const char *path, const char *hint_path,
-                      const int *ids, const char *const *names, int count,
-                      ob_detect_report *out)
+int ob_detect_analyze_hints(const char *path, const char *hint_path,
+                            const char *extra_hint_path,
+                            const int *ids, const char *const *names, int count,
+                            ob_detect_report *out)
 {
     detect_source src;
     scan_t local, *s = &local;
@@ -1937,6 +1965,13 @@ int ob_detect_analyze(const char *path, const char *hint_path,
     }
 
     ob_detect_collect_hints(path, hint_path, &out->hints);
+    if (extra_hint_path && extra_hint_path[0] &&
+        (!hint_path || strcmp(extra_hint_path, hint_path) != 0))
+    {
+        ob_detect_hints extra;
+        ob_detect_collect_hints(extra_hint_path, extra_hint_path, &extra);
+        merge_detect_hints(&out->hints, &extra);
+    }
 
     if (!path || count <= 0)
     {
@@ -2040,7 +2075,16 @@ int ob_detect_analyze(const char *path, const char *hint_path,
     return 1;
 }
 
-void ob_detect_version(const char *pak_path, const int *ids, int count, ob_detect_result *out)
+int ob_detect_analyze(const char *path, const char *hint_path,
+                      const int *ids, const char *const *names, int count,
+                      ob_detect_report *out)
+{
+    return ob_detect_analyze_hints(path, hint_path, NULL, ids, names, count, out);
+}
+
+void ob_detect_version_hints(const char *pak_path, const char *hint_path,
+                             const char *extra_hint_path,
+                             const int *ids, int count, ob_detect_result *out)
 {
     ob_detect_report rep;
     int ok;
@@ -2050,7 +2094,8 @@ void ob_detect_version(const char *pak_path, const int *ids, int count, ob_detec
     snprintf(out->reason, sizeof(out->reason), "could not read the pak, using the newest engine");
     if (count <= 0 || count > OB_DETECT_MAX_ENGINES) return;
 
-    ok = ob_detect_analyze(pak_path, NULL, ids, NULL, count, &rep);
+    ok = ob_detect_analyze_hints(pak_path, hint_path, extra_hint_path,
+                                 ids, NULL, count, &rep);
     out->webm_files = rep.webm_files;
     out->fab_calls = rep.fab_calls;
     if (!ok)
@@ -2062,6 +2107,11 @@ void ob_detect_version(const char *pak_path, const int *ids, int count, ob_detec
     out->version = rep.recommended_build;
     snprintf(out->reason, sizeof(out->reason), "%.*s",
              (int)sizeof(out->reason) - 1, rep.reason);
+}
+
+void ob_detect_version(const char *pak_path, const int *ids, int count, ob_detect_result *out)
+{
+    ob_detect_version_hints(pak_path, NULL, NULL, ids, count, out);
 }
 
 /* ------------------------------------------------------------------------ */

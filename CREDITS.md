@@ -38,8 +38,13 @@ BSD 3-clause licence; the original notice is the first part of `LICENSE`.
   identity checks, preserving OS handles across restores, automatic repair of a
   damaged PACK signature only after directory + GIF/PNG anchor validation, and
   engine auto-detection hints (adjacent executable candidates, explicit content
-  overrides, bounded executable scanning). See common/fb_savestate.c,
-  common/pak_prepare.c and common/detect.c.
+  overrides, bounded executable scanning). RomsetBOR's loose-folder and
+  single-game ZIP content support (common/fb_content.c, common/fb_game_path.h)
+  and first-run LICENSES.txt placement were likewise designed after AnyBOR's
+  content-preparation, cache-key/size-cap and notice-file ideas, implemented
+  independently for RomsetBOR's multi-engine layout. See common/fb_savestate.c,
+  common/pak_prepare.c, common/detect.c, common/fb_content.c,
+  common/fb_game_path.h and common/fb_licenses.c.
   AnyBOR's own glue/port files carried the BSD-3-Clause notice
   "Copyright (c) 2026 retrodiv <retrodiv@proton.me>"; no code was taken from
   engine 3400's separately licensed sources.

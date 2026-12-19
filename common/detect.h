@@ -68,6 +68,13 @@ int ob_detect_analyze(const char *path, const char *hint_path,
                       const int *ids, const char *const *names, int count,
                       ob_detect_report *out);
 
+/* Like ob_detect_analyze, with an additional folder used for content-side
+ * hints (for example the extracted game folder inside a ZIP). */
+int ob_detect_analyze_hints(const char *path, const char *hint_path,
+                            const char *extra_hint_path,
+                            const int *ids, const char *const *names, int count,
+                            ob_detect_report *out);
+
 /* Collects only the nearby log/exe/file-name hints (used by the batch mode
  * when a game folder stores its pak in Paks/). */
 void ob_detect_collect_hints(const char *path, const char *hint_path, ob_detect_hints *out);
@@ -88,6 +95,12 @@ typedef struct
 /* Inspects the .pak and picks the most suitable engine among `ids`
  * (sorted oldest first). */
 void ob_detect_version(const char *pak_path, const int *ids, int count, ob_detect_result *out);
+
+/* Engine detection with separate primary hints (original zip/folder path) and
+ * additional content-side hint folder (extracted game root). */
+void ob_detect_version_hints(const char *pak_path, const char *hint_path,
+                             const char *extra_hint_path,
+                             const int *ids, int count, ob_detect_result *out);
 
 /* --list-characters: prints a JSON object with every playable (type player)
  * model from data/models.txt and its model file. Reads a .pak or a folder. */

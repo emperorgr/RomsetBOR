@@ -97,14 +97,32 @@ const char *libretro_resolve_game_path(const char *relpath)
     while (relpath[0] == '.' && (relpath[1] == '/' || relpath[1] == '\\'))
         relpath += 2;
 
-    /* game root: parent of paksDir when the pak sits in a "Paks" folder */
+    /* game root: an unpacked game root (data/models.txt) is used directly;
+     * otherwise it is the parent of paksDir when the pak sits in a "Paks"
+     * folder. */
     snprintf(root, sizeof(root), "%s", paksDir);
     n = strlen(root);
     while (n && (root[n - 1] == '/' || root[n - 1] == '\\')) root[--n] = 0;
-    base = strrchr(root, '/');
-    if (!base) base = strrchr(root, '\\');
-    base = base ? base + 1 : root;
-    if (!strcasecmp(base, "paks"))
+    {
+        char probe[MAX_BUFFER_LEN];
+        FILE *marker;
+        snprintf(probe, sizeof(probe), "%s/data/models.txt", root);
+        marker = fopen(probe, "rb");
+        if (marker)
+        {
+            fclose(marker);
+            base = NULL;
+        }
+        else
+        {
+            base = strrchr(root, '/');
+            if (!base) base = strrchr(root, '\\');
+            base = base ? base + 1 : root;
+        }
+    }
+    if (!base)
+        ; /* data/models.txt directly in paksDir: unpacked game root */
+    else if (!strcasecmp(base, "paks"))
     {
         if (base == root) strcpy(root, ".");
         else root[base - root - 1] = 0;

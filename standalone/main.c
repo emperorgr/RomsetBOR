@@ -46,6 +46,8 @@
 
 #ifdef _WIN32
 #include <windows.h>
+#include <io.h>
+#include <fcntl.h>
 #else
 #include <unistd.h>
 #endif
@@ -64,6 +66,8 @@
 #include "gameplay_test.h"
 #include "self_update.h"
 #include "fb_savestate.h"
+#include "fb_licenses.h"
+#include "fb_content.h"
 
 #define MAX_PORTS 4
 #ifndef ROMSETBOR_VERSION
@@ -121,6 +125,7 @@ static char opt_macros[1024];
 static int opt_macro_test;
 static char opt_list_chars_path[2048];
 static int list_chars_mode;
+static int licenses_mode;
 static char opt_translation[1024];
 static char opt_dump_text[1024];
 
@@ -2300,7 +2305,7 @@ static void usage(const char *argv0)
 {
     fprintf(stderr,
             "RomsetBOR " ROMSETBOR_VERSION " (OpenBOR multi-engine) standalone - based on OpenBOR\n\n"
-            "usage: %s [options] <game.pak>\n\n"
+            "usage: %s [options] <game.pak | game-folder | game.zip>\n\n"
             "  --engine <name>   auto (default) or a version of --list-engines\n"
             "  --list-engines    print the engine versions built in\n"
             "  --list-pads       print connected pads as JSON and exit\n"
@@ -2336,7 +2341,7 @@ static void usage(const char *argv0)
             "  --cheat-status <file>  append JSON cheat/state lines for tests\n"
             "  --macros <file>   load a move-macro JSON file instead of <game>.macros.json\n"
             "  --macro-test      log macro inputs and specials as ROMBOR_MACRO_JSON\n"
-            "  --list-characters <pak|dir>  print playable characters as JSON\n"
+            "  --list-characters <pak|dir|zip>  print playable characters as JSON\n"
             "  --translation <file>  load a UTF-8 translation table\n"
             "  --dump-text <file>    record distinct displayed strings\n"
             "  --video-driver sdl|gl|auto  renderer (default auto)\n"
@@ -2363,16 +2368,17 @@ static void usage(const char *argv0)
             "  --auto-clip <seconds>     record a clip automatically\n"
             "  --auto-clip-gameplay      start the auto-clip in gameplay\n"
             "  --record-shader           record post-shader output\n"
-            "  --extract-assets <pak|dir> <outdir>  export images + assets.json\n"
-            "  --detect-build <pak|dir>   analyse every engine's vocabulary, print JSON\n"
-            "  --detect-build-batch <dir> <out.json>  scan loose paks + game folders\n"
+            "  --extract-assets <pak|dir|zip> <outdir>  export images + assets.json\n"
+            "  --detect-build <pak|dir|zip>  analyse every engine's vocabulary, print JSON\n"
+            "  --detect-build-batch <dir> <out.json>  scan paks, folders and zips\n"
             "  --auto-legacy             engine auto: oldest on a tie (old behaviour)\n"
             "  --fullscreen      start in fullscreen (F11 / Alt+Enter toggle)\n"
             "  --scale <n>       window size: n x the game's resolution (default 2)\n"
             "  --gamma <n>       OpenBOR gamma, -255 ... 255 (default 0)\n"
             "  --no-analog       the left stick does not move like the D-pad\n"
             "  --no-rumble       no controller rumble\n"
-            "  --save-dir <dir>  where OpenBOR/ is written (default: next to the program)\n\n"
+            "  --save-dir <dir>  where OpenBOR/ is written (default: next to the program)\n"
+            "  --licenses        print the embedded licence/notice text and exit\n\n"
             "All options above except the run modes (--list-*, --pad-test) can also be\n"
             "set as keys in romsetbor.ini (hyphens or underscores accepted).\n\n"
             "keys: arrows, Z X A S Q W, Enter = Start, Right Shift = Select, Esc = quit\n"
@@ -2643,6 +2649,9 @@ int main(int argc, char **argv)
             printf("RomsetBOR %s - based on OpenBOR\n", ROMSETBOR_VERSION);
             return 0;
         }
+        else if (!strcmp(argv[i], "--licenses")) {
+            licenses_mode = 1;
+        }
         else if (!strcmp(argv[i], "-h") || !strcmp(argv[i], "--help"))
         {
             usage(argv[0]);
@@ -2662,6 +2671,15 @@ int main(int argc, char **argv)
     g_argv = argv;
     get_exe_dir(update_exe_dir, sizeof(update_exe_dir));
 
+    if (licenses_mode)
+    {
+        const char *lic = fb_licenses_text();
+#ifdef _WIN32
+        _setmode(_fileno(stdout), _O_BINARY);
+#endif
+        fwrite(lic, 1, strlen(lic), stdout);
+        return 0;
+    }
     if (save_check_startup_mode)
     {
         int ok = su_save_config_option(opt_config, "check_updates_at_startup",
@@ -2792,13 +2810,23 @@ int main(int argc, char **argv)
     if (list_chars_mode)
     {
         int rc;
+        char list_path[2048];
+        char openbor_root[1200];
+        fb_content_result content;
         if (!opt_list_chars_path[0])
         {
             usage(argv[0]);
             return 1;
         }
+        if (!save_dir[0])
+            default_save_dir();
+        snprintf(openbor_root, sizeof(openbor_root), "%s/OpenBOR/", save_dir);
+        fb_licenses_ensure_file(save_dir);
+        snprintf(list_path, sizeof(list_path), "%s", opt_list_chars_path);
+        if (fb_content_resolve(opt_list_chars_path, openbor_root, &content))
+            snprintf(list_path, sizeof(list_path), "%s", content.path);
         fb_trace("--list-characters: begin src='%s'", opt_list_chars_path);
-        rc = ob_list_characters(opt_list_chars_path, stdout);
+        rc = ob_list_characters(list_path, stdout);
         fb_trace("--list-characters: %s", rc == 0 ? "ok" : "FAILED");
         return rc;
     }
@@ -2806,6 +2834,7 @@ int main(int argc, char **argv)
     if (detect_mode || detect_batch_mode)
     {
         int rc;
+        char openbor_root[1200];
         if (!engine_values[0])
             retro_set_environment(environment_cb);
         if (!opt_detect_path[0] || (detect_batch_mode && !opt_detect_out[0]))
@@ -2813,12 +2842,17 @@ int main(int argc, char **argv)
             usage(argv[0]);
             return 1;
         }
+        if (!save_dir[0])
+            default_save_dir();
+        snprintf(openbor_root, sizeof(openbor_root), "%s/OpenBOR/", save_dir);
+        fb_licenses_ensure_file(save_dir);
         fb_trace("--detect-build: begin src='%s' batch=%d", opt_detect_path, detect_batch_mode);
         if (detect_batch_mode)
             rc = detect_build_batch(opt_detect_path, opt_detect_out, engine_values,
-                                    opt_auto_legacy);
+                                    opt_auto_legacy, openbor_root);
         else
-            rc = detect_build_run(opt_detect_path, engine_values, opt_auto_legacy);
+            rc = detect_build_run(opt_detect_path, engine_values, opt_auto_legacy,
+                                  openbor_root);
         fb_trace("--detect-build: %s", rc == 0 ? "ok" : "FAILED");
         return rc;
     }
@@ -2826,8 +2860,18 @@ int main(int argc, char **argv)
     if (extract_mode)
     {
         int rc;
+        char extract_path[2048];
+        char openbor_root[1200];
+        fb_content_result content;
+        if (!save_dir[0])
+            default_save_dir();
+        snprintf(openbor_root, sizeof(openbor_root), "%s/OpenBOR/", save_dir);
+        fb_licenses_ensure_file(save_dir);
+        snprintf(extract_path, sizeof(extract_path), "%s", opt_extract_src);
+        if (fb_content_resolve(opt_extract_src, openbor_root, &content))
+            snprintf(extract_path, sizeof(extract_path), "%s", content.path);
         fb_trace("--extract-assets: begin src='%s' out='%s'", opt_extract_src, opt_extract_out);
-        rc = asset_extract_run(opt_extract_src, opt_extract_out);
+        rc = asset_extract_run(extract_path, opt_extract_out);
         fb_trace("--extract-assets: %s", rc == 0 ? "ok" : "FAILED");
         return rc;
     }
@@ -2906,6 +2950,7 @@ int main(int argc, char **argv)
     fb_trace("SDL_Init: done video driver=%s", SDL_GetCurrentVideoDriver() ? SDL_GetCurrentVideoDriver() : "?");
     if (!save_dir[0])
         default_save_dir();
+    fb_licenses_ensure_file(save_dir);
     if (!savedir_given)
     {
         fb_trace_init(save_dir);

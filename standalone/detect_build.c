@@ -15,6 +15,7 @@
 #include <dirent.h>
 
 #include "detect.h"
+#include "fb_content.h"
 
 #define MAX_ENGINES 64
 
@@ -315,13 +316,18 @@ static int resolve_source(const char *path, char *actual, size_t actual_size)
     return 0;
 }
 
-int detect_build_run(const char *path, const char *engine_values, int legacy)
+int detect_build_run(const char *path, const char *engine_values, int legacy,
+                     const char *openbor_root)
 {
     int ids[MAX_ENGINES];
     char names[MAX_ENGINES][32];
     const char *nameptrs[MAX_ENGINES];
     int count = collect_engines(engine_values, ids, names, MAX_ENGINES);
     char actual[2048];
+    const char *hint = path;
+    const char *extra_hint = NULL;
+    fb_content_result content;
+    int have_content = 0;
     ob_detect_report rep;
     const char *kind;
     int i;
@@ -331,16 +337,36 @@ int detect_build_run(const char *path, const char *engine_values, int legacy)
         fprintf(stderr, "detect-build: no engines in this build\n");
         return 1;
     }
-    if (!resolve_source(path, actual, sizeof(actual)))
+    if (fb_content_resolve(path, openbor_root, &content))
     {
-        fprintf(stderr, "detect-build: no game data in '%s'\n", path);
+        have_content = 1;
+        snprintf(actual, sizeof(actual), "%s", content.path);
+        hint = content.hint_path;
+        if (content.from_zip)
+            extra_hint = content.content_hint;
+    }
+    else if (ci_ends_with(path, ".zip"))
+    {
+        const char *msg = content.error[0] ? content.error : "unsupported zip archive";
+        fprintf(stderr, "detect-build: %s\n", msg);
+        fputs("{\"source\":", stdout);
+        json_string(stdout, path);
+        fputs(",\"kind\":\"zip\",\"error\":", stdout);
+        json_string(stdout, msg);
+        fputs("}\n", stdout);
+        return 1;
+    }
+    else if (!resolve_source(path, actual, sizeof(actual)))
+    {
+        fprintf(stderr, "detect-build: no game data in '%s' (%s)\n", path,
+                content.error[0] ? content.error : "unsupported content");
         return 1;
     }
 
     for (i = 0; i < count; i++) nameptrs[i] = names[i];
     ob_detect_set_legacy(legacy);
     fprintf(stderr, "detect-build: analysing '%s' (%d engines)\n", actual, count);
-    if (!ob_detect_analyze(actual, path, ids, nameptrs, count, &rep))
+    if (!ob_detect_analyze_hints(actual, hint, extra_hint, ids, nameptrs, count, &rep))
     {
         fprintf(stderr, "detect-build: %s\n", rep.error[0] ? rep.error : "analysis failed");
         fputs("{\"source\":", stdout);
@@ -350,7 +376,8 @@ int detect_build_run(const char *path, const char *engine_values, int legacy)
         fputs("}\n", stdout);
         return 1;
     }
-    kind = rep.is_folder ? "folder" : "pak";
+    kind = have_content ? (content.from_zip ? "zip" : (content.is_folder ? "folder" : "pak"))
+                        : (rep.is_folder ? "folder" : "pak");
     write_report(stdout, &rep, kind);
     fputc('\n', stdout);
     return 0;
@@ -393,7 +420,8 @@ static int compare_names(const void *a, const void *b)
 }
 
 int detect_build_batch(const char *folder, const char *out_path,
-                       const char *engine_values, int legacy)
+                       const char *engine_values, int legacy,
+                       const char *openbor_root)
 {
     int ids[MAX_ENGINES];
     char names[MAX_ENGINES][32];
@@ -401,7 +429,7 @@ int detect_build_batch(const char *folder, const char *out_path,
     int count = collect_engines(engine_values, ids, names, MAX_ENGINES);
     char **entries = NULL;
     int nentries = 0, cap = 0;
-    int pak_count = 0, folder_count = 0, errors = 0;
+    int pak_count = 0, folder_count = 0, zip_count = 0, errors = 0;
     distribution dist;
     clock_t start = clock();
     FILE *out;
@@ -458,11 +486,21 @@ int detect_build_batch(const char *folder, const char *out_path,
         const char *child = entries[i];
         char actual[2048];
         const char *kind = NULL;
+        const char *hint = child;
+        const char *extra_hint = NULL;
+        fb_content_result content;
         ob_detect_report rep;
+        int have_content = 0;
 
         if (is_dir(child))
         {
-            if (!resolve_source(child, actual, sizeof(actual)))
+            if (fb_content_resolve(child, openbor_root, &content))
+            {
+                snprintf(actual, sizeof(actual), "%s", content.path);
+                hint = content.hint_path;
+                have_content = 1;
+            }
+            else if (!resolve_source(child, actual, sizeof(actual)))
                 continue;   /* not a game folder */
             kind = "folder";
             folder_count++;
@@ -473,13 +511,35 @@ int detect_build_batch(const char *folder, const char *out_path,
             kind = "pak";
             pak_count++;
         }
+        else if (ci_ends_with(child, ".zip"))
+        {
+            if (!fb_content_resolve(child, openbor_root, &content))
+            {
+                if (pak_count + folder_count + zip_count > 0) fputc(',', out);
+                fputc('\n', out);
+                fputs("{\"source\":", out);
+                json_string(out, child);
+                fputs(",\"kind\":\"zip\",\"error\":", out);
+                json_string(out, content.error[0] ? content.error : "cannot read zip");
+                fputc('}', out);
+                errors++;
+                zip_count++;
+                continue;
+            }
+            snprintf(actual, sizeof(actual), "%s", content.path);
+            hint = content.hint_path;
+            extra_hint = content.content_hint;
+            have_content = 1;
+            kind = "zip";
+            zip_count++;
+        }
         else
             continue;
 
-        if (pak_count + folder_count > 1) fputc(',', out);
+        if (pak_count + folder_count + zip_count > 1) fputc(',', out);
         fputc('\n', out);
         ob_detect_set_legacy(legacy);
-        if (!ob_detect_analyze(actual, child, ids, nameptrs, count, &rep))
+        if (!ob_detect_analyze_hints(actual, hint, extra_hint, ids, nameptrs, count, &rep))
         {
             fputs("{\"source\":", out);
             json_string(out, child);
@@ -489,6 +549,8 @@ int detect_build_batch(const char *folder, const char *out_path,
             errors++;
             continue;
         }
+        if (have_content && content.from_zip)
+            kind = "zip";
         write_report_compact(out, &rep, kind);
         dist_add(&dist, rep.recommended_name);
         fprintf(stderr, "detect-build-batch: %s -> %s (%d%%)\n",
@@ -497,8 +559,8 @@ int detect_build_batch(const char *folder, const char *out_path,
 
     fputs("\n],\"elapsed_seconds\":", out);
     fprintf(out, "%.3f", (double)(clock() - start) / CLOCKS_PER_SEC);
-    fprintf(out, ",\"pak_count\":%d,\"folder_count\":%d,\"error_count\":%d",
-            pak_count, folder_count, errors);
+    fprintf(out, ",\"pak_count\":%d,\"folder_count\":%d,\"zip_count\":%d,\"error_count\":%d",
+            pak_count, folder_count, zip_count, errors);
     fputs(",\"distribution\":[", out);
     for (i = 0; i < dist.count; i++)
     {
@@ -512,8 +574,8 @@ int detect_build_batch(const char *folder, const char *out_path,
 
     for (i = 0; i < nentries; i++) free(entries[i]);
     free(entries);
-    fprintf(stderr, "detect-build-batch: %d paks, %d folders, %d errors, %.2f s -> %s\n",
-            pak_count, folder_count, errors,
+    fprintf(stderr, "detect-build-batch: %d paks, %d folders, %d zips, %d errors, %.2f s -> %s\n",
+            pak_count, folder_count, zip_count, errors,
             (double)(clock() - start) / CLOCKS_PER_SEC, out_path);
     return 0;
 }

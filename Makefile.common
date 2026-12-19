@@ -32,6 +32,8 @@ SOURCES_C := \
 	$(CORE_DIR)/common/fb_trace.c \
 	$(CORE_DIR)/common/fb_savestate.c \
 	$(CORE_DIR)/common/pak_prepare.c \
+	$(CORE_DIR)/common/fb_content.c \
+	$(CORE_DIR)/common/fb_licenses.c \
 	$(DEPS_DIR)/libretro-common/libco/libco.c
 
 # ---------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 # Software Information
 display_name = "RomsetBOR Full (OpenBOR multi-engine, all builds)"
 authors = "OpenBOR Team, RomsetBOR"
-supported_extensions = "pak"
+supported_extensions = "pak|zip"
 corename = "RomsetBOR"
 license = "BSD"
 permissions = ""

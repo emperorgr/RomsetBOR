@@ -32,7 +32,17 @@ extern char paksDir[MAX_FILENAME_LEN];
 extern char savesDir[MAX_FILENAME_LEN];
 extern char logsDir[MAX_FILENAME_LEN];
 extern char screenShotsDir[MAX_FILENAME_LEN];
-extern char rootDir[MAX_FILENAME_LEN]; /* ends with a slash */
+extern char rootDir[MAX_FILENAME_LEN];
+
+/* RomsetBOR: resolve loose game files relative to the game folder. */
+#include "fb_game_path.h"
+static const char *libretro_resolve_game_path(const char *relpath)
+{
+    static char fb_game_path_buf[MAX_BUFFER_LEN];
+    return fb_game_resolve_path(relpath, paksDir, packfile,
+                                fb_game_path_buf, sizeof(fb_game_path_buf));
+}
+ /* ends with a slash */
 
 #include "ob_api.h"
 

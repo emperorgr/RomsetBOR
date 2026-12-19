@@ -12,7 +12,8 @@
 #                              host (no frontend needed): romsetbor / romsetbor.exe,
 #                              engine chosen with --engine (standalone/main.c);
 #                              SDL2_CONFIG=<path to sdl2-config> for another SDL2
-#                              (Windows: linked statically, one .exe)
+#                              (Windows: linked statically, one .exe); accepts
+#                              .pak, unpacked folders and single-game .zip
 
 CORE_DIR := .
 .DEFAULT_GOAL := all

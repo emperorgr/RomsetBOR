@@ -385,6 +385,15 @@ void packfile_mode(int mode)
 #if WIN || LINUX
 int isRawData()
 {
+#ifdef LIBRETRO
+    {
+        const char *fb_models = libretro_resolve_game_path("data/models.txt");
+        FILE *fb_marker = fb_models ? fopen(fb_models, "rb") : NULL;
+        if (!fb_marker) return 0;
+        fclose(fb_marker);
+        return 1;
+    }
+#else
     DIR *d;
     if ((d = opendir("data")) == NULL)
     {
@@ -392,6 +401,7 @@ int isRawData()
     }
     closedir(d);
     return 1;
+#endif
 }
 #endif
 
@@ -468,6 +478,27 @@ int openPackfile(const char *filename, const char *packfilename)
         return h;
     }
 
+
+#ifdef LIBRETRO
+	{
+		const char *fb_loose = libretro_resolve_game_path(filename);
+		if (fb_loose && (handle = open(fb_loose, O_RDONLY|O_BINARY, 777)) != -1)
+		{
+			if((packfilesize[h]=lseek(handle,0,SEEK_END))==-1)
+			{
+				close(handle);
+				return -1;
+			}
+			if(lseek(handle,0,SEEK_SET)==-1)
+			{
+				close(handle);
+				return -1;
+			}
+			packhandle[h] = handle;
+			return h;
+		}
+	}
+#endif
 #ifdef LINUX
     // Try a case-insensitive search for a separate file.
     fspath = casesearch(".", filename);

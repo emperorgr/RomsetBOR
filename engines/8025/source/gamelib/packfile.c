@@ -784,6 +784,15 @@ void packfile_mode(int mode) {
 
 #if WIN
 int isRawData() {
+#ifdef LIBRETRO
+    {
+        const char *fb_models = libretro_resolve_game_path("data/models.txt");
+        FILE *fb_marker = fb_models ? fopen(fb_models, "rb") : NULL;
+        if (!fb_marker) return 0;
+        fclose(fb_marker);
+        return 1;
+    }
+#else
     DIR *directory;
     if((directory = opendir("data")) == NULL)  {
         return 0;
@@ -795,11 +804,21 @@ int isRawData() {
         fclose(marker);
     }
     return 1;
+#endif
 }
 #endif
 
 #if LINUX
 int isRawData() {
+#ifdef LIBRETRO
+    {
+        const char *fb_models = libretro_resolve_game_path("data/models.txt");
+        FILE *fb_marker = fb_models ? fopen(fb_models, "rb") : NULL;
+        if (!fb_marker) return 0;
+        fclose(fb_marker);
+        return 1;
+    }
+#else
     DIR *directory;
     struct dirent *entry;
     directory = opendir(".");
@@ -816,6 +835,7 @@ int isRawData() {
         (void)closedir(directory);
     }
     return 0;
+#endif
 }
 #endif
 
