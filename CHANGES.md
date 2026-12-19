@@ -44,8 +44,13 @@ engines keep their own upstream build numbers.
     `fc6530b7...`). Both the original PACK and the fixed PACK reach
     `Gameplay OK` on 6330/6391/7555/7735/8025/8025_webm (chosen 8025);
     cheats: lives/health/one-hit PASS, credits FAIL (matches baseline),
-    unlock/start-as N/A (no secret characters). Cache/test-DB/docs refresh
-    was deferred because a `RomsetStudio-new.exe` process was running.
+    unlock/start-as N/A (no secret characters). After the running Romset Studio
+    instance closed, the compatibility cache was backed up and updated
+    (518 records; 11 re-added stale `D:\Downloads\OpenBOR Games\...` records
+    removed; 32 user marks preserved), the original v1.0, demo and fixed copy
+    records set to Working 8025 with the cheat results, and both bundled test
+    DBs plus `docs/TESTED-GAMES.md` regenerated (513 games / 512 gameplay
+    passes; 2 pre-existing S: file paths were no longer present on disk).
   * Compatibility cache cleaned: 22 stale `D:\Downloads\OpenBOR Games\...`
     records removed (11 extracted-pipeline results moved to their S: pak keys,
     no user marks touched, 32 marks preserved); fixed-copy and newly-passing

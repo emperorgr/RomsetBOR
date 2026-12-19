@@ -10,23 +10,23 @@ Compatibility results recorded by RomsetBOR test runs and exported to the saniti
 
 | Metric | Count |
 |---|---:|
-| Games in the test results | 515 |
+| Games in the test results | 513 |
 | Gameplay passes (`Gameplay OK`) | 512 |
-| Passes all tests | 296 |
-| Other results | 219 |
+| Passes all tests | 295 |
+| Other results | 218 |
 
 | Cheat | PASS |
 |---|---:|
 | lives | 480 |
-| credits | 476 |
-| health | 349 |
+| credits | 473 |
+| health | 351 |
 | one-hit | 377 |
 | unlock | 28 |
 | start-as | 78 |
 
 "Passes all tests" means gameplay reached `Gameplay OK` with the lives, credits, health and one-hit cheats passing, no FAIL/CRASH cheat result, and unlock either passing or not applicable (no secret characters). Cheats shown as — are not recorded as passing. A cheat marked N/A is explained in the notes of the other-results section. Start-as is filled where the cheat sweep recorded it.
 
-## Passes all tests (296)
+## Passes all tests (295)
 
 | Game | Pak version | Engine | Gameplay | Log score | Cheats passed |
 |---|---|---|---|---:|---|
@@ -233,7 +233,6 @@ Compatibility results recorded by RomsetBOR test runs and exported to the saniti
 | Rage Of The Streets Megapack [Ver. 5.0][V.3.0 Build 4086].pak | V.3.0 Build 4086 | 7555 | Yes | 3 | lives, credits, health, one-hit, start-as |
 | Rage of the Streets.pak | — | 7735 | Yes | 20 | lives, credits, health, one-hit |
 | Rainbow [V.3.0 Build 4086].pak | V.3.0 Build 4086 | 4153 | Yes | 0 | lives, credits, health, one-hit |
-| Real Bout Pro Wrestling.pak | — | 4153 | Yes | 439 | lives, credits, health, one-hit |
 | Red Earth [V.3.0 Build 4086].pak | V.3.0 Build 4086 | 4153 | Yes | 14 | lives, credits, health, one-hit |
 | Resident Evil Survive v3.0.0.pak | v3.0 | 7735 | Yes | 29 | lives, credits, health, one-hit |
 | RGA2.pak | — | 7555 | Yes | 42 | lives, credits, health, one-hit |
@@ -327,7 +326,7 @@ Compatibility results recorded by RomsetBOR test runs and exported to the saniti
 | Xmen Vs. Street Fighter [V.3.0 Build 4086].pak | V.3.0 Build 4086 | 4153 | Yes | 8 | lives, credits, health, one-hit |
 | XMEN_Arcade.pak | — | 7555 | Yes | 37 | lives, credits, health, one-hit |
 
-## Other results (219)
+## Other results (218)
 
 | Game | Pak version | Engine | Gameplay | Log score | Cheats passed | Notes |
 |---|---|---|---|---:|---|---|
@@ -435,7 +434,6 @@ Compatibility results recorded by RomsetBOR test runs and exported to the saniti
 | Marvel Vs Capcom [Ver. 1.0][V.3.0 Build 3366].pak | V.3.0 Build 3366 | 4153 | Yes | 1346 | lives, credits | health: N/A (baseline never lost health); one-hit: N/A (no enemy reached (none spawned in the test)); unlock: N/A (no secret characters (playable 7 unchanged)) |
 | Marvel_Infinity_War.pak | — | 8025 | Yes | 182 | lives, credits, one-hit, start-as | health: N/A (baseline never lost health); unlock: N/A (no secret characters (playable 112 unchanged)) |
 | Mass Effect - Dark Corners of the Galaxy 0.5.pak | — | 8025 | Yes | 84 | lives, credits, one-hit | health: N/A (baseline never lost health); unlock: N/A (no secret characters (playable 2 unchanged)) |
-| Masters Of The Universe Eternial Battle.pak | — | 7555 | Yes | 134 | lives, credits, one-hit | health: N/A (baseline never lost health); unlock: N/A (no secret characters (playable 2 unchanged)) |
 | Maximum Carnage Returns V1.40.pak | V1.40 | 4153 | Yes | 102 | lives, credits, one-hit | health: N/A (baseline never lost health); unlock: N/A (no secret characters (playable 3 unchanged)) |
 | Mega Man Armada 0.1.4.pak | — | 4153 | Yes | 11 | lives, credits, one-hit | health: N/A (baseline never lost health); unlock: N/A (no secret characters (playable 87 unchanged)) |
 | Mega Man Xtreme Legend [Ver. 2][V.3.0 Build 4086].pak | V.3.0 Build 4086 | 4153 | Yes | 3 | lives, credits, health | one-hit: N/A (no enemy reached (none spawned in the test)); unlock: N/A (no secret characters (playable 2 unchanged)) |
@@ -449,7 +447,6 @@ Compatibility results recorded by RomsetBOR test runs and exported to the saniti
 | Mortal Kombat Defenders Of The Realm v1.1.pak | v1.1 | 7555 | Yes | 53 | lives, credits | health: N/A (baseline never lost health); one-hit: N/A (no enemy reached (none spawned in the test)); unlock: N/A (no secret characters (playable 39 unchanged)) |
 | Mortal Kombat Konquest [V.3.0 Build 4086].pak | V.3.0 Build 4086 | 4153 | Yes | 3 | — | lives: N/A (cheats not retested (auto-start fix)); credits: N/A (cheats not retested (auto-start fix)); health: N/A (cheats not retested (auto-start fix)); one-hit: N/A (cheats not retested (auto-start fix)); unlock: N/A (cheats not retested (auto-start fix)) |
 | Mortal Kombat Outworld Assassins Xl (Bootleg).pak | — | 4153 | Yes | 18 | lives, credits, one-hit | health: N/A (baseline never lost health); unlock: N/A (no secret characters (playable 7 unchanged)) |
-| MOTUEB.pak | — | 7555 | Yes | 143 | lives, credits, one-hit | health: N/A (baseline never lost health); unlock: N/A (no secret characters (playable 2 unchanged)) |
 | My Mod.pak | — | 7735 | Yes | 216 | lives, credits, one-hit | health: N/A (baseline never lost health); unlock: N/A (no secret characters (playable 32 unchanged)) |
 | Neon_Lightning_Force_(U).pak | — | 7735 | Yes | 585 | lives, credits, one-hit | health: N/A (baseline never lost health); unlock: N/A (no secret characters (playable 5 unchanged)) |
 | Never Ending Story [V.3.0 Build 4086].pak | V.3.0 Build 4086 | 4153 | Yes | 1 | lives, credits, health, unlock, start-as | one-hit: N/A (no enemy reached (none spawned in the test)) |
@@ -461,8 +458,9 @@ Compatibility results recorded by RomsetBOR test runs and exported to the saniti
 | PDC2_V23.pak | v23 | 6391 | Yes | 118 | lives, credits, health | one-hit: N/A (no enemy reached (none spawned in the test)); unlock: N/A (secret characters already selectable (1); no change) |
 | Phantasy Star Online [V.3.0 Build 4086].pak | V.3.0 Build 4086 | 4153 | Yes | 1 | lives, credits, health | one-hit: N/A (no enemy reached (none spawned in the test)); unlock: N/A (no secret characters (playable 5 unchanged)) |
 | Power Rangers Beats Of Power Special Edition v2.0.1][V.3.0 Build 3984].pak | V.3.0 Build 3984 | 4153 | Yes | 1099 | lives, credits, one-hit | health: N/A (baseline never lost health); unlock: N/A (no secret characters (playable 11 unchanged)) |
-| power rangers demo 1 2025.12.24.pak | — | — | No | 0 | — | gameplay: Broken; engines tried: Broken: 7142, 8025_webm, 8025, 7735, 7555, 6391, 4153, 3711 |
-| Power Rangers It's Morphin' Time v1.0.pak | v1.0 | — | No | 0 | — | gameplay: Broken; engines tried: Broken: 7142, 7555, 7735, 6391, 8025, 8025_webm, 4153, 3711 |
+| power rangers demo 1 2025.12.24.pak | — | 8025 | Yes | 268 | lives, health, one-hit | credits: FAIL (credits 3 (baseline 3)); unlock: N/A (no secret characters (playable 4 unchanged)) |
+| Power Rangers It's Morphin' Time v1.0.pak [e8c862d5] | v1.0 | 8025 | Yes | 268 | lives, health, one-hit | credits: FAIL (credits 3 (baseline 3)); unlock: N/A (no secret characters (playable 4 unchanged)) |
+| power rangers it's morphin' time v1.0.pak [fc6530b7] | v1.0 | 8025 | Yes | 265 | lives, health, one-hit | credits: FAIL (credits 3 (baseline 3)); unlock: N/A (no secret characters (playable 4 unchanged)) |
 | Prisoners Of War (P.O.W) 2010 [V.3.0 Build 2252].pak | V.3.0 Build 2252 | 3711 | Yes | 11 | lives, credits, start-as | health: N/A (baseline never lost health); one-hit: N/A (no enemy reached (none spawned in the test)); unlock: N/A (secret characters already selectable (1); no change) |
 | Prisoners Of War Bootleg (P.O.W)[V.3.0 Build 2252].pak | V.3.0 Build 2252 | 4153 | Yes | 20 | lives, credits | health: N/A (baseline never lost health); one-hit: N/A (no enemy reached (none spawned in the test)); unlock: N/A (no secret characters (playable 3 unchanged)) |
 | Prisoners Of War Remake (P.O.W)[V3.0 Build 2252].pak | V3.0 Build 2252 | 4153 | Yes | 14 | lives, credits | health: N/A (baseline never lost health); one-hit: N/A (no enemy reached (none spawned in the test)); unlock: N/A (no secret characters (playable 1 unchanged)) |
