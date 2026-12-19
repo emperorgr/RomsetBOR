@@ -418,11 +418,22 @@ static int fb_heap_validate(const unsigned char *heap, uint64_t len, int rebuild
 /* Wrapped libc allocation entry points (--wrap on the link)                */
 /* ------------------------------------------------------------------------ */
 
+#if defined(__APPLE__)
+/* macOS ld64 does not provide GNU ld's --wrap option. The wrappers below are
+ * still compiled (the host links them on Windows/Linux), so provide the
+ * __real_* entry points locally; engine allocations stay on the system heap. */
+void *__real_malloc(size_t n) { return malloc(n); }
+void *__real_calloc(size_t n, size_t s) { return calloc(n, s); }
+void *__real_realloc(void *p, size_t n) { return realloc(p, n); }
+void  __real_free(void *p) { free(p); }
+char *__real_strdup(const char *s) { return strdup(s); }
+#else
 void *__real_malloc(size_t n);
 void *__real_calloc(size_t n, size_t s);
 void *__real_realloc(void *p, size_t n);
 void  __real_free(void *p);
 char *__real_strdup(const char *s);
+#endif
 
 static void *fb_real_malloc(size_t n) { return __real_malloc(n); }
 static void *fb_real_calloc(size_t n, size_t s) { return __real_calloc(n, s); }
