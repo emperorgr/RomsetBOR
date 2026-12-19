@@ -55,7 +55,10 @@ ifeq ($(platform), unix)
 else ifeq ($(platform), osx)
    TARGET  := $(TARGET_NAME)_libretro.dylib
    fpic    := -fPIC
-   SHARED  := -dynamiclib
+   # Same packed-pointer alignment issue as the standalone executable below:
+   # arm64 Mach-O linkers reject 4-byte-aligned relocated pointers when chained
+   # fixups are enabled, so use classic rebase/bind fixups for the dylib too.
+   SHARED  := -dynamiclib -Wl,-no_fixup_chains
    DEFINES += -DLINUX -DDARWIN
    SYM_PREFIX := _
    # Legacy OpenBOR headers use #pragma pack(4), placing some relocated
