@@ -30,7 +30,7 @@ options with system SDL2/OpenGL; self-update and its options are Windows-only.
 | `--cheat-status <file>` | Append JSON `cheat_state` lines (lives, credits, health, enemies, one-hit kills) for tests and Romset Studio. |
 | `--list-characters <pak\|dir>` | Print playable characters as JSON and exit (no game launch). |
 | `--skip-intro` | Skip the startup logo and the mod's intro scene(s). |
-| `--auto-start` | Press Start through "press start" title screens up to the main menu. |
+| `--auto-start` | Drive title, mode/character select and level-based custom menus with Start/movement/confirm input until gameplay starts; picks the first playable game mode. |
 | `--fast-forward-key <key>` | Key for fast-forward (default `Tab`, SDL key name, `none` disables). |
 | `--ff-speed <2-8>` | Fast-forward multiplier (default `4`). |
 | `--ff-toggle` | Fast-forward is a toggle instead of hold. |
@@ -351,9 +351,11 @@ Studio and the hidden tests read these lines.
 ### Skip intro and auto-start
 
 `--skip-intro` skips the startup logo screen/scene and the mod's intro
-scene(s). `--auto-start` simulates Start on the "press start" title screen and
-goes to the main menu, without selecting Start Game. Combine both for quick
-automated/diagnostic runs.
+scene(s). `--auto-start` simulates Start through the "press start" title
+screen, main menu and mode/character selection, chooses the first playable
+game mode (skipping scene-only sets), and drives level-based custom menus
+(movement plus confirm/Attack/Start) until a real level starts. Combine both
+for quick automated/diagnostic runs. Normal play is unchanged.
 
 ### Fast-forward
 

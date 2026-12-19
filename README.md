@@ -203,9 +203,10 @@ Everything below was added after the FartsBOR fork; see
   start-as validation. `--list-characters` prints the playable roster as JSON
   and `--cheat-status <file>` records live state.
 * **Skip-intro and auto-start** — `--skip-intro` skips logos, intro scenes and
-  level-order cut scenes; `--auto-start` presses Start through title/select
-  screens to the main menu.
-* **Gameplay test** — `--gameplay-test <json>` forces skip-intro/auto-start,
+  level-order cut scenes; `--auto-start` drives title, mode/select and
+  level-based custom menus with Start/movement/confirm input until gameplay
+  starts (first playable mode; normal play unchanged).
+* **Gameplay test** — `--gameplay-test <json>` forces skip-intro,
   plays stage 1 with a play-like input pattern, and passes only after real
   level play with entities and advancing frames; detects black/frozen screens,
   menu returns, early game over, engine exit and frame hangs.
@@ -269,7 +270,7 @@ Windows standalone build.
 | `--controls <file>` | Controller mapping file (default `<save dir>/romsetbor_controls.ini`). |
 | `--allow-cheats` | Ignore a mod's `nocheats` setting and expose the engine Cheats menu. |
 | `--skip-intro` | Skip the startup logo, intro scene(s) and level-order cut scenes. |
-| `--auto-start` | Press Start through title screens to the main menu. |
+| `--auto-start` | Drive title/select/level-based menus until gameplay starts; first playable mode. |
 | `--fast-forward-key <key>` | Fast-forward key (default `Tab`, `none` disables). |
 | `--ff-speed <2-8>` | Fast-forward multiplier (default `4`). |
 | `--ff-toggle` | Fast-forward toggles instead of holding. |

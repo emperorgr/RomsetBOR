@@ -45285,6 +45285,41 @@ void execute_input_scripts(int player_index)
 	}
 }
 
+/* --auto-start: level-based menus (custom title/select screens implemented as
+   ordinary levels whose triggers/scripts advance when the player moves or
+   confirms). */
+static int fb_auto_start_level_menu(void)
+{
+    static const char *words[] = { "menu", "title", "sel" };
+    const char *name;
+    size_t w;
+    if(!level || !level->name)
+        return 0;
+    name = level->name;
+    for(w = 0; w < sizeof(words) / sizeof(words[0]); w++)
+    {
+        const char *p = name;
+        size_t n = strlen(words[w]);
+        while(*p)
+        {
+            size_t i = 0;
+            while(i < n && p[i])
+            {
+                char c = p[i];
+                if(c >= 'A' && c <= 'Z')
+                    c = (char)(c + 32);
+                if(c != words[w][i])
+                    break;
+                i++;
+            }
+            if(i == n)
+                return 1;
+            p++;
+        }
+    }
+    return 0;
+}
+
 void inputrefresh(int playrecmode)
 {
     int p;
@@ -45354,12 +45389,54 @@ void inputrefresh(int playrecmode)
 
         bothkeys |= player[p].keys;
         bothnewkeys |= player[p].newkeys;
-        /* --auto-start: at a menu or character select (no level loaded yet) press Start
-           once per frame, so the compatibility bot leaves the menu. Real input wins. */
-        if(fb_auto_start && !bothnewkeys && !level)
+        /* --auto-start: press Start in menus/selects, and drive level-based menus
+           (custom title/select levels) with movement plus confirm keys. Real input wins. */
+        if(fb_auto_start && !bothnewkeys)
         {
-            bothnewkeys |= FLAG_START;
-            player[0].newkeys |= FLAG_START;
+            if(!level)
+            {
+                bothnewkeys |= FLAG_START;
+                player[0].newkeys |= FLAG_START;
+            }
+            else if(fb_auto_start_level_menu())
+            {
+                u64 auto_flags;
+                static char fb_menu_name[256];
+                static unsigned fb_menu_tick;
+                const char *fb_name = (level && level->name) ? level->name : "";
+                size_t fb_len = strlen(fb_name);
+                if(fb_len >= sizeof(fb_menu_name))
+                    fb_len = sizeof(fb_menu_name) - 1;
+                if(strncmp(fb_menu_name, fb_name, sizeof(fb_menu_name) - 1) != 0)
+                {
+                    memcpy(fb_menu_name, fb_name, fb_len);
+                    fb_menu_name[fb_len] = 0;
+                    fb_menu_tick = 0;
+                }
+                if(fb_menu_tick < 180)
+                    auto_flags = FLAG_MOVERIGHT;
+                else if(fb_menu_tick < 270)
+                    auto_flags = FLAG_MOVEDOWN;
+                else if(fb_menu_tick < 360)
+                    auto_flags = FLAG_MOVELEFT;
+                else if(fb_menu_tick < 450)
+                    auto_flags = FLAG_MOVEUP;
+                else if(fb_menu_tick < 480)
+                    auto_flags = FLAG_ATTACK;
+                else if(fb_menu_tick < 510)
+                    auto_flags = FLAG_START;
+                else
+                {
+                    fb_menu_tick = 0;
+                    auto_flags = FLAG_MOVERIGHT;
+                }
+                ++fb_menu_tick;
+                bothnewkeys |= auto_flags;
+                bothkeys |= auto_flags;
+                player[0].newkeys |= auto_flags;
+                player[0].keys |= auto_flags;
+                player[0].playkeys |= auto_flags;
+            }
         }
     }
 
@@ -47909,7 +47986,7 @@ int selectplayer(int *players, char *filename, int useSavedGame)
 					{
 						ent_set_anim(example[i], ANI_PICK, 0);
 					}
-					example[i]->stalltime = _time + GAME_SPEED * 2;
+					example[i]->stalltime = fb_auto_start ? _time : (_time + GAME_SPEED * 2);
 					ready[i] = 1;
 				}
 				else if (player[i].newkeys & (FLAG_MOVELEFT | FLAG_MOVERIGHT) && example[i])
@@ -47975,7 +48052,7 @@ int selectplayer(int *players, char *filename, int useSavedGame)
 				if (((!validanim(example[i], ANI_PICK) || example[i]->modeldata.animation[ANI_PICK]->loop.mode) && _time > example[i]->stalltime) || !example[i]->animating)
 				{
 					ready[i] = 2;
-					exitdelay = _time + GAME_SPEED;
+					exitdelay = fb_auto_start ? _time : (_time + GAME_SPEED);
 				}
 			}
 			else if (ready[i] == 2)
@@ -48266,6 +48343,25 @@ int menu_difficulty()
     bothnewkeys = 0;
 
     loadGameFile();
+
+    if(fb_auto_start)
+    {
+        int k, m;
+        for(k = 0; k < num_difficulties; k++)
+        {
+            if(bonus < levelsets[k].ifcomplete)
+                continue;
+            for(m = 0; m < levelsets[k].numlevels; m++)
+            {
+                if(levelsets[k].levelorder[m].type == LE_TYPE_NORMAL)
+                {
+                    selector = k;
+                    k = num_difficulties;
+                    break;
+                }
+            }
+        }
+    }
 
     while(!quit)
     {

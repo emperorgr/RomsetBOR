@@ -10,34 +10,70 @@
 #include "fb_state.h"
 #include <ctype.h>
 
+static int fb_state_has_word(const char *text, const char *word)
+{
+    if (!text || !word || !word[0])
+        return 0;
+    while (*text)
+    {
+        size_t i = 0;
+        while (word[i] && text[i] &&
+               tolower((unsigned char)text[i]) == word[i])
+            i++;
+        if (!word[i])
+            return 1;
+        text++;
+    }
+    return 0;
+}
+
 /* The first level set in many mods is a MENU/TITLE set: its custom title
  * screen is an ordinary level that may spawn demo player entities, so the
  * level pointer and the player array cannot tell it from gameplay. The set
- * name is the mod's own label for that screen. */
+ * name is the mod's own label for that screen. A set named MENU/TITLE can also
+ * contain real stage branches (e.g. Downtown Nekketsu), so only treat the
+ * current level as menu/title when its own file or branch name says so. */
 static int fb_state_is_menu_set(void)
 {
     const char *name;
-    static const char *words[] = { "menu", "title" };
+    const char *file;
+    const char *branch = NULL;
+    static const char *set_words[] = { "menu", "title" };
+    static const char *level_words[] = { "menu", "title", "sel" };
     size_t w;
+    int set_match = 0;
 
     if (!levelsets)
         return 0;
     name = levelsets[current_set].name;
     if (!name)
         return 0;
-    for (w = 0; w < sizeof(words) / sizeof(words[0]); w++)
+    for (w = 0; w < sizeof(set_words) / sizeof(set_words[0]); w++)
     {
-        const char *p = name;
-        size_t n = strlen(words[w]);
-        while (*p)
+        if (fb_state_has_word(name, set_words[w]))
         {
-            size_t i = 0;
-            while (i < n && p[i] && tolower((unsigned char)p[i]) == words[w][i])
-                i++;
-            if (i == n)
-                return 1;
-            p++;
+            set_match = 1;
+            break;
         }
+    }
+    if (!set_match)
+        return 0;
+    if (!level || !level->name)
+        return 1;
+    file = level->name;
+    for (w = 0; w < sizeof(level_words) / sizeof(level_words[0]); w++)
+    {
+        if (fb_state_has_word(file, level_words[w]))
+            return 1;
+    }
+    if (current_level >= 0 &&
+        current_level < levelsets[current_set].numlevels &&
+        levelsets[current_set].levelorder)
+    {
+        branch = levelsets[current_set].levelorder[current_level].branchname;
+        if (branch && (fb_state_has_word(branch, "menu") ||
+                       fb_state_has_word(branch, "title")))
+            return 1;
     }
     return 0;
 }

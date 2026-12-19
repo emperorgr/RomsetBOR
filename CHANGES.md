@@ -7,6 +7,36 @@ engines keep their own upstream build numbers.
 
 ## RomsetBOR 1.0 beta 2 (2026-12-19)
 
+* **Stuck-games fixes (auto-start, 4153 cancel alias, fixed copies)**:
+  * `--auto-start` / gameplay-test now chooses the first playable level set in
+    the Game Mode menu instead of a scene-only set, so **Kill Ryu 2** and
+    **Mortal Kombat Konquest** reach `Gameplay OK` on all 7 main engines
+    (previously they looped through the How-to-Play / Prologue sets and stayed
+    at select). Auto-start also drives level-based custom menus (movement and
+    confirm keys, e.g. Downtown Nekketsu's endlevel branch menus), and shortens
+    the select-ready delay under `--auto-start` only. Normal play is unchanged.
+  * State detection now treats a level in a set named `MENU`/`TITLE` as a menu
+    screen only when its own level file or branch is menu/title/select, so real
+    stage branches in Downtown Nekketsu are reported as gameplay.
+  * Engine 4153 accepts the `A1` cancel alias (already accepted by 3711 and
+    newer engines), matching `A`; Downtown Nekketsu reaches `Gameplay OK` on
+    4153/6391/7555/7735/8025/8025_webm (build 3711 is too old for this mod's
+    scripts).
+  * Fixed copy of **Demon Sluga 2021-10-09** (stray `#openborconstant()` fixed
+    in 10 model files / 24 places, plus 5 UTF-8 entry names renamed to the
+    Latin-1 bytes the content references) passes `Gameplay OK` on all 7 main
+    engines. Fixed copy of **Downtown Nekketsu Monogatari Demo v220716**
+    moves `keyall.c` declarations to the function top for 3711's parser.
+    **Power Rangers It's Morphin' Time v1.0** remains broken: `triarrow` model
+    and assets are missing from the pak and several scripts fail to compile.
+  * Compatibility cache cleaned: 22 stale `D:\Downloads\OpenBOR Games\...`
+    records removed (11 extracted-pipeline results moved to their S: pak keys,
+    no user marks touched, 32 marks preserved); fixed-copy and newly-passing
+    game results added. Bundled test DB regenerated in both data folders
+    (514 records; 512 gameplay passes) and `docs/TESTED-GAMES.md` regenerated.
+    Rebuilt all engines, standalone executables and libretro DLLs with zero
+    warnings; 15-game auto-start regression across the 7 main engines passes
+    15/15; installed to the Romset Studio emulator folder with backup.
 * **Dungeon Magic heap corruption (0xC0000374)**: root cause was the model
   parser writing `newchar->defense[tempInt + STA_ATKS - 1]` and
   `newchar->offense_factors[tempInt + STA_ATKS - 1]` past the allocated arrays

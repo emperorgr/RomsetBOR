@@ -36418,6 +36418,25 @@ int menu_difficulty()
 
     loadGameFile();
 
+    if(fb_auto_start)
+    {
+        int k, m;
+        for(k = 0; k < num_difficulties; k++)
+        {
+            if(bonus < levelsets[k].ifcomplete)
+                continue;
+            for(m = 0; m < levelsets[k].numlevels; m++)
+            {
+                if(levelsets[k].levelorder[m].type == LE_TYPE_NORMAL)
+                {
+                    selector = k;
+                    k = num_difficulties;
+                    break;
+                }
+            }
+        }
+    }
+
     while(!quit)
     {
         if(num_difficulties > 1)
