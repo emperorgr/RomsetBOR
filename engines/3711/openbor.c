@@ -5781,38 +5781,29 @@ else
 						value = GET_ARG(1);
 						value2 = GET_ARG(2);
 						errorVal = load_colourmap(newchar, value, value2);
-						if(pixelformat==PIXEL_x8 && newchar->palette==NULL)
+						if(errorVal <= 0)
 						{
-							newchar->palette = malloc(PAL_BYTES);
-							if(loadimagepalette(value, packfile, newchar->palette)==0) {
-								shutdownmessage = "Failed to load palette!";
-								goto lCleanup;
-							}
-						}
-						mapflag[newchar->maps_loaded-1] = 1;
-						if(!errorVal){
+							const char *why = "Failed to create colourmap";
 							switch(errorVal){
-								case 0: // uhm wait, we just tested for !errorVal...
-									shutdownmessage = "Failed to create colourmap. Image Used Twice!";
-									goto lCleanup;
-									break;
-								case -1:
-									shutdownmessage = "Failed to create colourmap. MAX_COLOUR_MAPS full!";
-									goto lCleanup;
-									break;
-								case -2:
-									shutdownmessage = "Failed to create colourmap. Failed to allocate memory!";
-									goto lCleanup;
-									break;
-								case -3:
-									shutdownmessage = "Failed to create colourmap. Failed to create bitmap1";
-									goto lCleanup;
-									break;
-								case -4:
-									shutdownmessage = "Failed to create colourmap. Failed to create bitmap2";
-									goto lCleanup;
-									break;
+								case 0: why = "Image Used Twice"; break;
+								case -1: why = "MAX_COLOUR_MAPS full"; break;
+								case -2: why = "Failed to allocate memory"; break;
+								case -3: why = "Failed to create bitmap1"; break;
+								case -4: why = "Failed to create bitmap2"; break;
 							}
+							printf("\nWARNING: %s: remap '%s' -> '%s' skipped (%s)\n", filename, value, value2, why);
+						}
+						else
+						{
+							if(pixelformat==PIXEL_x8 && newchar->palette==NULL)
+							{
+								newchar->palette = malloc(PAL_BYTES);
+								if(loadimagepalette(value, packfile, newchar->palette)==0) {
+									shutdownmessage = "Failed to load palette!";
+									goto lCleanup;
+								}
+							}
+							mapflag[newchar->maps_loaded-1] = 1;
 						}
 					}
 					break;
@@ -8928,6 +8919,12 @@ void load_level(char *filename){
 	int order[LEVEL_MAX_PANELS];
 	int panelcount = 0;
 	int wall_warned = 0;
+	int layer_warned = 0;
+	int hole_warned = 0;
+	int spawn_warned = 0;
+	int palette_warned = 0;
+	int panel_warned = 0;
+	int order_warned = 0;
 
 	unload_level();
 
@@ -9075,8 +9072,11 @@ void load_level(char *filename){
 			case CMD_LEVEL_LAYER:
 			case CMD_LEVEL_FGLAYER:
 				if(level->numlayers >= LEVEL_MAX_LAYERS) {
-					errormessage = "Too many layers in level (check LEVEL_MAX_LAYERS)!";
-					goto lCleanup;
+					if(!layer_warned) {
+						printf("\nWARNING: %s: more than %d layers in level; extra layers ignored\n", filename, LEVEL_MAX_LAYERS);
+						layer_warned = 1;
+					}
+					break;
 				}
 
 				bgl = &(level->layers[level->numlayers]);
@@ -9146,8 +9146,11 @@ void load_level(char *filename){
 				break;
 			case CMD_LEVEL_WATER:
 				if(level->numlayers >= LEVEL_MAX_LAYERS) {
-					errormessage = "Too many layers in level (check LEVEL_MAX_LAYERS)!";
-					goto lCleanup;
+					if(!layer_warned) {
+						printf("\nWARNING: %s: more than %d layers in level; extra layers ignored\n", filename, LEVEL_MAX_LAYERS);
+						layer_warned = 1;
+					}
+					break;
 				}
 
 				bgl = &(level->layers[level->numlayers]);
@@ -9291,9 +9294,19 @@ void load_level(char *filename){
 				break;
 			case CMD_LEVEL_FRONTPANEL:
 			case CMD_LEVEL_PANEL:
+				if(panelcount >= LEVEL_MAX_PANELS) {
+					if(!panel_warned) {
+						printf("\nWARNING: %s: more than %d panels in level; extra panels ignored\n", filename, LEVEL_MAX_PANELS);
+						panel_warned = 1;
+					}
+					break;
+				}
 				if(level->numlayers >= LEVEL_MAX_LAYERS) {
-					errormessage = "Too many layers in level (check LEVEL_MAX_LAYERS)!";
-					goto lCleanup;
+					if(!layer_warned) {
+						printf("\nWARNING: %s: more than %d layers in level; extra layers ignored\n", filename, LEVEL_MAX_LAYERS);
+						layer_warned = 1;
+					}
+					break;
 				}
 				if(level->numlayers==0) level->numlayers = 1; // reserve for background
 
@@ -9333,8 +9346,11 @@ void load_level(char *filename){
 				{
 
 				if(level->numlayers >= LEVEL_MAX_LAYERS) {
-					errormessage = "Too many layers in level (check LEVEL_MAX_LAYERS)!";
-					goto lCleanup;
+					if(!layer_warned) {
+						printf("\nWARNING: %s: more than %d layers in level; extra layers ignored\n", filename, LEVEL_MAX_LAYERS);
+						layer_warned = 1;
+					}
+					break;
 				}
 				level->layers[level->numlayers] = *bgl;
 				bgl = &(level->layers[level->numlayers]);
@@ -9351,8 +9367,11 @@ void load_level(char *filename){
 				{
 
 				if(level->numlayers >= LEVEL_MAX_LAYERS) {
-					errormessage = "Too many layers in level (check LEVEL_MAX_LAYERS)!";
-					goto lCleanup;
+					if(!layer_warned) {
+						printf("\nWARNING: %s: more than %d layers in level; extra layers ignored\n", filename, LEVEL_MAX_LAYERS);
+						layer_warned = 1;
+					}
+					break;
 				}
 				level->layers[level->numlayers] = *bgl;
 				bgl = &(level->layers[level->numlayers]);
@@ -9388,18 +9407,25 @@ void load_level(char *filename){
 					level->numpanels++;
 					i++;
 				}
+				if(value[i] && !order_warned) {
+					printf("\nWARNING: %s: more than %d panel order entries; extra entries ignored\n", filename, LEVEL_MAX_PANELS);
+					order_warned = 1;
+				}
 				break;
 			case CMD_LEVEL_HOLE:
 				value = GET_ARG(1);    // ltb    1-18-05  adjustable hole sprites
 
+				if(level->numholes >= LEVEL_MAX_HOLES) {
+					if(!hole_warned) {
+						printf("\nWARNING: %s: more than %d holes in level; extra holes ignored\n", filename, LEVEL_MAX_HOLES);
+						hole_warned = 1;
+					}
+					break;
+				}
+
 				if(holesprite < 0) {
 					if(testpackfile(value, packfile) >= 0) holesprite = loadsprite(value,0,0,pixelformat);// ltb 1-18-05  load new hole sprite
 					else holesprite = loadsprite("data/sprites/hole",0,0,pixelformat);    // ltb 1-18-05  no new sprite load the default
-				}
-
-				if(level->numholes >= LEVEL_MAX_HOLES) {
-					errormessage = "Too many holes in level (check LEVEL_MAX_HOLES)!";
-					goto lCleanup;
 				}
 				level->holes[level->numholes][0] = GET_FLOAT_ARG(1);
 				level->holes[level->numholes][1] = GET_FLOAT_ARG(2);
@@ -9437,8 +9463,11 @@ void load_level(char *filename){
 				break;
 			case CMD_LEVEL_PALETTE:
 				if(level->numpalettes >= LEVEL_MAX_PALETTES) {
-					errormessage = "Too many palettes in level (check LEVEL_MAX_PALETTES)!";
-					goto lCleanup;
+					if(!palette_warned) {
+						printf("\nWARNING: %s: more than %d palettes in level; extra palettes ignored\n", filename, LEVEL_MAX_PALETTES);
+						palette_warned = 1;
+					}
+					break;
 				}
 				for(i=0; i<MAX_BLENDINGS; i++)
 				usemap[i] = GET_INT_ARG(i+2);
@@ -9704,8 +9733,12 @@ void load_level(char *filename){
 				next.at = GET_INT_ARG(1);
 
 				if(level->numspawns >= LEVEL_MAX_SPAWNS) {
-					errormessage = "too many spawn entries (see LEVEL_MAX_SPAWNS)";
-					goto lCleanup;
+					if(!spawn_warned) {
+						printf("\nWARNING: %s: more than %d spawn entries in level; extra spawns ignored\n", filename, LEVEL_MAX_SPAWNS);
+						spawn_warned = 1;
+					}
+					memset(&next, 0, sizeof(s_spawn_entry));
+					break;
 				}
 
 				memcpy(&level->spawnpoints[level->numspawns], &next, sizeof(s_spawn_entry));

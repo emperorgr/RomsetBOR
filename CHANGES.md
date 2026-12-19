@@ -7,6 +7,42 @@ engines keep their own upstream build numbers.
 
 ## RomsetBOR 1.0 beta 2 (2026-12-19)
 
+* **Knights and Dragons - The Endless Quest v3.3 failed on engine 3711; engine 3711 remap and level limits fixed**:
+  the S: folder had a `NotTested` cache entry and its bundled `OpenBOR.exe`
+  (build 3842) made `auto_engine_for` pick 3711 from the build hint even though
+  detection recommended 4153. Engine 3711 aborted in `load_cached_model` at
+  `data/chars/elf/elf2.txt:39` with `Failed to create colourmap. Image Used
+  Twice!` because the model repeats `remap data/chars/elf/alter04.gif
+  data/chars/elf/alter04.gif` (3711's `if(!errorVal)` fatal branch also made
+  every colourmap error fatal). Engine 3711 now warns and skips a failed remap
+  with the same palette fallback as 4153. The other fixed-size level limits in
+  3711 (layers, panels/panel order, holes, spawns and palettes) now also warn
+  once per level and skip extras instead of aborting `load_level`; models,
+  sprites, animations and frames are dynamically allocated and text objects are
+  bounds-checked. Verified with manual title -> Start -> Choose Mode -> Game
+  Mode -> Player Select -> first stage (`intro01.txt`) on both 3711 and 4153,
+  and 40 s `Gameplay OK` on all 7 main engines for both the folder `KDEQ.pak`
+  and root pak (chosen verified engine 4153; 3711 logs 3 remap warnings per
+  model load and scores 805 vs 166). The folder's manual engine choice (4153)
+  and all user marks were preserved.
+  * **All 15 unverified/`NotTested` S: OpenBOR entries verified**: 40 s gameplay
+    tests on all 7 main engines (plus the recommended extra 7142 for the three
+    games that recommend it). All 15 now have a verified passing engine in the
+    compatibility cache: Legend of Korr 6391; Legend of The Double Dragon BBE
+    8025; Return of The Double Dragon 4153; Legend of The Double Dragon CE 8025;
+    Justice League United 8025; TMNT Recolored and Extended 4153 (3711 also
+    passes, 354); Knights and Dragons 4153 (3711 also passes, 805); Final Fight
+    and Cadillacs 4153; Megaboy Adventures 4153; Dungeon Fighter B.O.R. 4153;
+    Sonic Adventure Revolution V14 6391; Masters of the Universe Eternian
+    Battle 6391; Demon Sluga 2021-10-09 3711 (passes 3711 with log score 7);
+    Real Bout Pro Wrestling 8025; Final Blow Beta v1.0 8025. Other games that
+    fail on 3711 (Final Fight and Cadillacs, Megaboy, Sonic, MOTU, Real Bout,
+    Final Blow) are not 3711-chosen and now start on a verified newer engine.
+    Cache backed up (`RomsetStudio.openborcompat.before_knd_1219`), 544 records
+    kept, 48 user marks/manual fields unchanged; both bundled
+    `RomsetStudio.testresults.json` DBs and `docs/TESTED-GAMES.md` regenerated.
+  * Built main/full standalones, both libretro DLLs and updater with 0 warnings;
+    15-game regression 15/15; installed with backup.
 * **Classic Fantasy Advanced Alpha fails on engine 3711 after character select**:
   the first level (`data/levels/town0.txt`) has 44 walls but engine 3711 had
   the fixed `LEVEL_MAX_WALLS` limit of 40 and aborted with
