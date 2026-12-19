@@ -59,6 +59,8 @@ options with system SDL2/OpenGL; self-update and its options are Windows-only.
 | `--capture-dir <dir>` | PNG screenshot/capture directory (default `<save dir>/captures`). |
 | `--auto-capture <states>` | Auto-capture comma-separated `title,select,gameplay,gameover,stage`. |
 | `--capture-play-seconds <n>` | Auto-play/capture time for gameplay (default 20). |
+| `--capture-timeout <sec>` | Auto-capture timeout in seconds (default 90 overall, 30 game-over wait; when set, both use this value). |
+| `--capture-force-gameover` | End the gameplay level as a game over once the gameplay candidate is collected (or gameplay capture time elapses), for `gameover.png` capture. |
 | `--capture-exit` | Exit after auto-capture/auto-clip finishes. |
 | `--capture-shader` | Capture post-shader output where available. |
 | `--ffmpeg <path>` | ffmpeg executable for F9/auto-clip. |
@@ -114,7 +116,8 @@ Recognised keys: `engine`, `fullscreen`, `scale`, `gamma`, `analog`, `rumble`,
 (`check_updates`), `translation` /
 `translation_file`, `dump_text` / `dump_text_file`, `video_driver`, `shader`,
 `shader_preset`, `shader_auto`, `scale_mode`, `aspect`, `capture_dir`,
-`auto_capture`, `capture_play_seconds`, `capture_exit`, `capture_shader`,
+`auto_capture`, `capture_play_seconds`, `capture_timeout`,
+`capture_force_gameover`, `capture_exit`, `capture_shader`,
 `ffmpeg`, `auto_clip`, `auto_clip_gameplay`, `record_shader`, `auto_legacy`,
 `detect_build`, `detect_build_batch`, `detect_out`.
 
@@ -546,6 +549,27 @@ entity count; black/near-uniform/fading/loading frames are rejected. Gameplay
 starts with an auto-play phase (`--capture-play-seconds`, default 20), selecting
 the first character, walking right and attacking. `--capture-exit` closes the
 game when all requested states are done or the timeout/grace period expires.
+
+`--capture-timeout <sec>` overrides the auto-capture timeout. The defaults are
+90 s total and a 30 s game-over wait after auto-play; when the option is given,
+both the total timeout and the game-over wait use that value. Timeouts save the
+states collected so far and log `capture: timeout ...` or
+`capture: gameover did not occur within ...`.
+
+`--capture-force-gameover` makes `gameover.png` reachable without relying on
+the auto-play bot dying: once the gameplay candidate is collected (or the
+gameplay capture time elapses when gameplay is not requested), the engine is
+asked to end the current level as a game over (lives/credits cleared, player
+entities killed; newer engines use their native force-gameover path). The
+capture state/stability window is reset for the game-over screen. During
+`stage` and `gameover` capture the synthetic Start/confirm/A presses are held
+back until the state picture has been collected (short stage/mode screens can
+last only about 60 frames and game over closes on any button). Stage/mode menu
+levels (custom menu sets whose level file or branch is named `menu` or `sel`)
+are reported as `stage`; title levels (named `title`) stay `title`. Stage
+screens need 3 stable offers instead of 5 so short menus are captured. Dark
+game-over screens (for example a dark background with bright text) are accepted
+when they have real contrast; blank/fade frames are still rejected.
 
 State detection is implemented for engines 3711, 4153, 6391, 7555, 7735,
 8025/8025_webm; other engines do not auto-capture.

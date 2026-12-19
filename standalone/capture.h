@@ -31,6 +31,9 @@ int capture_consider(int state, const uint32_t *argb, int width, int height,
 /* 1 when a usable candidate exists for the state. */
 int capture_has(int state);
 
+/* Reset the stability window of one state (candidate files are kept). */
+void capture_reset_stability(int state);
+
 /* Write <state>.png files and capture.json. Returns number written. */
 int capture_save_all(void);
 

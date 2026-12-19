@@ -27,55 +27,60 @@ static int fb_state_has_word(const char *text, const char *word)
     return 0;
 }
 
-/* The first level set in many mods is a MENU/TITLE set: its custom title
- * screen is an ordinary level that may spawn demo player entities, so the
- * level pointer and the player array cannot tell it from gameplay. The set
- * name is the mod's own label for that screen. A set named MENU/TITLE can also
- * contain real stage branches (e.g. Downtown Nekketsu), so only treat the
- * current level as menu/title when its own file or branch name says so. */
-static int fb_state_is_menu_set(void)
+static int fb_state_has_any(const char *text, const char *const *words, size_t count)
+{
+    size_t w;
+    for (w = 0; w < count; w++)
+        if (fb_state_has_word(text, words[w]))
+            return 1;
+    return 0;
+}
+
+/* The first level set in many mods is a MENU/TITLE set: its custom title or
+ * stage/mode menu could be an ordinary level that may spawn demo player
+ * entities, so the level pointer and the player array cannot tell it from
+ * gameplay. The set name is the mod's own label for that screen. A set named
+ * MENU/TITLE can also contain real stage branches (e.g. Downtown Nekketsu), so
+ * only treat the current level as a menu screen when its own file or branch
+ * name says so: a title level stays TITLE, while a custom menu/stage-select
+ * level is STAGE instead of TITLE. Returns FB_STATE_NONE when not a menu. */
+static int fb_state_menu_level(void)
 {
     const char *name;
     const char *file;
     const char *branch = NULL;
     static const char *set_words[] = { "menu", "title" };
-    static const char *level_words[] = { "menu", "title", "sel" };
-    size_t w;
-    int set_match = 0;
+    static const char *title_words[] = { "title" };
+    static const char *stage_words[] = { "menu", "sel" };
 
     if (!levelsets)
-        return 0;
+        return FB_STATE_NONE;
     name = levelsets[current_set].name;
     if (!name)
-        return 0;
-    for (w = 0; w < sizeof(set_words) / sizeof(set_words[0]); w++)
-    {
-        if (fb_state_has_word(name, set_words[w]))
-        {
-            set_match = 1;
-            break;
-        }
-    }
-    if (!set_match)
-        return 0;
+        return FB_STATE_NONE;
+    if (!fb_state_has_any(name, set_words, sizeof(set_words) / sizeof(set_words[0])))
+        return FB_STATE_NONE;
     if (!level || !level->name)
-        return 1;
+        return FB_STATE_TITLE;
     file = level->name;
-    for (w = 0; w < sizeof(level_words) / sizeof(level_words[0]); w++)
-    {
-        if (fb_state_has_word(file, level_words[w]))
-            return 1;
-    }
+    if (fb_state_has_any(file, title_words, sizeof(title_words) / sizeof(title_words[0])))
+        return FB_STATE_TITLE;
+    if (fb_state_has_any(file, stage_words, sizeof(stage_words) / sizeof(stage_words[0])))
+        return FB_STATE_STAGE;
     if (current_level >= 0 &&
         current_level < levelsets[current_set].numlevels &&
         levelsets[current_set].levelorder)
     {
         branch = levelsets[current_set].levelorder[current_level].branchname;
-        if (branch && (fb_state_has_word(branch, "menu") ||
-                       fb_state_has_word(branch, "title")))
-            return 1;
+        if (branch)
+        {
+            if (fb_state_has_any(branch, title_words, sizeof(title_words) / sizeof(title_words[0])))
+                return FB_STATE_TITLE;
+            if (fb_state_has_any(branch, stage_words, sizeof(stage_words) / sizeof(stage_words[0])))
+                return FB_STATE_STAGE;
+        }
     }
-    return 0;
+    return FB_STATE_NONE;
 }
 
 #if OB_ENGINE_NUM >= 7555
@@ -90,7 +95,10 @@ int fb_engine_get_state(int *entity_count)
     if (screen_status & IN_SCREEN_SELECT)
         return FB_STATE_SELECT;
     if (level && ent_count > 0)
-        return fb_state_is_menu_set() ? FB_STATE_TITLE : FB_STATE_GAMEPLAY;
+    {
+        int menu_state = fb_state_menu_level();
+        return menu_state ? menu_state : FB_STATE_GAMEPLAY;
+    }
     if (screen_status & (IN_SCREEN_GAME_START_MENU | IN_SCREEN_NEW_GAME_MENU |
                          IN_SCREEN_LOAD_GAME_MENU))
         return FB_STATE_STAGE;
@@ -120,7 +128,10 @@ int fb_engine_get_state(int *entity_count)
     if (selectScreen)
         return FB_STATE_SELECT;
     if (level && ent_count > 0)
-        return fb_state_is_menu_set() ? FB_STATE_TITLE : FB_STATE_GAMEPLAY;
+    {
+        int menu_state = fb_state_menu_level();
+        return menu_state ? menu_state : FB_STATE_GAMEPLAY;
+    }
     if (titleScreen || menuScreen)
         return FB_STATE_TITLE;
     if (currentScene)
@@ -141,7 +152,10 @@ int fb_engine_get_state(int *entity_count)
     if (selectScreen)
         return FB_STATE_SELECT;
     if (level && ent_count > 0)
-        return fb_state_is_menu_set() ? FB_STATE_TITLE : FB_STATE_GAMEPLAY;
+    {
+        int menu_state = fb_state_menu_level();
+        return menu_state ? menu_state : FB_STATE_GAMEPLAY;
+    }
     if (startgameMenu || newgameMenu || loadgameMenu)
         return FB_STATE_STAGE;
     if (titleScreen || menuScreen || optionsMenu)

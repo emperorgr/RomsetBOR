@@ -24,6 +24,7 @@ int fb_unlock_secrets;
 int fb_compat_profile;
 char fb_start_as[64];
 char fb_cheat_status[1024];
+int *fb_force_gameover_ptr;
 
 static char fb_engine_translate_buffer[8192];
 
@@ -56,6 +57,7 @@ static void glue_set_settings(const ob_engine_settings *settings)
     fb_cheat_onehit = settings->cheat_onehit;
     fb_unlock_secrets = settings->unlock_secrets;
     fb_compat_profile = settings->compat_profile;
+    fb_force_gameover_ptr = settings->force_gameover;
     snprintf(fb_start_as, sizeof(fb_start_as), "%s", settings->start_as);
     snprintf(fb_cheat_status, sizeof(fb_cheat_status), "%s", settings->cheat_status);
 }

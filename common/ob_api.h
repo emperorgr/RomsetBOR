@@ -94,6 +94,7 @@ typedef struct ob_engine_settings
     char start_as[64];          /* skip select and start P1 as this model ("" = off) */
     char cheat_status[1024];    /* append JSON state lines here for tests/Romset Studio ("" = off) */
     int compat_profile;         /* OB_PROFILE_* from common/fb_profile.h (0 = normal) */
+    int *force_gameover;        /* host sets to 1 to force game over (NULL = off) */
 } ob_engine_settings;
 
 /* What an engine build provides. */

@@ -68,6 +68,10 @@ void fartsbor_set_key_provider(int (*fn)(const char *name));
  * its outro/credits before retro_unload_game(). */
 void fartsbor_force_quick_exit(void);
 
+/* Called by the standalone capture bot to end the current gameplay level as a
+ * game over on the next engine update (--capture-force-gameover). */
+void fartsbor_force_gameover(void);
+
 #ifdef __cplusplus
 }
 #endif

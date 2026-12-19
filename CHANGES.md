@@ -7,6 +7,34 @@ engines keep their own upstream build numbers.
 
 ## RomsetBOR 1.0 beta 2 (2026-12-19)
 
+* **Auto-capture stage and game-over fixes (`--capture-timeout`, `--capture-force-gameover`)**:
+  * Short stage/mode menus (about 61 frames on A Tale Of Vengeance) were
+    dismissed by the bot's Start tap before five stability offers could pass.
+    Auto-capture now holds Start/confirm for `stage` (and Start/A for
+    `gameover`, which closes on any button) until the state candidate is
+    collected, keeps the first stage/game-over candidate, and stage screens need
+    3 stable offers instead of 5. During `stage` the held input resumes right
+    after the picture is saved, so short menus still advance to select/gameplay.
+    Dark game-over screens with bright text are accepted (blank/fade frames are
+    still rejected).
+  * Custom level-based stage/mode menus in a MENU/TITLE set are now reported as
+    `stage` when their level file or branch is named `menu` or `sel`; levels
+    named `title` remain `title` (custom title screens are unchanged). State
+    detection applies to all 7 main builds and 6330.
+  * `--capture-force-gameover` (config `capture_force_gameover`) asks the engine
+    to force a game over once the gameplay candidate is collected (or the
+    gameplay capture time elapses), clearing lives/credits and killing the
+    players. Newer engines (6330/6391/7555/7735/8025/8025_webm) use their native
+    `level->force_gameover` path; 3711/4153 clear/kill/end the level directly.
+    The capture state and game-over stability window are reset for the
+    transition.
+  * `--capture-timeout <sec>` (config `capture_timeout`) makes the auto-capture
+    timeout configurable; defaults stay 90 s total and 30 s game-over wait,
+    while an explicit value applies to both. Timeout/game-over messages report
+    the configured seconds. Capture docs/options updated for Romset Studio.
+  * Built main/full standalones, both libretro DLLs and updater with 0 warnings;
+    capture tests verified stage/gameover/timeout and 15-game gameplay
+    regression without the new flags; installed with backup.
 * **Knights and Dragons - The Endless Quest v3.3 failed on engine 3711; engine 3711 remap and level limits fixed**:
   the S: folder had a `NotTested` cache entry and its bundled `OpenBOR.exe`
   (build 3842) made `auto_engine_for` pick 3711 from the build hint even though

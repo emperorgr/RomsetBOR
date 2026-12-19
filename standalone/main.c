@@ -133,6 +133,9 @@ static Uint32 notice_until;
 static char opt_capture_dir[1024];
 static char opt_auto_capture[256];
 static int opt_capture_play_seconds = 20;
+static int opt_capture_timeout = 90;
+static int opt_capture_gameover_timeout = 30;
+static int opt_capture_force_gameover;
 static int opt_capture_exit;
 static int opt_capture_shader;
 static char opt_ffmpeg[1024];
@@ -158,6 +161,8 @@ static int engine_loading_pending;
 static int capture_gameplay_frames;
 static int capture_total_frames;
 static int capture_finished;
+static int capture_force_gameover_sent;
+static int capture_force_gameover_frames;
 static long engine_frames;
 
 static int auto_clip_done;
@@ -779,6 +784,12 @@ static void auto_synthetic_input(int state)
         TAP(1u << RETRO_DEVICE_ID_JOYPAD_START, 20, 40, 3);
         break;
     case CAP_STATE_STAGE:
+        /* Hold Start/confirm until the stage/mode menu candidate is collected:
+         * a short stage screen can be dismissed in a single tap. */
+        if ((capture_request_mask & (1u << CAP_STATE_STAGE)) &&
+            !(capture_done_mask & (1u << CAP_STATE_STAGE)) &&
+            !capture_has(CAP_STATE_STAGE))
+            break;
         /* Start first: in OpenBOR's title/menu Start is the confirm key. Attack and the
          * other buttons are only offered after a few seconds, because in some mods they
          * are "back"/cancel and would keep the bot circling the menu. */
@@ -824,6 +835,12 @@ static void auto_synthetic_input(int state)
             b |= 1u << RETRO_DEVICE_ID_JOYPAD_A;
         break;
     case CAP_STATE_GAMEOVER:
+        /* The game-over screen closes on any button; do not dismiss it until its
+         * picture has been saved. */
+        if ((capture_request_mask & (1u << CAP_STATE_GAMEOVER)) &&
+            !(capture_done_mask & (1u << CAP_STATE_GAMEOVER)) &&
+            !capture_has(CAP_STATE_GAMEOVER))
+            break;
         TAP(1u << RETRO_DEVICE_ID_JOYPAD_START, 40, 50, 3);
         TAP(1u << RETRO_DEVICE_ID_JOYPAD_A, 60, 90, 3);
         break;
@@ -882,6 +899,9 @@ static void auto_capture_tick(int state, int entities)
 
     if (!capture_request_mask || capture_finished)
         return;
+    if (capture_force_gameover_sent &&
+        !(capture_done_mask & (1u << CAP_STATE_GAMEOVER)))
+        capture_force_gameover_frames++;
     want = (capture_request_mask & (1u << state)) != 0;
     if (want && capture_state_frames >= 20 &&
         ((state == CAP_STATE_GAMEPLAY && capture_state_frames % 10 == 0) ||
@@ -900,9 +920,33 @@ static void auto_capture_tick(int state, int entities)
                 fb_trace("capture: no frame for state %d", state);
         }
     }
+    /* --capture-force-gameover: once the gameplay candidate has been collected
+     * (or the configured gameplay capture time elapsed), end the level as a
+     * game over so the gameover capture can run without waiting for the bot to
+     * die. Reset the state/stability window before the transition. */
+    if (opt_capture_force_gameover && !capture_force_gameover_sent &&
+        (capture_request_mask & (1u << CAP_STATE_GAMEOVER)) &&
+        state == CAP_STATE_GAMEPLAY &&
+        ((capture_has(CAP_STATE_GAMEPLAY) &&
+          (capture_request_mask & (1u << CAP_STATE_GAMEPLAY))) ||
+         capture_gameplay_frames >= opt_capture_play_seconds * 60))
+    {
+        capture_force_gameover_sent = 1;
+        capture_force_gameover_frames = 0;
+        capture_state_frames = 0;
+        capture_reset_stability(CAP_STATE_GAMEOVER);
+        fartsbor_force_gameover();
+        fb_trace("capture: forcing gameover after %d gameplay frames (candidate=%d)",
+                 capture_gameplay_frames, capture_has(CAP_STATE_GAMEPLAY));
+    }
     if (state == CAP_STATE_GAMEPLAY && capture_gameplay_frames >= opt_capture_play_seconds * 60 &&
         capture_has(CAP_STATE_GAMEPLAY))
         capture_done_mask |= 1u << CAP_STATE_GAMEPLAY;
+    else if ((state == CAP_STATE_STAGE || state == CAP_STATE_GAMEOVER) &&
+             capture_has(state))
+        /* Short stage menus and the game-over screen can disappear on the next
+         * button press: the first collected candidate is the picture to keep. */
+        capture_done_mask |= 1u << state;
     else if (state != CAP_STATE_GAMEPLAY && state != CAP_STATE_NONE &&
              capture_state_frames >= 180 && capture_has(state))
         capture_done_mask |= 1u << state;
@@ -912,15 +956,19 @@ static void auto_capture_tick(int state, int entities)
     else if ((capture_request_mask & (1u << CAP_STATE_GAMEOVER)) &&
              (capture_done_mask & (capture_request_mask & ~(1u << CAP_STATE_GAMEOVER))) ==
                  (capture_request_mask & ~(1u << CAP_STATE_GAMEOVER)) &&
-             capture_gameplay_frames >= opt_capture_play_seconds * 60 &&
-             capture_state_frames > 30 * 60)
+             ((capture_gameplay_frames >= opt_capture_play_seconds * 60 &&
+               capture_state_frames > opt_capture_gameover_timeout * 60) ||
+              (capture_force_gameover_sent &&
+               capture_force_gameover_frames > opt_capture_gameover_timeout * 60)))
     {
-        fprintf(stderr, "capture: gameover did not occur within 30 s, saving available states\n");
+        fprintf(stderr, "capture: gameover did not occur within %d s, saving available states\n",
+                opt_capture_gameover_timeout);
         finish_auto_capture();
     }
-    else if (capture_total_frames > 90 * 60)
+    else if (capture_total_frames > opt_capture_timeout * 60)
     {
-        fprintf(stderr, "capture: timeout, saving available states\n");
+        fprintf(stderr, "capture: timeout after %d s, saving available states\n",
+                opt_capture_timeout);
         finish_auto_capture();
     }
 }
@@ -1612,6 +1660,22 @@ static int set_option(const char *key0, const char *value)
         int n = atoi(value);
         opt_capture_play_seconds = n > 0 ? n : 20;
     }
+    else if (!strcmp(key, "capture_timeout"))
+    {
+        int n = atoi(value);
+        if (n > 0)
+        {
+            opt_capture_timeout = n;
+            opt_capture_gameover_timeout = n;
+        }
+        else
+        {
+            opt_capture_timeout = 90;
+            opt_capture_gameover_timeout = 30;
+        }
+    }
+    else if (!strcmp(key, "capture_force_gameover"))
+        opt_capture_force_gameover = bool_value(value);
     else if (!strcmp(key, "capture_exit"))
         opt_capture_exit = bool_value(value);
     else if (!strcmp(key, "capture_shader"))
@@ -1970,6 +2034,8 @@ static void usage(const char *argv0)
             "  --capture-dir <dir>       PNG/screenshot output directory\n"
             "  --auto-capture <states>   title,select,gameplay,gameover,stage\n"
             "  --capture-play-seconds <n> auto-play time for gameplay (default 20)\n"
+            "  --capture-timeout <sec>   auto-capture timeout (default 90 total/30 gameover)\n"
+            "  --capture-force-gameover  force game over once gameplay is captured\n"
             "  --capture-exit            exit after auto-capture/auto-clip\n"
             "  --capture-shader          capture post-shader output where possible\n"
             "  --capture-mute on|off     mute speakers during the capture (default on)\n"
@@ -2192,6 +2258,10 @@ int main(int argc, char **argv)
             set_option("auto_capture", argv[++i]);
         else if (!strcmp(argv[i], "--capture-play-seconds") && i + 1 < argc)
             set_option("capture_play_seconds", argv[++i]);
+        else if (!strcmp(argv[i], "--capture-timeout") && i + 1 < argc)
+            set_option("capture_timeout", argv[++i]);
+        else if (!strcmp(argv[i], "--capture-force-gameover"))
+            set_option("capture_force_gameover", "on");
         else if (!strcmp(argv[i], "--capture-exit"))
             set_option("capture_exit", "on");
         else if (!strcmp(argv[i], "--capture-shader"))

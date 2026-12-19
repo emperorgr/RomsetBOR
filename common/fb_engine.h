@@ -30,6 +30,8 @@ extern int fb_unlock_secrets;
 extern int fb_compat_profile;   /* OB_PROFILE_* from fb_profile.h */
 extern char fb_start_as[64];
 extern char fb_cheat_status[1024];
+/* Pointer to the host's force-game-over request flag (NULL before settings). */
+extern int *fb_force_gameover_ptr;
 
 /* Translate one displayed string and record it for --dump-text.
  * Returns the original pointer when no translation matched. */

@@ -109,6 +109,10 @@ static int frame_ready = 0;
 static int unloading = 0;
 static int loading = 0;                     /* inside retro_load_game() */
 static int shutdown_requested = 0;
+/* Set by the standalone host (--capture-force-gameover) and read by the active
+ * engine through ob_engine_settings.force_gameover; the engine clears it when
+ * applied at the start of update_ents(). */
+static int host_force_gameover_request = 0;
 
 static int mode_known = 0;
 static int av_width = 320, av_height = 240;
@@ -169,6 +173,7 @@ void fartsbor_set_gameplay_options(const fb_gameplay_options *options)
 {
     fb_translation_clear();
     fb_text_dump_close();
+    host_force_gameover_request = 0;
     memset(&gameplay_options, 0, sizeof(gameplay_options));
     translation_path[0] = 0;
     dump_text_path[0] = 0;
@@ -225,9 +230,15 @@ void fartsbor_force_quick_exit(void)
     settings.cheat_onehit = gameplay_options.cheat_onehit;
     settings.unlock_secrets = gameplay_options.unlock_secrets;
     settings.compat_profile = active_profile;
+    settings.force_gameover = &host_force_gameover_request;
     snprintf(settings.start_as, sizeof(settings.start_as), "%s", gameplay_options.start_as);
     snprintf(settings.cheat_status, sizeof(settings.cheat_status), "%s", gameplay_options.cheat_status);
     engine->set_settings(&settings);
+}
+
+void fartsbor_force_gameover(void)
+{
+    host_force_gameover_request = 1;
 }
 
 /* ------------------------------------------------------------------------ */
@@ -801,6 +812,7 @@ static int start_engine(int idx, const char *pak, const char *root_dir, const ch
         settings.cheat_onehit = gameplay_options.cheat_onehit;
         settings.unlock_secrets = gameplay_options.unlock_secrets;
         settings.compat_profile = active_profile;
+        settings.force_gameover = &host_force_gameover_request;
         snprintf(settings.start_as, sizeof(settings.start_as), "%s", gameplay_options.start_as);
         snprintf(settings.cheat_status, sizeof(settings.cheat_status), "%s", gameplay_options.cheat_status);
 
@@ -848,6 +860,7 @@ static int start_engine(int idx, const char *pak, const char *root_dir, const ch
         memset(&settings, 0, sizeof(settings));
         settings.api_version = OB_API_VERSION;
         settings.compat_profile = active_profile;
+        settings.force_gameover = &host_force_gameover_request;
         engine->set_settings(&settings);
     }
 

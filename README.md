@@ -313,6 +313,8 @@ Windows standalone build.
 | `--capture-dir <dir>` | Screenshot/capture output directory. |
 | `--auto-capture <states>` | Auto-capture `title,select,gameplay,gameover,stage`. |
 | `--capture-play-seconds <n>` | Auto-play time for gameplay capture (default 20). |
+| `--capture-timeout <sec>` | Auto-capture timeout (default 90 s overall, 30 s game-over wait; setting it uses the value for both). |
+| `--capture-force-gameover` | Force game over after the gameplay candidate/time so `gameover.png` is captured quickly. |
 | `--capture-exit` | Exit after auto-capture/auto-clip finishes. |
 | `--capture-shader` | Capture post-shader output where available. |
 | `--capture-mute on\|off` | Mute speakers during capture (default `on`). |

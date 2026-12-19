@@ -194,9 +194,13 @@ int capture_consider(int state, const uint32_t *argb, int width, int height,
         return 0;
     /* Reject black, near-uniform, washed-out and loading/fade-like frames. A title
      * background that is >=90% near-black is not "drawn yet": wait for the real
-     * background, then fall back to the pak/LaunchBox art if it never arrives. */
+     * background, then fall back to the pak/LaunchBox art if it never arrives.
+     * Game-over screens are usually a dark background with bright text, so they
+     * accept the high dark ratio as long as there is real contrast (variance,
+     * unique luma levels and mean checks above still reject blank/fade frames). */
     if (variance < 20.0 || unique < 3 || mean > 250.0 ||
-        (mean < 3.0 && variance < 60.0) || near_black >= 0.90)
+        (mean < 3.0 && variance < 60.0) ||
+        (state != CAP_STATE_GAMEOVER && near_black >= 0.90))
     {
         static int reject_log[6];
         s->stable_frames = 0;
@@ -211,12 +215,14 @@ int capture_consider(int state, const uint32_t *argb, int width, int height,
     }
     diff = diff_against_last(s, argb, width, height);
     /* The background must have stopped changing for roughly a second. Offers arrive
-     * every 12 frames (10 for gameplay), so 5 or 6 good frames are about 1 s. */
+     * every 12 frames (10 for gameplay), so 5 or 6 good frames are about 1 s; short
+     * stage/mode menu screens can last only ~60 frames, so they need 3. */
     if (diff <= 12.0)
         s->stable_frames++;
     else
         s->stable_frames = 0;
-    needed = state == CAP_STATE_GAMEPLAY ? 6 : 5;
+    needed = state == CAP_STATE_GAMEPLAY ? 6 :
+             (state == CAP_STATE_STAGE ? 3 : 5);
     if (s->stable_frames < needed)
         return 0;
     score = variance + unique * 12.0 + entity_count * 45.0;
@@ -247,6 +253,17 @@ int capture_has(int state)
     if (state < 0 || state >= 6)
         return 0;
     return g_shot[state].present;
+}
+
+/* Forget the previous-frame luma and stability window for a state (used before
+ * a forced game-over transition so its offers start from a clean window). */
+void capture_reset_stability(int state)
+{
+    if (state < 0 || state >= 6)
+        return;
+    g_shot[state].stable_frames = 0;
+    g_shot[state].last_luma_count = 0;
+    g_shot[state].last_diff = 0.0;
 }
 
 static int save_shot(const cap_shot *s)

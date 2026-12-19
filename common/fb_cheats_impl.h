@@ -32,6 +32,8 @@ extern int bonus;
 extern int noshare;
 extern int PLAYER_LIVES;
 extern int CONTINUES;
+extern int endgame;
+extern s_level *level;
 extern s_player player[MAX_PLAYERS];
 #if OB_ENGINE_NUM == 8025
 extern uint64_t models_cached;
@@ -839,6 +841,35 @@ static void fb_cheat_status_write(void)
     fclose(f);
 }
 
+/* --capture-force-gameover: end the current level as a game over. Newer engines
+ * already implement level->force_gameover (used by their forcegameover script
+ * command); 3711/4153 do not, so zero lives/credits, kill the players and end
+ * the level the same way playlevel()/playgame() expect. */
+static void fb_force_gameover_apply(void)
+{
+    int i;
+
+#if OB_ENGINE_NUM >= 6330
+    if (level)
+        level->force_gameover = 1;
+#else
+    if (!level)
+        return;
+    for (i = 0; i < MAX_PLAYERS; i++)
+    {
+        player[i].lives = 0;
+        if (noshare)
+            player[i].credits = 0;
+        if (player[i].ent && player[i].ent->exists)
+            kill(player[i].ent);
+        player[i].ent = NULL;
+    }
+    if (!noshare)
+        credits = 0;
+    endgame |= 1;
+#endif
+}
+
 /* Applied at the start of update_ents(): before the engine/scripts process a
  * frame, so a script that lowers lives/health is overwritten on the next one. */
 void fb_cheats_apply(void)
@@ -850,6 +881,11 @@ void fb_cheats_apply(void)
     fb_status_tick++;
     if (fb_unlock_secrets)
         fb_unlock_secrets_apply();
+    if (fb_force_gameover_ptr && *fb_force_gameover_ptr)
+    {
+        *fb_force_gameover_ptr = 0;
+        fb_force_gameover_apply();
+    }
     if (!any)
     {
         if (fb_cheat_status[0] && (fb_status_tick % 60) == 0)
