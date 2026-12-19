@@ -27,16 +27,25 @@ engines keep their own upstream build numbers.
     Latin-1 bytes the content references) passes `Gameplay OK` on all 7 main
     engines. Fixed copy of **Downtown Nekketsu Monogatari Demo v220716**
     moves `keyall.c` declarations to the function top for 3711's parser.
-    **Power Rangers It's Morphin' Time v1.0** remains broken: `triarrow` model
-    and assets are missing from the pak and several scripts fail to compile.
-    The 2025-12-24 demo (`Logs\popherogames.pop`, an Enigma Virtual Box `EVB`
-    external filesystem containing the loose `Data` tree) was extracted with
-    `evbunpack` and repacked with RomsetBOR's pack tool. Its PACK is byte
-    identical to the v1.0 pak (SHA-256 `e8c862d5...`; only the excluded 2-byte
-    `desktop.ini` differs), so it supplies none of the missing files and fails
-    to load on all 43 bundled engines; no combined fixed copy was made and no
-    engine decoder was needed. Its Broken result was added to the cache and
-    test DB.
+    **Power Rangers It's Morphin' Time v1.0 / demo 1**: the 2025-12-24 demo
+    `Logs\popherogames.pop` is an Enigma Virtual Box `EVB` external filesystem
+    whose `Data` tree is byte-identical to the v1.0 PACK (the demo exe's own
+    Enigma VFS only holds a 0-byte `Paks/MMPR_DEMO.pak` placeholder); no
+    hidden `triarrow` files exist. The original game exe is a modified
+    OpenBOR v3.0 (compile date May 12 2023) that ignores undefined model-file
+    `load` dependencies and supports `atan` / `openborvariant("cheats")`.
+    All engines now warn and skip an undefined `load` model dependency
+    instead of aborting; engines 7530/7555/7735/8025 restore the legacy
+    `openborvariant("cheats")` variable; engines 6325-8025 return 0 for
+    `xpos`/`ypos` while no level is loaded instead of throwing a script
+    exception (fixes the menu exception during `--unlock-secrets`). A fixed
+    PACK commenting out the 43 undefined `load` lines in 20 model files is
+    at `Fixed\Power Rangers It's Morphin' Time\Paks\` (SHA-256
+    `fc6530b7...`). Both the original PACK and the fixed PACK reach
+    `Gameplay OK` on 6330/6391/7555/7735/8025/8025_webm (chosen 8025);
+    cheats: lives/health/one-hit PASS, credits FAIL (matches baseline),
+    unlock/start-as N/A (no secret characters). Cache/test-DB/docs refresh
+    was deferred because a `RomsetStudio-new.exe` process was running.
   * Compatibility cache cleaned: 22 stale `D:\Downloads\OpenBOR Games\...`
     records removed (11 extracted-pipeline results moved to their S: pak keys,
     no user marks touched, 32 marks preserved); fixed-copy and newly-passing

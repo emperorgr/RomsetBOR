@@ -1121,6 +1121,7 @@ static const char *svlist[] =
     "blockade",
     "bossescount",
     "branchname",
+    "cheats",
     "count_enemies",
     "count_entities",
     "count_npcs",
@@ -8659,6 +8660,12 @@ int getsyspropertybyindex(ScriptVariant *var, int index)
         ScriptVariant_ChangeType(var, VT_STR);
         var->strVal = StrCache_CreateNewFrom(branch_name);
         break;
+    case SYSTEM_PROPERTY_CHEATS:
+
+        ScriptVariant_ChangeType(var, VT_INTEGER);
+        var->lVal = ((int)global_config.cheats & (CHEAT_OPTIONS_CREDITS_ACTIVE | CHEAT_OPTIONS_ENERGY_ACTIVE | CHEAT_OPTIONS_HEALTH_ACTIVE | CHEAT_OPTIONS_IMPLACABLE_ACTIVE | CHEAT_OPTIONS_LIVES_ACTIVE | CHEAT_OPTIONS_MULTIHIT_ACTIVE | CHEAT_OPTIONS_TOD_ACTIVE)) ? 1 : 0;
+        break;
+
 
     case SYSTEM_PROPERTY_COUNT_ENEMIES:
 
@@ -9605,7 +9612,9 @@ int getsyspropertybyindex(ScriptVariant *var, int index)
 
         if(!level)
         {
-            return 0;
+            ScriptVariant_ChangeType(var, VT_DECIMAL);
+            var->dblVal = 0;
+            break;
         }
         ScriptVariant_ChangeType(var, VT_DECIMAL);
         var->dblVal = advancex;
@@ -9615,7 +9624,9 @@ int getsyspropertybyindex(ScriptVariant *var, int index)
 
         if(!level)
         {
-            return 0;
+            ScriptVariant_ChangeType(var, VT_DECIMAL);
+            var->dblVal = 0;
+            break;
         }
         ScriptVariant_ChangeType(var, VT_DECIMAL);
         var->dblVal = advancey;

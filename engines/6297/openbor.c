@@ -9442,6 +9442,11 @@ s_model *load_cached_model(char *name, char *owner, char unload)
                 tempmodel = findmodel(value);
                 if(!tempmodel)
                 {
+                    if(get_cached_model_index(value) < 0)
+                    {
+                        printf("\nWARNING: model '%s' referenced by 'load' in '%s' is not defined; dependency skipped\n", value, name);
+                        break;
+                    }
                     load_cached_model(value, name, GET_INT_ARG(2));
                 }
                 else

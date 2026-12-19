@@ -8411,7 +8411,9 @@ int getsyspropertybyindex(ScriptVariant *var, int index)
     case _sv_xpos:
         if(!level)
         {
-            return 0;
+            ScriptVariant_ChangeType(var, VT_DECIMAL);
+            var->dblVal = 0;
+            break;
         }
         ScriptVariant_ChangeType(var, VT_DECIMAL);
         var->dblVal = advancex;
@@ -8419,7 +8421,9 @@ int getsyspropertybyindex(ScriptVariant *var, int index)
     case _sv_ypos:
         if(!level)
         {
-            return 0;
+            ScriptVariant_ChangeType(var, VT_DECIMAL);
+            var->dblVal = 0;
+            break;
         }
         ScriptVariant_ChangeType(var, VT_DECIMAL);
         var->dblVal = advancey;
