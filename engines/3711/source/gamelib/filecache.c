@@ -597,3 +597,14 @@ void filecache_wait_for_prebuffer(int vfd, int nblocks)
 }
 
 /////////////////////////////////////////////////////////////////////////////
+
+/* RomsetBOR save states: keep the live pak descriptor across restores. */
+int fb_filecache_state_get_fd(void)
+{
+    return real_pakfd;
+}
+
+void fb_filecache_state_set_fd(int fd)
+{
+    real_pakfd = fd;
+}

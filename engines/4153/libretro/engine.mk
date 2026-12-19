@@ -2,7 +2,7 @@
 E4153 := $(CORE_DIR)/engines/4153
 
 ENGINE_4153_NAME  := v3.0 Build 4153
-ENGINE_4153_FLAGS := -fno-common -std=gnu89 \
+ENGINE_4153_FLAGS := -fno-common -DFB_STATE_PACKFILE_FIXUP -std=gnu89 \
 	-I$(E4153)/libretro \
 	-I$(E4153) \
 	-I$(E4153)/source \

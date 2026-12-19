@@ -2,7 +2,7 @@
 E6391 := $(CORE_DIR)/engines/6391
 
 ENGINE_6391_NAME  := v3.0 Build 6391
-ENGINE_6391_FLAGS := -fno-common \
+ENGINE_6391_FLAGS := -fno-common -DFB_STATE_PACKFILE_FIXUP \
 	-I$(E6391)/libretro \
 	-I$(E6391) \
 	-I$(E6391)/source \

@@ -2,7 +2,7 @@
 E7735 := $(CORE_DIR)/engines/7735
 
 ENGINE_7735_NAME  := v4.0 Build 7735
-ENGINE_7735_FLAGS := -fno-common \
+ENGINE_7735_FLAGS := -fno-common -DFB_STATE_PACKFILE_FIXUP \
 	-I$(E7735)/libretro \
 	-I$(E7735) \
 	-I$(E7735)/source \

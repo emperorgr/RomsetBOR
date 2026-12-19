@@ -2,7 +2,7 @@
 E3711 := $(CORE_DIR)/engines/3711
 
 ENGINE_3711_NAME  := v3.0 Build 3711
-ENGINE_3711_FLAGS := -fno-common -std=gnu89 \
+ENGINE_3711_FLAGS := -fno-common -DFB_STATE_PACKFILE_FIXUP -std=gnu89 \
 	-I$(E3711)/libretro \
 	-I$(E3711) \
 	-I$(E3711)/source \

@@ -2,7 +2,7 @@
 E6330 := $(CORE_DIR)/engines/6330
 
 ENGINE_6330_NAME  := v3.0 Build 6330
-ENGINE_6330_FLAGS := -fno-common \
+ENGINE_6330_FLAGS := -fno-common -DFB_STATE_PACKFILE_FIXUP \
 	-I$(E6330)/libretro \
 	-I$(E6330) \
 	-I$(E6330)/source \

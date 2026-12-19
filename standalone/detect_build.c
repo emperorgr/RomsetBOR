@@ -133,6 +133,8 @@ static void write_hints(FILE *f, const ob_detect_hints *h)
     json_string(f, h->exe_source);
     fprintf(f, ",\"name_tag\":%d,\"name_source\":", h->name_tag);
     json_string(f, h->name_source);
+    fprintf(f, ",\"override_build\":%d,\"override_source\":", h->override_build);
+    json_string(f, h->override_source);
     fputc('}', f);
 }
 

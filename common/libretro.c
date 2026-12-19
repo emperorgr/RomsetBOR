@@ -40,6 +40,8 @@
 #include "fb_host.h"
 #include "fb_translation.h"
 #include "fb_profile.h"
+#include "fb_savestate.h"
+#include "pak_prepare.h"
 
 #define FPS              60.0
 #define AUDIO_RATE       44100
@@ -113,6 +115,31 @@ static int shutdown_requested = 0;
  * engine through ob_engine_settings.force_gameover; the engine clears it when
  * applied at the start of update_ents(). */
 static int host_force_gameover_request = 0;
+
+/* Active content identity for save states (original pak path/hash). */
+static uint64_t active_pak_hash = 0;
+static uint64_t active_pak_size = 0;
+static char active_pak_path[PATH_LEN];
+
+static int host_state_region(int index, void **lo, void **hi)
+{
+    if (!engine || !engine->state_region)
+        return 0;
+    return engine->state_region(index, lo, hi);
+}
+
+static void host_state_preserve(void *ctx, int ctx_size)
+{
+    if (engine && engine->state_preserve)
+        engine->state_preserve(ctx, ctx_size);
+}
+
+static int host_state_fixup(void *ctx)
+{
+    if (engine && engine->state_fixup)
+        return engine->state_fixup(ctx);
+    return 1;
+}
 
 static int mode_known = 0;
 static int av_width = 320, av_height = 240;
@@ -643,6 +670,7 @@ RETRO_API void retro_init(void)
         can_dupe = false;
     have_rumble = environ_cb(RETRO_ENVIRONMENT_GET_RUMBLE_INTERFACE, &rumble) ? 1 : 0;
     have_bitmasks = environ_cb(RETRO_ENVIRONMENT_GET_INPUT_BITMASKS, NULL);
+    fb_state_arena_init();
 }
 
 RETRO_API void retro_deinit(void)
@@ -892,7 +920,9 @@ static int start_engine(int idx, const char *pak, const char *root_dir, const ch
     loading = 1;
 
     fb_trace("start_engine: co_create begin stack=%d", ENGINE_STACK);
+    fb_state_arena_stack_request(ENGINE_STACK);
     engine_thread = co_create(ENGINE_STACK, engine_entry);
+    fb_state_arena_stack_release();
     fb_trace("start_engine: co_create done thread=%p", (void *)engine_thread);
     if (!engine_thread)
     {
@@ -913,7 +943,9 @@ static int start_engine(int idx, const char *pak, const char *root_dir, const ch
         switches++;
         if (switches <= 200 || switches % 600 == 0)
             fb_trace("start_engine: co_switch->engine #%lu (state=%d loading=%d)", switches, engine_state, loading);
+        fb_state_arena_enter_engine();
         co_switch(engine_thread);
+        fb_state_arena_leave_engine();
         if (switches <= 200 || switches % 600 == 0)
             fb_trace("start_engine: co_switch<-engine #%lu (state=%d startup_done=%d timeout=%ums)",
                      switches, engine_state, engine->startup_done(), host_realtime_ms() - t0);
@@ -938,7 +970,9 @@ static int start_engine(int idx, const char *pak, const char *root_dir, const ch
             /* timed out: make it release what it can */
             unloading = 1;
             fb_trace("start_engine: timeout cleanup co_switch->engine");
+            fb_state_arena_enter_engine();
             co_switch(engine_thread);
+            fb_state_arena_leave_engine();
             fb_trace("start_engine: timeout cleanup co_switch<-engine");
             unloading = 0;
         }
@@ -949,6 +983,18 @@ static int start_engine(int idx, const char *pak, const char *root_dir, const ch
         return 0;
     }
     fb_trace("start_engine: success");
+    {
+        char state_saves[PATH_LEN + 64];
+        snprintf(state_saves, sizeof(state_saves), "%sSaves/", engine_root);
+        if (engine->state_region && engine->state_preserve && engine->state_fixup &&
+            fb_state_bind(engine->id, state_saves, active_pak_path, active_pak_hash, active_pak_size,
+                          host_state_region, host_state_preserve, host_state_fixup,
+                          engine_thread, fb_state_arena_stack_total()))
+            fb_trace("save states: available (engine=%s heap=%llu)", engine->id,
+                     (unsigned long long)fb_state_arena_heap_used());
+        else
+            fb_trace("save states: unavailable for engine %s", engine->id);
+    }
     return 1;
 }
 
@@ -959,10 +1005,13 @@ RETRO_API bool retro_load_game(const struct retro_game_info *game)
     int order[MAX_ENGINES], cand[MAX_ENGINES], ncand = 0, n = 0, i, forced, first = -1;
     ob_detect_result det;
     char msg[600], tag[32];
+    const char *load_path = game ? game->path : NULL;
+    fb_pak_prepare_result prep;
 
     if (!game || !game->path || NUM_ENGINES == 0)
         return false;
 
+    fb_state_unbind();
     fb_trace("retro_load_game: begin path='%s' num_engines=%d", game->path, NUM_ENGINES);
     active_profile = ob_profile_for_path(game->path);
     if (active_profile != OB_PROFILE_NONE)
@@ -976,6 +1025,26 @@ RETRO_API bool retro_load_game(const struct retro_game_info *game)
     fb_trace("retro_load_game: pixel format OK");
 
     compute_paths(game->path, root_dir, paks_dir);
+    snprintf(active_pak_path, sizeof(active_pak_path), "%s", game->path);
+    active_pak_hash = fb_state_pak_hash_file(game->path, &active_pak_size);
+    fb_trace("retro_load_game: pak hash=%016llx size=%llu",
+             (unsigned long long)active_pak_hash, (unsigned long long)active_pak_size);
+    if (!fb_pak_prepare(game->path, root_dir, &prep))
+    {
+        core_log(RETRO_LOG_ERROR, "Pak preparation failed: %s\n", prep.message);
+        fb_trace("retro_load_game: pak preparation failed: %s", prep.message);
+        snprintf(msg, sizeof(msg), "RomsetBOR: %s", prep.message);
+        show_message(msg, 600);
+        return false;
+    }
+    if (prep.prepared)
+    {
+        load_path = prep.path;
+        core_log(RETRO_LOG_INFO, "%s: %s\n", prep.message, prep.path);
+        fb_trace("retro_load_game: prepared pak '%s' -> '%s'", game->path, prep.path);
+        snprintf(msg, sizeof(msg), "RomsetBOR: %s", prep.message);
+        show_message(msg, 240);
+    }
     fb_trace("retro_load_game: set_input_descriptors");
     set_input_descriptors();
     fb_trace("retro_load_game: update_options");
@@ -992,7 +1061,7 @@ RETRO_API bool retro_load_game(const struct retro_game_info *game)
     fb_trace("retro_load_game: option_engine=%d", forced);
     if (forced >= 0)
         core_log(RETRO_LOG_INFO, "Engine %s selected in the core options.\n", engines[forced].name);
-    else if (ob_pak_find_tag(game->path, tag, sizeof(tag), NULL))
+    else if (ob_pak_find_tag(load_path, tag, sizeof(tag), NULL))
     {
         forced = engine_by_name(tag);
         fb_trace("retro_load_game: file name tag '%s' -> engine %d", tag, forced);
@@ -1020,7 +1089,7 @@ RETRO_API bool retro_load_game(const struct retro_game_info *game)
                 (!nids || ids[nids - 1] != engines[i].id))
                 ids[nids++] = engines[i].id;
         fb_trace("retro_load_game: detect begin (%d builds, extra=%d)", nids, allow_extra);
-        ob_detect_version(game->path, ids, nids, &det);
+        ob_detect_version(load_path, ids, nids, &det);
         fb_trace("retro_load_game: detect done version=%d webm=%d fab=%d reason='%s'",
                  det.version, det.webm_files, det.fab_calls, det.reason);
         for (ncand = 0; ncand < nids; ncand++)
@@ -1052,7 +1121,7 @@ RETRO_API bool retro_load_game(const struct retro_game_info *game)
             core_log(RETRO_LOG_WARN, "Engine %s was already used in this session; restart the core to use it again.\n", engines[idx].name);
             continue;
         }
-        if (start_engine(idx, game->path, root_dir, paks_dir))
+        if (start_engine(idx, load_path, root_dir, paks_dir))
         {
             if (i > 0)
             {
@@ -1089,7 +1158,9 @@ RETRO_API void retro_unload_game(void)
             /* Let the engine save its settings and free everything. */
             unloading = 1;
             fb_trace("retro_unload_game: co_switch->engine (shutdown)");
+            fb_state_arena_enter_engine();
             co_switch(engine_thread);
+            fb_state_arena_leave_engine();
             fb_trace("retro_unload_game: co_switch<-engine");
         }
         co_delete(engine_thread);
@@ -1098,6 +1169,7 @@ RETRO_API void retro_unload_game(void)
     engine_state = ENGINE_EXITED;
     if (engine)
         engine->video_free();
+    fb_state_unbind();
     fb_text_dump_flush();
     fb_trace("retro_unload_game: done");
 }
@@ -1177,7 +1249,9 @@ RETRO_API void retro_run(void)
         frame_ready = 0;
         if (runs <= 5 || runs % 600 == 0)
             fb_trace("retro_run #%lu: co_switch->engine", runs);
+        fb_state_arena_enter_engine();
         co_switch(engine_thread);
+        fb_state_arena_leave_engine();
         if (runs <= 5 || runs % 600 == 0)
             fb_trace("retro_run #%lu: co_switch<-engine state=%d frame_ready=%d", runs, engine_state, frame_ready);
     }

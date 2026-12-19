@@ -2,7 +2,7 @@
 E7555 := $(CORE_DIR)/engines/7555
 
 ENGINE_7555_NAME  := v4.0 Build 7555
-ENGINE_7555_FLAGS := -fno-common \
+ENGINE_7555_FLAGS := -fno-common -DFB_STATE_PACKFILE_FIXUP \
 	-I$(E7555)/libretro \
 	-I$(E7555) \
 	-I$(E7555)/source \

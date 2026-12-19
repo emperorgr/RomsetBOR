@@ -150,6 +150,13 @@ typedef struct ob_engine
     /* Current screen state (FB_STATE_*) and entity count for capture/auto-play.
      * NULL/0 for engines that do not implement it. */
     int (*get_state)(int *entity_count);
+
+    /* Save states: enumerates this engine build's writable data/bss ranges
+     * (index 0,1,...; returns non-zero while a range exists). */
+    int (*state_region)(int index, void **lo, void **hi);
+    /* Save/repair process-owned handles (FILE*, pack fds) around a restore. */
+    void (*state_preserve)(void *ctx, int ctx_size);
+    int (*state_fixup)(void *ctx);
 } ob_engine;
 
 const ob_engine *ob_engine_3711(void);

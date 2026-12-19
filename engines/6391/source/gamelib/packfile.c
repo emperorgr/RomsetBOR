@@ -37,6 +37,9 @@
 #include "borendian.h"
 #include "stristr.h"
 #include "packfile.h"
+#include "fb_engine_state.h"
+int fb_filecache_state_get_fd(void);
+void fb_filecache_state_set_fd(int fd);
 #include "filecache.h"
 #include "soundmix.h"
 #include "savedata.h"
@@ -1521,3 +1524,21 @@ int packfile_music_play(struct fileliststruct *filelist, FILE *bgmFile, int bgmL
 
 
 
+
+/* RomsetBOR save states: restore live process descriptors after a restore. */
+void fb_packfile_state_preserve(fb_engine_live_ctx *ctx)
+{
+    if (!ctx)
+        return;
+    ctx->pak_fd = pakfd;
+    ctx->real_pak_fd = fb_filecache_state_get_fd();
+}
+
+int fb_packfile_state_fixup(fb_engine_live_ctx *ctx)
+{
+    if (!ctx)
+        return 0;
+    pakfd = ctx->pak_fd;
+    fb_filecache_state_set_fd(ctx->real_pak_fd);
+    return 1;
+}

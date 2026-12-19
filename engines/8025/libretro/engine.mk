@@ -2,7 +2,7 @@
 E8025 := $(CORE_DIR)/engines/8025
 
 ENGINE_8025_NAME  := v4.0 Build 8025
-ENGINE_8025_FLAGS := -fno-common \
+ENGINE_8025_FLAGS := -fno-common -DFB_STATE_PACKFILE_FIXUP \
 	-I$(E8025)/libretro \
 	-I$(E8025) \
 	-I$(E8025)/source \

@@ -63,6 +63,7 @@
 #include "detect.h"
 #include "gameplay_test.h"
 #include "self_update.h"
+#include "fb_savestate.h"
 
 #define MAX_PORTS 4
 #ifndef ROMSETBOR_VERSION
@@ -93,6 +94,19 @@ static int opt_ff_speed = 4;
 static int opt_ff_toggle;
 static int opt_quick_exit;
 static char opt_quick_exit_key[64] = "Esc";
+static int opt_rewind;
+static char opt_rewind_key[64] = "Backspace";
+static int opt_state_slot = 1;
+static int state_slot = 1;
+static int f1_selected;
+
+/* Optional automated state test script (ROMSETBOR_STATE_TEST):
+ * "frame:op[:arg];..." where op is save/load/slot/hash/quit/rewind_on/
+ * rewind_off/rewind_hold_on/rewind_hold_off. Used by the test suite. */
+typedef struct state_test_step { long frame; char op[24]; int arg; int done; } state_test_step;
+static state_test_step state_test_steps[64];
+static int state_test_count;
+static int state_test_rewind_hold;
 static int opt_skip_outro;
 static int opt_skip_endings;
 static int opt_check_updates_at_startup;
@@ -187,6 +201,7 @@ static int opt_gameplay_exit;
 
 static SDL_Keycode ff_keycode = SDLK_UNKNOWN;
 static SDL_Keycode quick_exit_keycode = SDLK_ESCAPE;
+static SDL_Keycode rewind_keycode = SDLK_BACKSPACE;
 static int ff_latched;
 static int ff_prev;
 static Uint32 quick_combo_start;
@@ -367,8 +382,16 @@ static bool RETRO_CALLCONV environment_cb(unsigned cmd, void *data)
         return true;
     }
     case RETRO_ENVIRONMENT_SET_MESSAGE:
-        fprintf(stderr, "%s\n", ((const struct retro_message *)data)->msg);
+    {
+        const char *m = ((const struct retro_message *)data)->msg;
+        fprintf(stderr, "%s\n", m ? m : "");
+        if (m)
+        {
+            snprintf(notice_text, sizeof(notice_text), "%s", m);
+            notice_until = SDL_GetTicks() + 3000;
+        }
         return true;
+    }
     case RETRO_ENVIRONMENT_SHUTDOWN:
         quit = 1;
         return true;
@@ -388,6 +411,28 @@ static void render_game(void)
     SDL_RenderClear(renderer);
     if (texture)
         SDL_RenderCopy(renderer, texture, NULL, NULL);
+}
+
+static void present_native_frame(void)
+{
+    const uint32_t *fb;
+    int w = 0, h = 0;
+    fb = fartsbor_native_frame(&w, &h);
+    if (!fb || w <= 0 || h <= 0)
+        return;
+    if (use_gl)
+    {
+        set_geometry((unsigned)w, (unsigned)h);
+        gl_video_present(fb, w, h);
+    }
+    else if (texture)
+    {
+        if (tex_w != w || tex_h != h)
+            set_geometry((unsigned)w, (unsigned)h);
+        SDL_UpdateTexture(texture, NULL, fb, w * (int)sizeof(uint32_t));
+        render_game();
+        SDL_RenderPresent(renderer);
+    }
 }
 
 static void RETRO_CALLCONV video_cb(const void *data, unsigned w, unsigned h, size_t pitch)
@@ -1144,6 +1189,260 @@ static void update_menu_confirm_yes(void)
     }
 }
 
+/* ------------------------------------------------------- save states ---- */
+
+static void state_notice(const char *text, unsigned ms)
+{
+    snprintf(notice_text, sizeof(notice_text), "%s", text ? text : "");
+    notice_until = SDL_GetTicks() + ms;
+}
+
+static void state_save_now(void)
+{
+    char err[FB_STATE_MAX_ERR] = "";
+    char msg[200];
+    if (!fb_state_save_slot(state_slot, err, sizeof(err)))
+    {
+        snprintf(msg, sizeof(msg), "Save state %d failed: %s", state_slot,
+                 err[0] ? err : "unavailable");
+        fprintf(stderr, "[RomsetBOR] %s\n", msg);
+        fb_trace("[RomsetBOR] %s", msg);
+        state_notice(msg, 4000);
+        return;
+    }
+    snprintf(msg, sizeof(msg), "Saved state %d (engine %s)", state_slot, fartsbor_engine_id());
+    fprintf(stderr, "[RomsetBOR] %s\n", msg);
+    fb_trace("[RomsetBOR] %s", msg);
+    state_notice(msg, 2500);
+}
+
+static void state_load_now(void)
+{
+    char err[FB_STATE_MAX_ERR] = "";
+    char msg[220];
+    if (!fb_state_load_slot(state_slot, err, sizeof(err)))
+    {
+        snprintf(msg, sizeof(msg), "Load state %d refused: %s", state_slot,
+                 err[0] ? err : "unavailable");
+        fprintf(stderr, "[RomsetBOR] %s\n", msg);
+        fb_trace("[RomsetBOR] %s", msg);
+        state_notice(msg, 5000);
+        return;
+    }
+    snprintf(msg, sizeof(msg), "Loaded state %d (engine %s)", state_slot, fartsbor_engine_id());
+    fprintf(stderr, "[RomsetBOR] %s\n", msg);
+    fb_trace("[RomsetBOR] %s", msg);
+    state_notice(msg, 2500);
+}
+
+static void state_cycle_slot(int delta)
+{
+    char msg[64];
+    state_slot = (state_slot - 1 + delta + FB_STATE_SLOTS) % FB_STATE_SLOTS + 1;
+    snprintf(msg, sizeof(msg), "Save state slot %d", state_slot);
+    state_notice(msg, 1500);
+    fb_trace("[RomsetBOR] %s", msg);
+}
+
+static void state_hash_log(const char *tag)
+{
+    const uint32_t *fb;
+    int w = 0, h = 0;
+    uint64_t hash = 1469598103934665603ULL;
+    int entities = 0;
+    int st;
+    long i, n;
+    fb = fartsbor_native_frame(&w, &h);
+    if (fb && w > 0 && h > 0)
+    {
+        n = (long)w * h;
+        for (i = 0; i < n; i++)
+        {
+            uint32_t p = fb[i];
+            hash ^= (unsigned char)(p & 0xFF); hash *= 1099511628211ULL;
+            hash ^= (unsigned char)((p >> 8) & 0xFF); hash *= 1099511628211ULL;
+            hash ^= (unsigned char)((p >> 16) & 0xFF); hash *= 1099511628211ULL;
+            hash ^= (unsigned char)((p >> 24) & 0xFF); hash *= 1099511628211ULL;
+        }
+    }
+    st = fartsbor_engine_state(&entities);
+    fprintf(stderr, "ROMBOR_STATE_HASH %s w=%d h=%d hash=%016llx state=%d entities=%d stage=%s slot=%d\n",
+            tag ? tag : "-", w, h, (unsigned long long)hash, st, entities,
+            fartsbor_engine_stage(), state_slot);
+    fb_trace("ROMBOR_STATE_HASH %s w=%d h=%d hash=%016llx state=%d entities=%d stage=%s slot=%d",
+             tag ? tag : "-", w, h, (unsigned long long)hash, st, entities,
+             fartsbor_engine_stage(), state_slot);
+}
+
+static void state_test_parse(void)
+{
+    const char *env = getenv("ROMSETBOR_STATE_TEST");
+    char buf[2048];
+    char *tok, *save = NULL;
+    if (!env || !env[0])
+        return;
+    snprintf(buf, sizeof(buf), "%s", env);
+    for (tok = strtok_r(buf, ";,", &save); tok && state_test_count < 64;
+         tok = strtok_r(NULL, ";,", &save))
+    {
+        char *p1, *p2;
+        state_test_step *s = &state_test_steps[state_test_count];
+        memset(s, 0, sizeof(*s));
+        p1 = strchr(tok, ':');
+        if (!p1) continue;
+        *p1++ = 0;
+        s->frame = atol(tok);
+        p2 = strchr(p1, ':');
+        if (p2) { *p2++ = 0; s->arg = atoi(p2); }
+        snprintf(s->op, sizeof(s->op), "%s", p1);
+        state_test_count++;
+    }
+    if (state_test_count)
+        fprintf(stderr, "[RomsetBOR] state test script: %d step(s)\n", state_test_count);
+}
+
+static void state_test_run(long frame)
+{
+    int i;
+    for (i = 0; i < state_test_count; i++)
+    {
+        state_test_step *s = &state_test_steps[i];
+        if (s->done || frame < s->frame)
+            continue;
+        s->done = 1;
+        if (!strcmp(s->op, "save"))
+        {
+            if (s->arg) state_slot = s->arg;
+            state_save_now();
+        }
+        else if (!strcmp(s->op, "load"))
+        {
+            if (s->arg) state_slot = s->arg;
+            state_load_now();
+        }
+        else if (!strcmp(s->op, "slot"))
+        {
+            if (s->arg >= 1 && s->arg <= FB_STATE_SLOTS)
+                state_slot = s->arg;
+        }
+        else if (!strcmp(s->op, "hash"))
+        {
+            char tag[64];
+            snprintf(tag, sizeof(tag), "frame%ld", frame);
+            state_hash_log(tag);
+        }
+        else if (!strcmp(s->op, "rewind_on"))
+        {
+            opt_rewind = 1;
+            fb_state_rewind_set_enabled(1);
+        }
+        else if (!strcmp(s->op, "rewind_off"))
+        {
+            opt_rewind = 1;
+            state_test_rewind_hold = 0;
+            fb_state_rewind_set_enabled(0);
+        }
+        else if (!strcmp(s->op, "rewind_hold_on"))
+        {
+            opt_rewind = 1;
+            fb_state_rewind_set_enabled(1);
+            state_test_rewind_hold = 1;
+        }
+        else if (!strcmp(s->op, "rewind_hold_off"))
+            state_test_rewind_hold = 0;
+        else if (!strcmp(s->op, "quit"))
+            quit = 1;
+    }
+}
+
+static int f1_menu_count(void)
+{
+    int updates = ROMSETBOR_SELF_UPDATE && !su_is_studio_launch();
+    return 4 + (updates ? 3 : 0);
+}
+
+static void f1_menu_label(int i, char *out, size_t out_size)
+{
+    switch (i)
+    {
+    case 0: snprintf(out, out_size, "Save state (F5) slot %d", state_slot); break;
+    case 1: snprintf(out, out_size, "Load state (F7) slot %d", state_slot); break;
+    case 2: snprintf(out, out_size, "State slot: %d (F6)", state_slot); break;
+    case 3: snprintf(out, out_size, "Rewind: %s", opt_rewind ? "ON" : "OFF"); break;
+    case 4: snprintf(out, out_size, "Check for updates"); break;
+    case 5: snprintf(out, out_size, "Check at startup: %s",
+                     opt_check_updates_at_startup ? "ON" : "OFF"); break;
+    default:
+    {
+        char backup[256];
+        su_latest_backup_name(update_exe_dir, backup, sizeof(backup));
+        snprintf(out, out_size, "Rollback last update%s",
+                 backup[0] ? "" : " (none)");
+        break;
+    }
+    }
+}
+
+static void f1_menu_activate(int i)
+{
+    if (i == 0)
+    {
+        state_save_now();
+        overlay_moves = 0;
+    }
+    else if (i == 1)
+    {
+        state_load_now();
+        overlay_moves = 0;
+    }
+    else if (i == 2)
+    {
+        state_cycle_slot(1);
+    }
+    else if (i == 3)
+    {
+        opt_rewind = !opt_rewind;
+        fb_state_rewind_set_enabled(opt_rewind);
+        state_notice(opt_rewind ? "Rewind ON" : "Rewind OFF", 1800);
+        fb_trace("[RomsetBOR] rewind %s", opt_rewind ? "on" : "off");
+    }
+    else if (i >= 4)
+    {
+        update_menu_selected = i - 4;
+        update_menu_activate();
+    }
+}
+
+/* Handle one key while the F1 options menu (page MENU) is open. */
+static int f1_menu_key(SDL_Keycode sym)
+{
+    int n = f1_menu_count();
+    if (sym == SDLK_UP)
+    {
+        f1_selected = (f1_selected + n - 1) % n;
+        return 1;
+    }
+    if (sym == SDLK_DOWN)
+    {
+        f1_selected = (f1_selected + 1) % n;
+        return 1;
+    }
+    if (sym == SDLK_LEFT || sym == SDLK_RIGHT)
+    {
+        if (f1_selected == 2)
+            state_cycle_slot(sym == SDLK_RIGHT ? 1 : -1);
+        else if (f1_selected == 3)
+            f1_menu_activate(3);
+        return 1;
+    }
+    if (sym == SDLK_RETURN || sym == SDLK_KP_ENTER || sym == SDLK_SPACE)
+    {
+        f1_menu_activate(f1_selected);
+        return 1;
+    }
+    return 0;
+}
+
 /* Handle one key while the F1 options menu is open. Returns 1 if consumed. */
 static int update_menu_key(SDL_Keycode sym)
 {
@@ -1241,12 +1540,31 @@ static void handle_events(void)
             {
                 overlay_moves = !overlay_moves;
                 update_menu_page = UM_PAGE_MENU;
+                f1_selected = 0;
                 if (overlay_moves)
                     refresh_move_list();
             }
             else if (e.key.keysym.sym == SDLK_F2)
                 overlay_inputs = !overlay_inputs;
-            else if (overlay_moves && update_menu_key(e.key.keysym.sym))
+            else if (e.key.keysym.sym == SDLK_F5)
+            {
+                state_save_now();
+                fb_trace("hotkey F5: save state slot %d", state_slot);
+            }
+            else if (e.key.keysym.sym == SDLK_F6)
+            {
+                state_cycle_slot(1);
+                fb_trace("hotkey F6: state slot %d", state_slot);
+            }
+            else if (e.key.keysym.sym == SDLK_F7)
+            {
+                state_load_now();
+                fb_trace("hotkey F7: load state slot %d", state_slot);
+            }
+            else if (overlay_moves &&
+                     (update_menu_page == UM_PAGE_MENU
+                          ? f1_menu_key(e.key.keysym.sym)
+                          : update_menu_key(e.key.keysym.sym)))
             {
                 /* consumed by the F1 options menu */
             }
@@ -1367,41 +1685,7 @@ static void draw_update_overlay(void)
     if (!overlay_moves || !updates_enabled)
         return;
     if (update_menu_page == UM_PAGE_MENU)
-    {
-        int y, i;
-        char backup[256];
-        const char *labels[3];
-        char line0[64], line1[64], line2[96];
-
-        snprintf(line0, sizeof(line0), "Check for updates");
-        snprintf(line1, sizeof(line1), "Check at startup: %s",
-                 opt_check_updates_at_startup ? "ON" : "OFF");
-        su_latest_backup_name(update_exe_dir, backup, sizeof(backup));
-        snprintf(line2, sizeof(line2), "Rollback last update%s%s",
-                 backup[0] ? "" : " (none)", backup[0] ? "" : "");
-        labels[0] = line0;
-        labels[1] = line1;
-        labels[2] = line2;
-
-        y = tex_h - 64;
-        if (y < 4)
-            y = 4;
-        ob_overlay_rect(&overlay, 4, y, tex_w - 8, 60, 0xD8000000);
-        ob_overlay_text(&overlay, 10, y + 4,
-                        "ROMSETBOR OPTIONS  Up/Down: select  Enter: activate",
-                        0xFFFFFF60, 1);
-        for (i = 0; i < 3; i++)
-        {
-            char row[160];
-            int selected = (i == update_menu_selected);
-            uint32_t color = selected ? 0xFFFFFF60 : 0xFFD0D0D0;
-            if (i == 2 && !backup[0])
-                color = selected ? 0xFFFFFF60 : 0xFF808080;
-            snprintf(row, sizeof(row), "%s %s", selected ? ">" : " ", labels[i]);
-            ob_overlay_text(&overlay, 10, y + 16 + i * 10, row, color, 1);
-        }
-        return;
-    }
+        return; /* drawn by draw_f1_overlay() together with the state entries */
     {
         char body[12000];
         char wrapped[12000];
@@ -1482,18 +1766,37 @@ static void draw_overlays(void)
 
     if (overlay_moves)
     {
+        int entries = f1_menu_count();
+        int y = 4;
+        int i;
+        int box_h = (entries + 2) * 10 + 4;
         int lines = 0;
         const char *s = move_text;
 
+        ob_overlay_rect(&overlay, 4, 4, tex_w - 8, box_h, 0xE0000000);
+        ob_overlay_text(&overlay, 10, 8,
+                        "F1 OPTIONS  Up/Down: select  Enter: activate  F1: resume",
+                        0xFFFFFF60, 1);
+        for (i = 0; i < entries; i++)
+        {
+            char label[160], row[180];
+            int selected = i == f1_selected;
+            uint32_t color = selected ? 0xFFFFFF60 : 0xFFD0D0D0;
+            f1_menu_label(i, label, sizeof(label));
+            snprintf(row, sizeof(row), "%s %s", selected ? ">" : " ", label);
+            ob_overlay_text(&overlay, 10, 18 + i * 10, row, color, 1);
+        }
         while (*s)
         {
             if (*s++ == '\n')
                 lines++;
         }
-        ob_overlay_rect(&overlay, 4, 4, tex_w - 8, (lines + 3) * 8 + 8, 0xC8000000);
-        ob_overlay_text(&overlay, 10, 8, "MOVE LIST (F1: resume)  player 1-4: select",
+        y = 4 + box_h + 4;
+        ob_overlay_rect(&overlay, 4, y, tex_w - 8, (lines + 2) * 8 + 8, 0xC8000000);
+        ob_overlay_text(&overlay, 10, y + 4,
+                        "MOVE LIST (F1: resume)  player 1-4: select",
                         0xFFFFFF60, 1);
-        ob_overlay_text(&overlay, 10, 18, move_text, 0xFFFFFFFF, 1);
+        ob_overlay_text(&overlay, 10, y + 14, move_text, 0xFFFFFFFF, 1);
     }
     draw_update_overlay();
 
@@ -1611,6 +1914,16 @@ static int set_option(const char *key0, const char *value)
         opt_quick_exit = bool_value(value);
     else if (!strcmp(key, "quick_exit_key"))
         snprintf(opt_quick_exit_key, sizeof(opt_quick_exit_key), "%s", value);
+    else if (!strcmp(key, "rewind"))
+        opt_rewind = bool_value(value);
+    else if (!strcmp(key, "rewind_key"))
+        snprintf(opt_rewind_key, sizeof(opt_rewind_key), "%s", value);
+    else if (!strcmp(key, "state_slot") || !strcmp(key, "savestate_slot"))
+    {
+        int n = atoi(value);
+        if (n >= 1 && n <= FB_STATE_SLOTS)
+            opt_state_slot = n;
+    }
     else if (!strcmp(key, "skip_outro"))
         opt_skip_outro = bool_value(value);
     else if (!strcmp(key, "skip_endings"))
@@ -2003,6 +2316,9 @@ static void usage(const char *argv0)
             "  --ff-toggle       fast-forward is a toggle instead of hold\n"
             "  --quick-exit      quick-exit key/combo saves settings and closes\n"
             "  --quick-exit-key <key>  quick-exit key (default Esc)\n"
+            "  --rewind          enable rewind history (default off)\n"
+            "  --rewind-key <key>  hold to rewind (default Backspace)\n"
+            "  --state-slot <1-10>  active save-state slot (default 1)\n"
             "  --skip-outro      skip the quit/credits outro\n"
             "  --skip-endings    skip end-of-game completion and credits scenes\n"
             "  --check-updates-at-startup  check GitHub metadata once at startup\n"
@@ -2060,7 +2376,9 @@ static void usage(const char *argv0)
             "All options above except the run modes (--list-*, --pad-test) can also be\n"
             "set as keys in romsetbor.ini (hyphens or underscores accepted).\n\n"
             "keys: arrows, Z X A S Q W, Enter = Start, Right Shift = Select, Esc = quit\n"
-            "      F1 = options/move list (pauses), F2 = input strip\n",
+            "      F1 = options/move list (pauses), F2 = input strip\n"
+            "      F5 = save state, F6 = next state slot, F7 = load state\n"
+            "      hold Backspace = rewind (when --rewind/F1 option is on)\n",
             argv0);
 }
 
@@ -2179,6 +2497,12 @@ int main(int argc, char **argv)
             set_option("quick_exit", "on");
         else if (!strcmp(argv[i], "--quick-exit-key") && i + 1 < argc)
             set_option("quick_exit_key", argv[++i]);
+        else if (!strcmp(argv[i], "--rewind"))
+            set_option("rewind", "on");
+        else if (!strcmp(argv[i], "--rewind-key") && i + 1 < argc)
+            set_option("rewind_key", argv[++i]);
+        else if (!strcmp(argv[i], "--state-slot") && i + 1 < argc)
+            set_option("state_slot", argv[++i]);
         else if (!strcmp(argv[i], "--skip-outro"))
             set_option("skip_outro", "on");
         else if (!strcmp(argv[i], "--skip-endings"))
@@ -2510,6 +2834,8 @@ int main(int argc, char **argv)
 
     retro_set_environment(environment_cb);
     fb_trace("retro_set_environment: done");
+    fb_trace("options: rewind=%d key='%s' state_slot=%d", opt_rewind,
+             opt_rewind_key, opt_state_slot);
     if (list)
     {
         char *tok;
@@ -2595,6 +2921,16 @@ int main(int argc, char **argv)
     quick_exit_keycode = SDL_GetKeyFromName(opt_quick_exit_key);
     if (quick_exit_keycode == SDLK_UNKNOWN)
         quick_exit_keycode = SDLK_ESCAPE;
+    state_slot = opt_state_slot;
+    if (state_slot < 1 || state_slot > FB_STATE_SLOTS)
+        state_slot = 1;
+    rewind_keycode = SDL_GetKeyFromName(opt_rewind_key);
+    if (rewind_keycode == SDLK_UNKNOWN)
+    {
+        fprintf(stderr, "warning: unknown rewind key '%s', using Backspace\n", opt_rewind_key);
+        rewind_keycode = SDLK_BACKSPACE;
+    }
+    fb_state_rewind_set_enabled(opt_rewind);
     parse_video_enums();
     fb_trace("video options: driver='%s' shader='%s' preset='%s' auto=%d scale=%s aspect=%s",
              opt_video_driver, opt_shader, opt_shader_preset, opt_shader_auto,
@@ -2828,12 +3164,16 @@ int main(int argc, char **argv)
     freq = SDL_GetPerformanceFrequency();
     next = SDL_GetPerformanceCounter();
     fb_trace("main loop: enter");
+    state_test_parse();
     while (!quit)
     {
         Uint64 now;
 
         if (frame_no < 3 || frame_no % 600 == 0)
             fb_trace("main loop: frame %ld begin", frame_no);
+        state_test_run(frame_no);
+        if (quit)
+            break;
         handle_events();
         if (!overlay_moves && !quit)
         {
@@ -2866,41 +3206,85 @@ int main(int argc, char **argv)
 
             if (!quit)
             {
-                ff_now = (ff_keycode != SDLK_UNKNOWN && key_held(ff_keycode)) ||
-                         ob_input_fast_forward();
-                if (opt_ff_toggle)
+                int rewind_held = opt_rewind &&
+                                  ((rewind_keycode != SDLK_UNKNOWN &&
+                                    key_held(rewind_keycode)) ||
+                                   state_test_rewind_hold);
+                static int rewind_ui_active;
+                static int rewind_step_frames;
+
+                if (rewind_held)
                 {
-                    if (ff_now && !ff_prev)
-                        ff_latched = !ff_latched;
+                    if (!rewind_ui_active)
+                    {
+                        rewind_ui_active = 1;
+                        rewind_step_frames = 0;
+                        fprintf(stderr, "[RomsetBOR] rewind: hold (%d steps available)\n",
+                                fb_state_rewind_depth());
+                        fb_trace("[RomsetBOR] rewind hold start depth=%d", fb_state_rewind_depth());
+                    }
+                    if (++rewind_step_frames >= 2)
+                    {
+                        rewind_step_frames = 0;
+                        if (fb_state_rewind_available())
+                        {
+                            if (fb_state_rewind_step_back())
+                            {
+                                char msg[64];
+                                snprintf(msg, sizeof(msg), "REWIND %d",
+                                         fb_state_rewind_depth());
+                                state_notice(msg, 200);
+                            }
+                        }
+                    }
+                    present_native_frame();
                 }
                 else
-                    ff_latched = ff_now;
-                ff_prev = ff_now;
                 {
-                    static int ff_reported = -1;
-                    if (ff_latched != ff_reported)
+                    if (rewind_ui_active)
                     {
-                        ff_reported = ff_latched;
-                        fb_trace("fast-forward: %s (speed %d, toggle %d)",
-                                 ff_latched ? "on" : "off", opt_ff_speed, opt_ff_toggle);
+                        rewind_ui_active = 0;
+                        fb_state_rewind_finish_rewind();
+                        fb_trace("[RomsetBOR] rewind released");
                     }
-                }
+                    ff_now = (ff_keycode != SDLK_UNKNOWN && key_held(ff_keycode)) ||
+                             ob_input_fast_forward();
+                    if (opt_ff_toggle)
+                    {
+                        if (ff_now && !ff_prev)
+                            ff_latched = !ff_latched;
+                    }
+                    else
+                        ff_latched = ff_now;
+                    ff_prev = ff_now;
+                    {
+                        static int ff_reported = -1;
+                        if (ff_latched != ff_reported)
+                        {
+                            ff_reported = ff_latched;
+                            fb_trace("fast-forward: %s (speed %d, toggle %d)",
+                                     ff_latched ? "on" : "off", opt_ff_speed, opt_ff_toggle);
+                        }
+                    }
 
-                audio_suppressed = ff_latched;
-                video_record_set_paused(ff_latched);
-                {
-                    int frames = ff_latched ? opt_ff_speed : 1;
-                    int k;
-                    for (k = 0; k < frames && !quit; k++)
+                    audio_suppressed = ff_latched;
+                    video_record_set_paused(ff_latched);
                     {
-                        if (k)
-                            ob_input_poll();
-                        retro_run();
-                        process_engine_frame();
+                        int frames = ff_latched ? opt_ff_speed : 1;
+                        int k;
+                        for (k = 0; k < frames && !quit; k++)
+                        {
+                            if (k)
+                                ob_input_poll();
+                            retro_run();
+                            process_engine_frame();
+                            if (opt_rewind)
+                                fb_state_rewind_tick();
+                        }
                     }
+                    video_record_set_paused(0);
+                    audio_suppressed = 0;
                 }
-                video_record_set_paused(0);
-                audio_suppressed = 0;
             }
         }
         else if (overlay_moves)

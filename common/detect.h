@@ -30,9 +30,11 @@ typedef struct
     int log_build;
     int exe_build;
     int name_tag;
+    int override_build;               /* explicit per-game .ini / .anybor */
     char log_source[256];
     char exe_source[256];
     char name_source[128];
+    char override_source[256];
 } ob_detect_hints;
 
 typedef struct

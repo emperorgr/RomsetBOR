@@ -47,7 +47,8 @@ ifeq ($(platform), unix)
    TARGET  := $(TARGET_NAME)_libretro.so
    fpic    := -fPIC
    SHARED  := -shared -Wl,--version-script=$(CORE_DIR)/link.T -Wl,--no-undefined
-   DEFINES += -DLINUX
+   DEFINES += -DLINUX -DFB_STATE_REGIONS
+   FB_WRAP_LDFLAGS := -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=free,--wrap=strdup
 else ifeq ($(platform), osx)
    TARGET  := $(TARGET_NAME)_libretro.dylib
    fpic    := -fPIC
@@ -68,8 +69,10 @@ else ifeq ($(platform), win)
    SHARED  := -shared -static -static-libgcc -Wl,--version-script=$(CORE_DIR)/link.T -Wl,--no-undefined
    # Windows 7 and newer (libvpx's threads need Vista; older MinGW
    # toolchains default to XP)
-   DEFINES += -DWIN -D_WIN32_WINNT=0x0601
+   DEFINES += -DWIN -D_WIN32_WINNT=0x0601 -DFB_STATE_REGIONS
    LIBS    += -lpsapi
+   FB_WRAP_LDFLAGS := -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=free,--wrap=strdup,--wrap=_strdup
+   STANDALONE_LDFLAGS += -Wl,--disable-dynamicbase,--disable-high-entropy-va
 else
    $(error Unsupported platform '$(platform)')
 endif
@@ -154,7 +157,10 @@ OBJECTS := $(patsubst %.c,$(OBJDIR)/$(ENGINE_SET)/%.o,$(SOURCES_C))
 # Each engine version is compiled with its own include paths, partially
 # linked into one object and every global symbol except its ob_engine_<ver>
 # accessor is made local, so several engines can coexist in the core.
+# Only engines with save-state glue get per-engine .data/.bss output sections
+# (PE has a 96-section limit; the full build has 43 engines).
 # ---------------------------------------------------------------------------
+FB_STATE_ENGINES := 3711 4153 6330 6391 7555 7735 8025 8025_webm
 define ENGINE_RULES
 ENGINE_$(1)_OBJECTS := $$(patsubst %.c,$(OBJDIR)/engine_$(1)/%.o,$$(ENGINE_$(1)_SOURCES))
 ENGINE_OBJECTS += $(OBJDIR)/engines/ob_engine_$(1).o
@@ -171,7 +177,9 @@ ifeq ($(platform), osx)
 else
 	$$(CC) $(fpic) -nostdlib -r -Wl,-d -o $$@.tmp $$^
 	sh $(CORE_DIR)/tools/refptr-opts.sh $$@.tmp $(1) "$(OBJDUMP)" > $$@.refptr.opts
-	$$(OBJCOPY) --keep-global-symbol=$(SYM_PREFIX)ob_engine_$(1) @$$@.refptr.opts $$@.tmp $$@
+	$$(OBJCOPY) --keep-global-symbol=$(SYM_PREFIX)ob_engine_$(1) \
+		$(if $(filter $(1),$(FB_STATE_ENGINES)),--rename-section .data=obdata_$(1) --rename-section .bss=obbss_$(1)) \
+		@$$@.refptr.opts $$@.tmp $$@
 	rm -f $$@.tmp $$@.refptr.opts
 endif
 endef
@@ -182,7 +190,7 @@ $(foreach e,$(ENGINES_BUILT),$(eval $(call ENGINE_RULES,$(e))))
 all: $(TARGET)
 
 $(TARGET): $(OBJECTS) $(ENGINE_OBJECTS)
-	$(CC) $(fpic) $(SHARED) $(LDFLAGS) -o $@ $(OBJECTS) $(ENGINE_OBJECTS) $(LIBS)
+	$(CC) $(fpic) $(SHARED) $(LDFLAGS) $(FB_WRAP_LDFLAGS) -o $@ $(OBJECTS) $(ENGINE_OBJECTS) $(LIBS)
 
 $(OBJDIR)/$(ENGINE_SET)/%.o: %.c
 	@mkdir -p $(dir $@)
@@ -258,7 +266,7 @@ $(OBJDIR)/$(ENGINE_SET)/standalone/%.o: standalone/%.c
 standalone: $(STANDALONE) $(UPDATER)
 
 $(STANDALONE): $(OBJECTS) $(ENGINE_OBJECTS) $(STANDALONE_OBJECTS)
-	$(CC) $(LDFLAGS) $(STANDALONE_LDFLAGS) -o $@ $(STANDALONE_OBJECTS) $(OBJECTS) $(ENGINE_OBJECTS) $(SDL_LIBS) $(LIBS)
+	$(CC) $(LDFLAGS) $(STANDALONE_LDFLAGS) $(FB_WRAP_LDFLAGS) -o $@ $(STANDALONE_OBJECTS) $(OBJECTS) $(ENGINE_OBJECTS) $(SDL_LIBS) $(LIBS)
 
 ifeq ($(platform), win)
 $(UPDATER): $(UPDATER_OBJ)

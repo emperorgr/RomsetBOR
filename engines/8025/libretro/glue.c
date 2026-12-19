@@ -264,6 +264,9 @@ static const ob_engine engine = {
     OB_FEATURE_TRANSLATION | OB_FEATURE_SKIP_ENDINGS | OB_FEATURE_SKIP_OUTRO |
     OB_FEATURE_DIRECT_CHEATS | OB_FEATURE_UNLOCK_SECRETS | OB_FEATURE_START_AS,
     glue_get_state,
+    glue_state_region,
+    glue_state_preserve,
+    glue_state_fixup,
 };
 
 const ob_engine *OB_ENGINE_ACCESSOR(void)

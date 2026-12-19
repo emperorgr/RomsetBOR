@@ -587,6 +587,36 @@ static int parse_build_number(const char *text, size_t size)
         }
         if (i) i--;
     }
+    /* Windows PE version strings are often UTF-16LE (as in upstream OpenBOR
+     * executables); AnyBOR inspects Windows binaries as data too. */
+    for (i = 0; i + 10 < size; i += 1)
+    {
+        static const char tag[5] = { 'b', 'u', 'i', 'l', 'd' };
+        int k;
+        for (k = 0; k < 5; k++)
+            if ((unsigned char)text[i + (size_t)k * 2] != (unsigned char)tag[k] ||
+                text[i + (size_t)k * 2 + 1] != 0)
+                break;
+        if (k != 5)
+            continue;
+        i += 10;
+        while (i + 1 < size && text[i + 1] == 0 &&
+               (text[i] == ' ' || text[i] == '\t' ||
+                text[i] == ':' || text[i] == '#'))
+            i += 2;
+        if (i + 1 < size && text[i + 1] == 0 && isdigit((unsigned char)text[i]))
+        {
+            int v = 0, n = 0;
+            while (i + 1 < size && text[i + 1] == 0 &&
+                   isdigit((unsigned char)text[i]) && n < 6)
+            {
+                v = v * 10 + (text[i] - '0');
+                i += 2; n++;
+            }
+            if (n >= 3 && v >= 1000) return v;
+        }
+        if (i) i--;
+    }
     return 0;
 }
 
@@ -659,57 +689,232 @@ static int hint_log(const char *path, int is_folder, ob_detect_hints *h)
     return h->log_build != 0;
 }
 
+/* Executable candidates follow AnyBOR's binary-name rule: executable
+ * extensions plus bare OpenBOR names; archives/documents are not candidates.
+ * Adjacent candidates are inspected within bounded limits; conflicting
+ * builds are treated as ambiguous and ignored. */
+static int exe_candidate_name(const char *name)
+{
+    size_t n = strlen(name);
+    const char *suffix = strrchr(name, '.');
+    if (suffix && (ci_equal(suffix, ".exe") || ci_equal(suffix, ".appimage") ||
+                   ci_equal(suffix, ".apk") || ci_equal(suffix, ".elf") ||
+                   ci_equal(suffix, ".gpe") || ci_equal(suffix, ".dge") ||
+                   ci_equal(suffix, ".opk")))
+        return ci_strstr(name, "borpak") ? 0 : 1;
+    if (ci_equal(name, "boot.dol") || ci_equal(name, "eboot.pbp") ||
+        ci_equal(name, "1st_read.bin"))
+        return 1;
+    return n >= 7 && !strncasecmp(name, "openbor", 7) &&
+           (n == 7 || (!suffix && (name[7] == '-' || name[7] == '_')));
+}
+
 static int hint_exe(const char *path, int is_folder, ob_detect_hints *h)
 {
-    char dir[MAX_NAME], stem[256], file[MAX_NAME * 2], *text;
-    size_t size = 0;
+    char dir[MAX_NAME], stem[256], file[MAX_NAME * 2];
+    char first_file[MAX_NAME * 2] = "";
+    char **names = NULL;
+    int nnames = 0, i;
+    int found_build = 0, conflict = 0;
+    uint64_t total_bytes = 0;
 
     if (is_folder)
-    {
-        DIR *d;
-        struct dirent *e;
-        long long best = -1;
-        file[0] = 0;
         snprintf(dir, sizeof(dir), "%s", path);
-        d = opendir(dir);
-        if (d)
-        {
-            while ((e = readdir(d)) != NULL)
-            {
-                struct stat st;
-                char full[MAX_NAME * 2];
-                long long size;
-                if (!ci_ends_with(e->d_name, ".exe")) continue;
-                if (ci_strstr(e->d_name, "borpak")) continue;
-                snprintf(full, sizeof(full), "%s/%s", dir, e->d_name);
-                size = stat(full, &st) == 0 ? (long long)st.st_size : 1;
-                if (size > best)
-                {
-                    best = size;
-                    snprintf(file, sizeof(file), "%s", full);
-                }
-            }
-            closedir(d);
-        }
-        if (!file[0]) return 0;
-    }
     else
+        path_dirname(path, dir, sizeof(dir));
+
+    if (!is_folder)
     {
         char name[300];
-        path_dirname(path, dir, sizeof(dir));
         path_stem(path, stem, sizeof(stem));
         snprintf(name, sizeof(name), "%s.exe", stem);
-        if (!find_file_ci(dir, name, file, sizeof(file)))
-            return 0;
+        if (find_file_ci(dir, name, file, sizeof(file)))
+        {
+            size_t sz = 0;
+            char *text = read_disk_file(file, 64 * 1024 * 1024, &sz);
+            if (text)
+            {
+                found_build = parse_build_number(text, sz);
+                free(text);
+            }
+            if (found_build)
+            {
+                h->exe_build = found_build;
+                snprintf(h->exe_source, sizeof(h->exe_source), "%.*s",
+                         (int)sizeof(h->exe_source) - 1, file);
+                return 1;
+            }
+        }
     }
-    text = read_disk_file(file, 32 * 1024 * 1024, &size);
-    if (!text) return 0;
-    h->exe_build = parse_build_number(text, size);
-    if (h->exe_build)
-        snprintf(h->exe_source, sizeof(h->exe_source), "%.*s",
-                 (int)sizeof(h->exe_source) - 1, file);
-    free(text);
-    return h->exe_build != 0;
+
+    {
+        DIR *d = opendir(dir);
+        struct dirent *e;
+        if (!d)
+            return 0;
+        while ((e = readdir(d)) != NULL)
+        {
+            if (e->d_name[0] == '.')
+                continue;
+            if (!exe_candidate_name(e->d_name))
+                continue;
+            {
+                char **nn = (char **)realloc(names, (size_t)(nnames + 1) * sizeof(char *));
+                if (!nn)
+                    break;
+                names = nn;
+            }
+            names[nnames] = xstrdup(e->d_name);
+            if (!names[nnames])
+                break;
+            nnames++;
+            if (nnames >= 16)
+                break;
+        }
+        closedir(d);
+    }
+    if (!nnames)
+    {
+        free(names);
+        return 0;
+    }
+    for (i = 0; i < nnames; i++)
+    {
+        int j;
+        for (j = i + 1; j < nnames; j++)
+            if (strcmp(names[j], names[i]) < 0)
+            {
+                char *tmp = names[i];
+                names[i] = names[j];
+                names[j] = tmp;
+            }
+    }
+    for (i = 0; i < nnames; i++)
+    {
+        struct stat st;
+        uint64_t fsize;
+        char *text;
+        size_t sz = 0;
+        int build;
+        snprintf(file, sizeof(file), "%s/%s", dir, names[i]);
+        if (stat(file, &st) != 0 || (st.st_mode & S_IFMT) == S_IFDIR)
+            continue;
+        fsize = (uint64_t)st.st_size;
+        if (fsize < 1024 || fsize > 64ULL * 1024 * 1024 ||
+            total_bytes + fsize > 128ULL * 1024 * 1024)
+            continue;
+        total_bytes += fsize;
+        text = read_disk_file(file, 64 * 1024 * 1024, &sz);
+        if (!text)
+            continue;
+        build = parse_build_number(text, sz);
+        free(text);
+        if (!build)
+            continue;
+        if (!found_build)
+        {
+            found_build = build;
+            snprintf(first_file, sizeof(first_file), "%s", file);
+        }
+        else if (build != found_build)
+        {
+            conflict = 1;
+            break;
+        }
+    }
+    for (i = 0; i < nnames; i++)
+        free(names[i]);
+    free(names);
+    if (conflict || !found_build)
+        return 0;
+    h->exe_build = found_build;
+    snprintf(h->exe_source, sizeof(h->exe_source), "%.*s",
+             (int)sizeof(h->exe_source) - 1, first_file);
+    return 1;
+}
+
+/* Explicit per-game hints: our "<game.pak>.ini" (also used for transforms)
+ * with engine=/build=, or an AnyBOR-style sibling "<stem>.anybor" descriptor
+ * with an [overrides] engine setting. */
+static void hint_override(const char *path, int is_folder, ob_detect_hints *h)
+{
+    char dir[MAX_NAME], stem[256], ini[MAX_NAME * 2], anybor[MAX_NAME * 2];
+    FILE *f;
+    char line[512];
+    int in_overrides = 0;
+
+    if (is_folder)
+        return;
+    path_dirname(path, dir, sizeof(dir));
+    path_stem(path, stem, sizeof(stem));
+    snprintf(ini, sizeof(ini), "%s.ini", path);
+    f = fopen(ini, "rb");
+    if (f)
+    {
+        while (fgets(line, sizeof(line), f))
+        {
+            char *s = line, *eq, *key, *val, *e;
+            while (*s == ' ' || *s == '\t') s++;
+            if (strncasecmp(s, "engine", 6) && strncasecmp(s, "build", 5))
+                continue;
+            eq = strchr(s, '=');
+            if (!eq) continue;
+            *eq = 0;
+            key = s;
+            val = eq + 1;
+            while (*val == ' ' || *val == '\t') val++;
+            e = val + strlen(val);
+            while (e > val && (e[-1] == '\n' || e[-1] == '\r' ||
+                               e[-1] == ' ' || e[-1] == '\t'))
+                *--e = 0;
+            if ((!strncasecmp(key, "engine", 6) && (key[6] == 0 || key[6] == ' ' || key[6] == '\t')) ||
+                (!strncasecmp(key, "build", 5) && (key[5] == 0 || key[5] == ' ' || key[5] == '\t')))
+            {
+                int b = parse_build_number(val, strlen(val));
+                if (!b) b = parse_name_tag(val);
+                if (b)
+                {
+                    h->override_build = b;
+                    snprintf(h->override_source, sizeof(h->override_source), "%s", ini);
+                    fclose(f);
+                    return;
+                }
+            }
+        }
+        fclose(f);
+    }
+    snprintf(anybor, sizeof(anybor), "%s/%s.anybor", dir, stem);
+    f = fopen(anybor, "rb");
+    if (f)
+    {
+        while (fgets(line, sizeof(line), f))
+        {
+            char *s = line, *eq, *val;
+            while (*s == ' ' || *s == '\t') s++;
+            if (*s == '[')
+            {
+                in_overrides = !strncasecmp(s, "[overrides]", 11);
+                continue;
+            }
+            if (!in_overrides || strncasecmp(s, "engine", 6))
+                continue;
+            eq = strchr(s, '=');
+            if (!eq) continue;
+            val = eq + 1;
+            while (*val == ' ' || *val == '\t') val++;
+            {
+                int b = parse_build_number(val, strlen(val));
+                if (!b) b = parse_name_tag(val);
+                if (b)
+                {
+                    h->override_build = b;
+                    snprintf(h->override_source, sizeof(h->override_source), "%s", anybor);
+                    break;
+                }
+            }
+        }
+        fclose(f);
+    }
 }
 
 void ob_detect_collect_hints(const char *path, const char *hint_path, ob_detect_hints *out)
@@ -723,6 +928,7 @@ void ob_detect_collect_hints(const char *path, const char *hint_path, ob_detect_
     if (!path || stat(hp, &st) != 0) return;
     is_folder = (st.st_mode & S_IFMT) == S_IFDIR;
 
+    hint_override(hp, is_folder, out);
     hint_log(hp, is_folder, out);
     hint_exe(hp, is_folder, out);
 
@@ -1495,7 +1701,15 @@ static void recommend(ob_detect_report *rep, const int *ids, int count, int lega
 
     if (!legacy)
     {
-        if (rep->hints.log_build)
+        if (rep->hints.override_build)
+        {
+            hint = rep->hints.override_build;
+            hint_kind = 4;
+            snprintf(hint_where, sizeof(hint_where), "%s",
+                     rep->hints.override_source[0] ? rep->hints.override_source
+                                                   : "the per-game override");
+        }
+        else if (rep->hints.log_build)
         {
             hint = rep->hints.log_build;
             hint_kind = 1;
@@ -1549,6 +1763,8 @@ static void recommend(ob_detect_report *rep, const int *ids, int count, int lega
                      rep->engines[v].fatal_risk);
             if (hint_kind == 3)
                 rep->confidence = 90;
+            else if (hint_kind == 4)
+                rep->confidence = 97;
             return;
         }
 
