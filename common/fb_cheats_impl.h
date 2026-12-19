@@ -11,6 +11,14 @@
 
 #include "fb_engine.h"
 #include <ctype.h>
+#include <stdlib.h>
+#ifdef _WIN32
+#include <process.h>
+#define fb_getpid _getpid
+#else
+#include <unistd.h>
+#define fb_getpid getpid
+#endif
 
 /* Declared in the engine's utils.h; used so the lines reach OpenBorLog.txt. */
 void writeToLogFile(const char *msg, ...);
@@ -263,8 +271,13 @@ static int fb_model_file_assets_ok(const char *path)
                 while (l > 0 && (v2[l - 1] == '"' || isspace((unsigned char)v2[l - 1])))
                     v2[--l] = 0;
             }
-            if (fb_is_sprite_command(key) ||
-                !stricmp(key, "palette") || !stricmp(key, "alternatepal"))
+            if (!stricmp(key, "alternatepal"))
+            {
+                /* Missing alternate palettes are tolerated by the engine
+                 * (palette skipped with a warning), so do not block
+                 * unlock/start-as pre-checks for them. */
+            }
+            else if (fb_is_sprite_command(key) || !stricmp(key, "palette"))
             {
                 if (v1[0] && stricmp(v1, "none") && !fb_pak_file_exists(v1))
                 {
@@ -496,6 +509,58 @@ void fb_unlock_secrets_apply(void)
     }
 }
 
+static unsigned int fb_random_seed(void)
+{
+    const char *env = getenv("ROMBOR_START_AS_SEED");
+    unsigned int s;
+    if (env && *env)
+    {
+        s = (unsigned int)strtoul(env, NULL, 0);
+        if (s)
+            return s;
+    }
+    s = (unsigned int)fb_getpid() * 2654435761u;
+    s ^= ((unsigned int)(size_t)&s >> 4) ^ ((unsigned int)(size_t)&model_cache >> 4);
+    s ^= (unsigned int)(size_t)model_cache;
+    s ^= s << 13;
+    s ^= s >> 17;
+    s ^= s << 5;
+    if (!s)
+        s = 0x9e3779b9u;
+    return s;
+}
+
+static unsigned int fb_random_next(unsigned int *state)
+{
+    unsigned int x = *state;
+    if (!x)
+        x = 0x9e3779b9u;
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    *state = x;
+    return x;
+}
+
+static int fb_random_candidate(unsigned int i)
+{
+    const char *name;
+    if (!model_cache || i >= models_cached)
+        return 0;
+    name = fb_cache_entry_name(i);
+    if (!name || !name[0] || fb_names_equal_ci(name, "random"))
+        return 0;
+    if (model_cache[i].model)
+        return model_cache[i].model->type == TYPE_PLAYER;
+#if OB_ENGINE_NUM == 6330
+    if (fb_engine_is_deferred())
+        return model_cache[i].peeked_player;
+#endif
+    if (!model_cache[i].path || !fb_ci_contains(model_cache[i].path, "chars"))
+        return 0;
+    return fb_model_file_is_player(model_cache[i].path);
+}
+
 /* --start-as: write the requested model into skipselect[0] so selectplayer()
  * returns immediately. Returns 1 when the model exists, is a clean playable
  * player model and is safe to spawn. */
@@ -508,6 +573,11 @@ int fb_start_as_prepare(char *skip0, int skip_size)
     int index = -1;
     int relaxed = -1;
     unsigned int i;
+    int is_random = 0;
+    int cand_count = 0;
+    int *cand = NULL;
+    unsigned int rng;
+    unsigned int seed = 0;
 
     if (!fb_start_as[0] || !skip0 || skip_size <= 1)
         return 0;
@@ -520,6 +590,61 @@ int fb_start_as_prepare(char *skip0, int skip_size)
             size_t l = strlen(request);
             while (l > 0 && isspace((unsigned char)request[l - 1])) request[--l] = 0;
         }
+    }
+    is_random = fb_names_equal_ci(request, "random");
+    if (is_random && model_cache && models_cached > 0)
+    {
+        cand = (int *)malloc(sizeof(int) * (size_t)models_cached);
+        if (!cand)
+        {
+            writeToLogFile("start-as random: out of memory choosing a player\n");
+            fb_start_as[0] = 0;
+            return 0;
+        }
+        for (i = 0; i < models_cached; i++)
+        {
+            if (fb_random_candidate(i))
+                cand[cand_count++] = (int)i;
+        }
+        if (cand_count > 0)
+        {
+            int k;
+            seed = fb_random_seed();
+            rng = seed;
+            for (i = (unsigned int)cand_count; i > 1; i--)
+            {
+                unsigned int j = fb_random_next(&rng) % i;
+                int tmp = cand[i - 1];
+                cand[i - 1] = cand[j];
+                cand[j] = tmp;
+            }
+            writeToLogFile("start-as random: seed %u, %d candidate(s)\n", seed, cand_count);
+            for (k = 0; k < cand_count; k++)
+            {
+                int ci = cand[k];
+                s_model *cm = model_cache[ci].model;
+                if (!cm)
+                    cm = fb_load_cache_index((unsigned int)ci, "start-as");
+                if (!cm || cm->type != TYPE_PLAYER || !fb_model_has_idle(cm))
+                    continue;
+                strncpy(skip0, cm->name, (size_t)skip_size - 1);
+                skip0[skip_size - 1] = 0;
+                snprintf(fb_start_as, sizeof(fb_start_as), "%s", cm->name);
+                fb_json_escape(skip0, escaped, sizeof(escaped));
+                writeToLogFile("start-as random: seed %u chose '%s'\n", seed, cm->name);
+                writeToLogFile("ROMBOR_CHEAT_JSON {\"cheat\":\"start-as\",\"status\":\"ok\",\"character\":\"%s\",\"random\":true,\"seed\":%u}\n", escaped, seed);
+                free(cand);
+                return 1;
+            }
+            writeToLogFile("start-as random: no usable selectable player among %d candidate(s) (seed %u)\n", cand_count, seed);
+            fb_json_escape(request, escaped, sizeof(escaped));
+            writeToLogFile("ROMBOR_CHEAT_JSON {\"cheat\":\"start-as\",\"status\":\"not_found\",\"character\":\"%s\"}\n", escaped);
+            free(cand);
+            fb_start_as[0] = 0;
+            return 0;
+        }
+        free(cand);
+        cand = NULL;
     }
     m = findmodel(request);
     if (!m && model_cache)

@@ -1,32 +1,32 @@
-# Tested games — RomsetBOR 1.0 beta
+# Tested games — RomsetBOR 1.0 beta 2
 
 Compatibility results recorded by RomsetBOR test runs and exported to the sanitized Romset Studio test-results database. No file paths are included.
 
-- Test-results version: **2026-12-18** (generated 2026-12-18)
-- Release label: **RomsetBOR 1.0 beta**
+- Test-results version: **2026-12-19** (generated 2026-12-19)
+- Release label: **RomsetBOR 1.0 beta 2**
 - Columns: game name, pak version from the file name, engine used, gameplay pass, log score, cheats passed.
 
 ## Summary
 
 | Metric | Count |
 |---|---:|
-| Games in the test results | 494 |
-| Gameplay passes (`Gameplay OK`) | 488 |
-| Passes all tests | 285 |
-| Other results | 209 |
+| Games in the test results | 502 |
+| Gameplay passes (`Gameplay OK`) | 499 |
+| Passes all tests | 292 |
+| Other results | 210 |
 
 | Cheat | PASS |
 |---|---:|
-| lives | 460 |
-| credits | 457 |
-| health | 338 |
-| one-hit | 360 |
-| unlock | 27 |
+| lives | 472 |
+| credits | 468 |
+| health | 345 |
+| one-hit | 369 |
+| unlock | 28 |
 | start-as | 77 |
 
 "Passes all tests" means gameplay reached `Gameplay OK` with the lives, credits, health and one-hit cheats passing, no FAIL/CRASH cheat result, and unlock either passing or not applicable (no secret characters). Cheats shown as — are not recorded as passing. A cheat marked N/A is explained in the notes of the other-results section. Start-as is filled where the cheat sweep recorded it.
 
-## Passes all tests (285)
+## Passes all tests (292)
 
 | Game | Pak version | Engine | Gameplay | Log score | Cheats passed |
 |---|---|---|---|---:|---|
@@ -112,6 +112,7 @@ Compatibility results recorded by RomsetBOR test runs and exported to the saniti
 | Dragon Ball Z Tournament [Ver. 14.05.2017][V.3.0 Build 4153].pak | V.3.0 Build 4153 | 4153 | Yes | 740 | lives, credits, health, one-hit |
 | Dragons Of Rage Ex Bootleg.pak | — | 4153 | Yes | 13 | lives, credits, health, one-hit |
 | Dragons Of Rage Ex v3.0 Build 4086].pak | v3.0 Build 4086 | 4153 | Yes | 2 | lives, credits, health, one-hit |
+| Dungeon Magic.pak | — | 4153 | Yes | 129 | lives, credits, health, one-hit |
 | Dungeons & Dragons Strangers Heroes Bootleg (Tmnt Edition) V0.1.0.pak | V0.1 | 4153 | Yes | 41 | lives, credits, health, one-hit |
 | Eghtman (Aka 8) [V.3.0 Build 4086].pak | V.3.0 Build 4086 | 4153 | Yes | 88 | lives, credits, health, one-hit |
 | Egi The Egg [Ver. 1][V.3.0 Build 4xxx].pak | V.3.0 Build 4xxx | 6391 | Yes | 0 | lives, credits, health, one-hit |
@@ -123,7 +124,6 @@ Compatibility results recorded by RomsetBOR test runs and exported to the saniti
 | Fatal Fury Re Bout I [V3.0 Build 2720].pak | V3.0 Build 2720 | 3711 | Yes | 1004 | lives, credits, health, one-hit, start-as |
 | Fatal Fury Re Bout II [V.3.0 Build 4086].pak | V.3.0 Build 4086 | 4153 | Yes | 1019 | lives, credits, health, one-hit, start-as |
 | Female Fight Gold.pak | — | 7555 | Yes | 3 | lives, credits, health, one-hit |
-| FFPC2018.pak | — | 8025 | Yes | 45 | lives, credits, health, one-hit |
 | Final Double Dragon Demo.pak | — | 4153 | Yes | 380 | lives, credits, health, one-hit |
 | Final Fantasy I [V2.1933].pak | V2.1933 | 4153 | Yes | 1 | lives, credits, health, one-hit |
 | Final Fight & Cadillacs 2 v1.01.pak | v1.01 | 6391 | Yes | 485 | lives, credits, health, one-hit |
@@ -139,6 +139,7 @@ Compatibility results recorded by RomsetBOR test runs and exported to the saniti
 | Final Fight Hyper 2.pak | — | 7735 | Yes | 5 | lives, credits, health, one-hit |
 | Final Fight Hyper 3 [V.3.0 Build 3366].pak | V.3.0 Build 3366 | 4153 | Yes | 2 | lives, credits, health, one-hit, start-as |
 | Final Fight Hyper 3 Return Of The Black (Aka Peace Keepers, The)[V2.5b1][V.3.0 Build 4153].pak | V.3.0 Build 4153 | 4153 | Yes | 0 | lives, credits, health, one-hit |
+| Final Fight PC 2022-03-11.pak | — | 8025 | Yes | 45 | lives, credits, health, one-hit |
 | Final Fight Special Edition [Ver. 19.02.2018][V.3.0 Build 4432].pak | V.3.0 Build 4432 | 4153 | Yes | 0 | lives, credits, health, one-hit |
 | Final Fight The Last Round.pak | — | 7735 | Yes | 10 | lives, credits, health, one-hit |
 | Final Fight Vs The King Of Fighters Episode 1 [V.3.0 Build 3366].pak | V.3.0 Build 3366 | 4153 | Yes | 1 | lives, credits, health, one-hit |
@@ -169,6 +170,7 @@ Compatibility results recorded by RomsetBOR test runs and exported to the saniti
 | Kill Ryu 1 [V.3.0 Build 4086].pak | V.3.0 Build 4086 | 4153 | Yes | 7 | lives, credits, health, one-hit |
 | Kill Ryu Turbo [V.3.0 Build 4086].pak | V.3.0 Build 4086 | 4153 | Yes | 11 | lives, credits, health, one-hit |
 | Kirby Blast [V.3.0 Build 4086].pak | V.3.0 Build 4086 | 4153 | Yes | 4 | lives, credits, health, one-hit |
+| Knights Of Valour [San Guo Da Shi Jie] - English.pak | — | 4153 | Yes | 22 | lives, credits, health, one-hit |
 | Konpaku [V.3.0 Build 2727].pak | V.3.0 Build 2727 | 3711 | Yes | 1 | lives, credits, health, one-hit |
 | Kunio Kun La [Ver. 3.06][V.3.0 Build 4153].pak | V.3.0 Build 4153 | 4153 | Yes | 128 | lives, credits, health, one-hit |
 | L.I.F.T [02.10.2016][V.3.0 Build 4129].pak | V.3.0 Build 4129 | 4153 | Yes | 0 | lives, credits, health, one-hit |
@@ -197,15 +199,16 @@ Compatibility results recorded by RomsetBOR test runs and exported to the saniti
 | Metroactive & Metal Slug The Resistance [Demo][V.3.0 Build 3729].pak | V.3.0 Build 3729 | 3711 | Yes | 107 | lives, credits, health, one-hit |
 | Metroactive X Streets Of War [Ver. Demo 4.1][V.3.0 Build 4086].pak | V.3.0 Build 4086 | 4153 | Yes | 1 | lives, credits, health, one-hit |
 | Mighty Final Fight Forever v1.00.pak | v1.00 | 7555 | Yes | 881 | lives, credits, health, one-hit, start-as |
+| MKOA.pak | — | 4153 | Yes | 0 | lives, credits, health, one-hit |
 | Mobile Suit Z Gundam [Demo][V.3.0 Build 4086].pak | V.3.0 Build 4086 | 4153 | Yes | 2 | lives, credits, health, one-hit |
 | Monster Jam [Demo][V.3.0 Build 4086].pak | V.3.0 Build 4086 | 4153 | Yes | 0 | lives, credits, health, one-hit |
 | Moonstone [Demo Ver. 1.2][V.3.0 Build 2720].pak | V.3.0 Build 2720 | 3711 | Yes | 9 | lives, credits, health, one-hit |
 | Mortal Kombat Outworld Assassins (Bootleg).pak | — | 7735 | Yes | 40 | lives, credits, health, one-hit |
-| Mortal Kombat Outworld Assassins [v0.1.0][V.3.0 Build 4153].pak | V.3.0 Build 4153 | 4153 | Yes | 0 | lives, credits, health, one-hit |
 | Mortal Kombat Outworld Assassins Widescreen 20210922.pak | — | 7735 | Yes | 0 | lives, credits, health, one-hit |
 | Mortal Kombat Outworld Assassins Xl 1.0.pak | — | 6391 | Yes | 12 | lives, credits, health, one-hit |
 | Mortal Kombat Unlimited [V.3.0 Build 3366].pak | V.3.0 Build 3366 | 3711 | Yes | 2 | lives, credits, health, one-hit |
 | Naruto [V.3.0 Build 4086].pak | V.3.0 Build 4086 | 4153 | Yes | 1 | lives, credits, health, one-hit |
+| Nekketsu Kouha Kunio-Kun Re [Demo v0.03].pak | Demo v0.03 | 7735 | Yes | 22 | lives, credits, health, one-hit |
 | Nelsoncomica [V.3.0 Build 4086].pak | V.3.0 Build 4086 | 4153 | Yes | 2 | lives, credits, health, one-hit |
 | Night Slashers X 2021-09-15.pak | — | 4153 | Yes | 1000 | lives, credits, health, one-hit |
 | Night Slashers X Advanced.pak | — | 6391 | Yes | 256 | lives, credits, health, one-hit |
@@ -221,11 +224,15 @@ Compatibility results recorded by RomsetBOR test runs and exported to the saniti
 | Project R [V.3.0 Build 4086].pak | V.3.0 Build 4086 | 4153 | Yes | 1 | lives, credits, health, one-hit |
 | Punisher.pak | — | 8025 | Yes | 56 | lives, credits, health, one-hit |
 | Rage Of The Dragons [V.3.0 Build 4086].pak | V.3.0 Build 4086 | 4153 | Yes | 1 | lives, credits, health, one-hit, start-as |
+| Rage of the Streets (Jedicho Edit v5).pak | v5 | 7735 | Yes | 3 | lives, credits, health, one-hit |
+| Rage of the Streets (Jedicho MEGAPACK Edit v5).pak | v5 | 7735 | Yes | 3 | lives, credits, health, one-hit |
 | Rage Of The Streets Megapack [Ver. 5.0][V.3.0 Build 4086].pak | V.3.0 Build 4086 | 7555 | Yes | 3 | lives, credits, health, one-hit, start-as |
+| Rage of the Streets.pak | — | 7735 | Yes | 20 | lives, credits, health, one-hit |
 | Rainbow [V.3.0 Build 4086].pak | V.3.0 Build 4086 | 4153 | Yes | 0 | lives, credits, health, one-hit |
 | Real Bout Pro Wrestling.pak | — | 4153 | Yes | 439 | lives, credits, health, one-hit |
 | Red Earth [V.3.0 Build 4086].pak | V.3.0 Build 4086 | 4153 | Yes | 14 | lives, credits, health, one-hit |
 | Resident Evil Survive v3.0.0.pak | v3.0 | 7735 | Yes | 29 | lives, credits, health, one-hit |
+| RGA2.pak | — | 7555 | Yes | 42 | lives, credits, health, one-hit |
 | Rhythm Of Destruction 1.pak | — | 7735 | Yes | 1 | lives, credits, health, one-hit |
 | Rhythm Of Destruction 2 Blue Edition Beats Of Rage [January 21, 2016][V.3.0 Build 3366].pak | V.3.0 Build 3366 | 4153 | Yes | 2 | lives, credits, health, one-hit |
 | Rhythm Of Destruction 2 Green Edition Beats Of Rage [January 21, 2016][V.3.0 Build 3366].pak | V.3.0 Build 3366 | 4153 | Yes | 1 | lives, credits, health, one-hit |
@@ -316,7 +323,7 @@ Compatibility results recorded by RomsetBOR test runs and exported to the saniti
 | Xmen Vs. Street Fighter [V.3.0 Build 4086].pak | V.3.0 Build 4086 | 4153 | Yes | 8 | lives, credits, health, one-hit |
 | XMEN_Arcade.pak | — | 7555 | Yes | 37 | lives, credits, health, one-hit |
 
-## Other results (209)
+## Other results (210)
 
 | Game | Pak version | Engine | Gameplay | Log score | Cheats passed | Notes |
 |---|---|---|---|---:|---|---|
@@ -332,6 +339,7 @@ Compatibility results recorded by RomsetBOR test runs and exported to the saniti
 | Battletoads & Double Dragon The Revenge v9.pak | v9 | 4153 | Yes | 14 | lives, credits, one-hit | health: N/A (baseline never lost health); unlock: N/A (no secret characters (playable 9 unchanged)) |
 | Beat Of Fighting [V.3.0 Build 4086].pak | V.3.0 Build 4086 | 4153 | Yes | 31 | lives, credits, health | one-hit: N/A (no enemy reached (none spawned in the test)); unlock: N/A (no secret characters (playable 3 unchanged)) |
 | BirdB.pak | — | 8025 | Yes | 3 | lives, credits, one-hit | health: N/A (baseline never lost health); unlock: N/A (no secret characters (playable 1 unchanged)) |
+| bor.pak | — | 4153 | Yes | 1169 | lives, credits, one-hit | health: N/A (baseline never lost health); unlock: N/A (no secret characters (playable 11 unchanged)) |
 | Border.pak | — | 8025 | Yes | 3 | lives, credits, one-hit | health: N/A (baseline never lost health); unlock: N/A (no secret characters (playable 1 unchanged)) |
 | Briga De Rua v1.0][V.3.0 Build 3666].pak | V.3.0 Build 3666 | 7555 | Yes | 2 | — | lives: N/A (baseline crashes too (engine exited with status 1)); credits: N/A (baseline crashes too (engine exited with status 1)); health: N/A (baseline crashes too (engine exited with status 1)); one-hit: N/A (baseline crashes too (engine exited with status 1)); unlock: N/A (baseline crashes too (engine exited with status 1)) |
 | Briga De Rua V2.0.pak | V2.0 | 7735 | Yes | 14 | lives, credits | health: N/A (baseline never lost health); one-hit: N/A (no enemy reached (none spawned in the test)); unlock: N/A (no secret characters (playable 2 unchanged)) |
@@ -346,6 +354,7 @@ Compatibility results recorded by RomsetBOR test runs and exported to the saniti
 | Chapulin.pak | — | 8025 | Yes | 14 | lives, credits | health: N/A (baseline never lost health); one-hit: N/A (no enemy reached (none spawned in the test)); unlock: N/A (no secret characters (playable 4 unchanged)) |
 | Cla Fan Classic Fantasy [Ver. 1.48][V.3.0 Build 4086].pak | V.3.0 Build 4086 | 4153 | Yes | 0 | lives, credits | health: N/A (baseline never lost health); one-hit: N/A (no enemy reached (none spawned in the test)); unlock: N/A (no secret characters (playable 16 unchanged)) |
 | Clafan Advanced Classic Fantasy Advanced [Demo Ver. Alpha 1][V.3.0 Build 4055].pak | V.3.0 Build 4055 | 4153 | Yes | 0 | lives, credits | health: N/A (baseline never lost health); one-hit: N/A (no enemy reached (none spawned in the test)); unlock: N/A (no secret characters (playable 7 unchanged)) |
+| ClaFan_V1.66.pak | v1.66 | 4153 | Yes | 0 | lives, credits, unlock | health: N/A (baseline never lost health); one-hit: N/A (no enemy reached (none spawned in the test)) |
 | Cosmic Damage.pak | — | 7555 | Yes | 78 | lives, credits, health | one-hit: N/A (no enemy reached (none spawned in the test)); unlock: N/A (no secret characters (playable 9 unchanged)) |
 | Crisis Evil 2 3D (Bootleg).pak | — | 6391 | Yes | 319 | lives, credits, one-hit, unlock | health: N/A (baseline never lost health) |
 | Crisis Evil III Santiago Infected [V.3.0 Build 4086].pak | V.3.0 Build 4086 | 4153 | Yes | 4 | lives, credits, health, unlock, start-as | one-hit: N/A (no enemy reached (none spawned in the test)) |
@@ -368,7 +377,6 @@ Compatibility results recorded by RomsetBOR test runs and exported to the saniti
 | Double Dragon Snk 2010 Final Edition [V.3.0 Build 3366].pak | V.3.0 Build 3366 | 4153 | Yes | 8 | lives, credits, health | one-hit: N/A (no enemy reached (none spawned in the test)); unlock: N/A (no secret characters (playable 2 unchanged)) |
 | Dreams Of Rage [Ver. 1.3.1][V.3.0 Build 4432].pak | V.3.0 Build 4432 | 4153 | Yes | 20 | lives, credits, health | one-hit: N/A (no enemy reached (none spawned in the test)); unlock: N/A (no secret characters (playable 4 unchanged)) |
 | Dungeon & Fighter B.O.R [Demo][V.3.0 Build 3727].pak | V.3.0 Build 3727 | 4153 | Yes | 160 | lives, credits, one-hit | health: N/A (baseline never lost health); unlock: N/A (no secret characters (playable 2 unchanged)) |
-| Dungeon Magic.pak | — | 4153 | Yes | 123 | credits | lives: CRASH (engine crashed (exit 0xC0000374)); health: CRASH (engine crashed (exit 0xC0000374)); one-hit: CRASH (engine crashed (exit 0xC0000374)); unlock: N/A (no secret characters (playable 11 unchanged)) |
 | Dungeons & Dragons Knights And Dragons [Final Cut][V.3.0 Build 3710].pak | V.3.0 Build 3710 | 4153 | Yes | 13 | lives, credits | health: N/A (baseline never lost health); one-hit: N/A (no enemy reached (none spawned in the test)); unlock: N/A (no secret characters (playable 11 unchanged)) |
 | Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 Build 4086].pak | V.3.0 Build 4086 | 4153 | Yes | 166 | lives, credits, one-hit | health: N/A (baseline never lost health); unlock: N/A (no secret characters (playable 31 unchanged)) |
 | Dungeons & Dragons The Rise Of Warduke [Ver. 3.0][V.3.0 Build 4086].pak | V.3.0 Build 4086 | 3711 | Yes | 66 | lives, credits, one-hit | health: N/A (baseline never lost health); unlock: N/A (no secret characters (playable 5 unchanged)) |
@@ -399,7 +407,7 @@ Compatibility results recorded by RomsetBOR test runs and exported to the saniti
 | Golden Axe Myth v1.2.pak | v1.2 | 4153 | Yes | 4 | lives, unlock | credits: N/A (credits already at the level-set maximum (9); no change); health: N/A (baseline never lost health); one-hit: N/A (no enemy reached (none spawned in the test)) |
 | Golden Axe Returns V1.15.pak | V1.15 | 7735 | Yes | 22 | lives, credits | health: N/A (baseline never lost health); one-hit: N/A (no enemy reached (none spawned in the test)); unlock: N/A (no secret characters (playable 10 unchanged)) |
 | Gudule Sword Fighting Game V1.0.1.pak | V1.0 | 7735 | Yes | 23 | lives, credits | health: N/A (baseline never lost health); one-hit: N/A (no enemy reached (none spawned in the test)); unlock: N/A (no secret characters (playable 2 unchanged)) |
-| GUG.pak | — | — | No | 0 | — | gameplay: Broken; engines tried: Broken: 4153, 3711, 6391, 7555, 7735, 8025, 8025_webm |
+| GUG.pak | — | 7735 | Yes | 481 | lives, credits | health: N/A (baseline never lost health); one-hit: N/A (no enemy reached (none spawned in the test)); unlock: N/A (no secret characters (playable 75 unchanged)) |
 | Guilty Gear The Crusades [V.3.0 Build 4086].pak | V.3.0 Build 4086 | 4153 | Yes | 1 | lives, credits, health, start-as | one-hit: N/A (no enemy reached (none spawned in the test)); unlock: N/A (secret characters already selectable (2); no change) |
 | HE-MAN.PAK | — | 7735 | Yes | 0 | lives, credits, one-hit | health: N/A (baseline never lost health); unlock: N/A (no secret characters (playable 12 unchanged)) |
 | Helluva Brawl DEMO v1.pak | v1 | 8025 | Yes | 123 | lives, credits | health: N/A (baseline never lost health); one-hit: N/A (no enemy reached (none spawned in the test)); unlock: N/A (no secret characters (playable 5 unchanged)) |
@@ -426,15 +434,15 @@ Compatibility results recorded by RomsetBOR test runs and exported to the saniti
 | Metal Gear Origin Code Namesolid Snake [V.3.0 Build 3366].pak | V.3.0 Build 3366 | 4153 | Yes | 5 | lives, credits, one-hit, unlock, start-as | health: N/A (baseline never lost health) |
 | Metal Slug Beat Em Up [Ver. 0.2][V3.0 Build 4453].pak | V3.0 Build 4453 | 6391 | Yes | 669 | lives, credits | health: N/A (baseline never lost health); one-hit: N/A (no enemy reached (none spawned in the test)); unlock: N/A (no secret characters (playable 2 unchanged)) |
 | Metal Slug Counter (Beta 2.1 Censura).pak | — | 6391 | Yes | 144 | lives, credits | health: N/A (baseline never lost health); one-hit: N/A (no enemy reached (none spawned in the test)); unlock: N/A (no secret characters (playable 4 unchanged)) |
-| Mixmasters [Ver. 0.67][V.3.0 Build 3780].pak | V.3.0 Build 3780 | 4153 | Yes | 131 | — | lives: N/A (did not reach gameplay (Did not load)); credits: N/A (did not reach gameplay (Did not load)); health: N/A (did not reach gameplay (Did not load)); one-hit: N/A (did not reach gameplay (Did not load)); unlock: N/A (did not reach gameplay (Did not load)) |
-| MKTCO_0.6.3_(2025)_ENG.pak | — | — | No | 0 | — | gameplay: Broken; engines tried: Broken: 7142, 7555, 7735, 6391, 8025, 8025_webm, 4153, 3711 |
+| MixMasters [Ver. 0.67][v.3.0 Build 3780].pak | v.3.0 Build 3780 | 4153 | Yes | 131 | — | lives: N/A (did not reach gameplay (Did not load)); credits: N/A (did not reach gameplay (Did not load)); health: N/A (did not reach gameplay (Did not load)); one-hit: N/A (did not reach gameplay (Did not load)); unlock: N/A (did not reach gameplay (Did not load)) |
+| MKTCO_0.6.3_(2025)_ENG.pak | — | 8025 | Yes | 39 | lives, credits | health: N/A (baseline never lost health); one-hit: N/A (no enemy reached (none spawned in the test)); unlock: N/A (no secret characters (playable 16 unchanged)) |
 | Mortal Kombat Adventure [V.3.0 Build 4086].pak | V.3.0 Build 4086 | 4153 | Yes | 46 | lives, credits, health | one-hit: N/A (no enemy reached (none spawned in the test)); unlock: N/A (no secret characters (playable 6 unchanged)) |
 | Mortal Kombat Defenders Of The Realm (Bootleg).pak | — | 7555 | Yes | 53 | lives, credits | health: N/A (baseline never lost health); one-hit: N/A (no enemy reached (none spawned in the test)); unlock: N/A (no secret characters (playable 39 unchanged)) |
 | Mortal Kombat Defenders Of The Realm v1.1.pak | v1.1 | 7555 | Yes | 53 | lives, credits | health: N/A (baseline never lost health); one-hit: N/A (no enemy reached (none spawned in the test)); unlock: N/A (no secret characters (playable 39 unchanged)) |
 | Mortal Kombat Konquest [V.3.0 Build 4086].pak | V.3.0 Build 4086 | — | No | 8 | — | gameplay: LoadsUnverified; engines tried: PartlyWorking: 4153, 3711, 6391, 7555, 7735, 8025, 8025_webm; Broken: 3711, 7555, 7735, 6391, 4153, 8025 |
 | Mortal Kombat Outworld Assassins Xl (Bootleg).pak | — | 4153 | Yes | 18 | lives, credits, one-hit | health: N/A (baseline never lost health); unlock: N/A (no secret characters (playable 7 unchanged)) |
 | MOTUEB.pak | — | 7555 | Yes | 143 | lives, credits, one-hit | health: N/A (baseline never lost health); unlock: N/A (no secret characters (playable 2 unchanged)) |
-| Nekketsu Kouha Kunio-Kun Re [Demo v0.03].pak | Demo v0.03 | — | No | 0 | — | gameplay: Broken; engines tried: Broken: 8025_webm, 8025, 7735, 7555, 6391, 4153, 3711 |
+| My Mod.pak | — | 7735 | Yes | 216 | lives, credits, one-hit | health: N/A (baseline never lost health); unlock: N/A (no secret characters (playable 32 unchanged)) |
 | Neon_Lightning_Force_(U).pak | — | 7735 | Yes | 585 | lives, credits, one-hit | health: N/A (baseline never lost health); unlock: N/A (no secret characters (playable 5 unchanged)) |
 | Never Ending Story [V.3.0 Build 4086].pak | V.3.0 Build 4086 | 4153 | Yes | 1 | lives, credits, health, unlock, start-as | one-hit: N/A (no enemy reached (none spawned in the test)) |
 | Nightmare On Ed Street Losers [V.3.0 Build 4086].pak | V.3.0 Build 4086 | 4153 | Yes | 1 | lives, credits, health, unlock, start-as | one-hit: N/A (no enemy reached (none spawned in the test)) |
@@ -506,7 +514,6 @@ Compatibility results recorded by RomsetBOR test runs and exported to the saniti
 | Tekkaman Blade [V.3.0 Build 4086].pak | V.3.0 Build 4086 | 4153 | Yes | 1 | lives, one-hit | credits: N/A (no credit counter); health: N/A (baseline never lost health); unlock: N/A (no secret characters (playable 4 unchanged)) |
 | Tekken TDR Demo V6.pak | V6 | 7735 | Yes | 124 | lives, credits, one-hit | health: N/A (baseline never lost health); unlock: N/A (no secret characters (playable 4 unchanged)) |
 | The Bruiser Brigade.pak | — | 4153 | Yes | 1053 | — | lives: N/A (test timed out (not a gameplay result)); credits: N/A (test timed out (not a gameplay result)); health: N/A (test timed out (not a gameplay result)); one-hit: N/A (test timed out (not a gameplay result)); unlock: N/A (test timed out (not a gameplay result)) |
-| The Burning Fox (Silver Fox Edition) 2024 Update.pak | — | 6391 | Yes | 515 | lives, credits, one-hit | health: N/A (baseline never lost health); unlock: N/A (no secret characters (playable 6 unchanged)) |
 | The Burning Fox Game [V.3.0 Build 4086].pak | V.3.0 Build 4086 | 4153 | Yes | 4 | lives, credits, one-hit | health: N/A (baseline never lost health); unlock: N/A (no secret characters (playable 6 unchanged)) |
 | The City Of Kaos [Ver. 0.1][V3.0 Build 4453].pak | V3.0 Build 4453 | 6391 | Yes | 251 | lives, credits, one-hit | health: N/A (baseline never lost health); unlock: N/A (no secret characters (playable 8 unchanged)) |
 | The King Of Fighters - Zillion Another Road V1.5.pak | V1.5 | 6391 | Yes | 189 | — | lives: N/A (test timed out (not a gameplay result)); credits: N/A (test timed out (not a gameplay result)); health: N/A (test timed out (not a gameplay result)); one-hit: N/A (test timed out (not a gameplay result)); unlock: N/A (test timed out (not a gameplay result)) |
@@ -514,6 +521,7 @@ Compatibility results recorded by RomsetBOR test runs and exported to the saniti
 | The King Of Fighters Beat Em Up Plus [01.02.2018][V.3.0 Build 4054].pak | V.3.0 Build 4054 | 4153 | Yes | 698 | — | lives: N/A (test timed out (not a gameplay result)); credits: N/A (test timed out (not a gameplay result)); health: N/A (test timed out (not a gameplay result)); one-hit: N/A (test timed out (not a gameplay result)); unlock: N/A (test timed out (not a gameplay result)) |
 | The Simpsons In Monster Mash [Demo][V.3.0 Build 4153].pak | V.3.0 Build 4153 | 4153 | Yes | 1 | lives, credits, health | one-hit: N/A (no enemy reached (none spawned in the test)); unlock: N/A (no secret characters (playable 2 unchanged)) |
 | The Ultimate Cross Clash 2.0.pak | — | 6391 | Yes | 0 | lives, credits, one-hit, start-as | health: N/A (baseline never lost health); unlock: N/A (secret characters already selectable (3); no change) |
+| The_Burning_Fox_Silver_Fox_Edition.pak | — | 6391 | Yes | 515 | lives, credits, one-hit | health: N/A (baseline never lost health); unlock: N/A (no secret characters (playable 6 unchanged)) |
 | Turtles Ninjas And Battletoads [V.3.0 Build 4153].pak | V.3.0 Build 4153 | 4153 | Yes | 26 | lives, credits, health | one-hit: N/A (no enemy reached (none spawned in the test)); unlock: N/A (no secret characters (playable 7 unchanged)) |
 | Ultimate Double Dragon V3.0.pak | V3.0 | 7555 | Yes | 474 | lives, credits, one-hit | health: N/A (baseline never lost health); unlock: N/A (no secret characters (playable 10 unchanged)) |
 | Valdivia City Ransom [V.3.0 Build 3366].pak | V.3.0 Build 3366 | 3711 | Yes | 4 | lives, credits | health: N/A (baseline never lost health); one-hit: N/A (no enemy reached (none spawned in the test)); unlock: N/A (no secret characters (playable 13 unchanged)) |

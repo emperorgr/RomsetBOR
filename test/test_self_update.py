@@ -253,7 +253,7 @@ def main():
         except Exception:
             pass
         ok = (chk.returncode == 0 and parsed is not None and
-              parsed.get("installed") == "1.0 beta" and
+              parsed.get("installed") == "1.0 beta 2" and
               parsed.get("latest") == "1.1.0-beta" and
               parsed.get("update_available") is True and
               parsed.get("asset") == ASSET_NAME and

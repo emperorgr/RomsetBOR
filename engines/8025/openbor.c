@@ -6470,8 +6470,10 @@ int loadsprite(char *filename, int offset_x, int offset_y, int bmpformat) {
     * image open, allocation, or decode failure.
     */
     bitmap = loadbitmap(filename, packfile, bmpformat);
-    if(bitmap == NULL) {
-        borShutdown(1, "Unable to load image file '%s'\nAcceptable formats: \n\t - 8bit non-interlaced .png \n\t - 24-bit .png (background only) \n\t - Animated .gif (cutscenes only) \n\n", filename);
+    if(bitmap == NULL)
+    {
+        printf("\nWARNING: missing sprite '%s'; frame skipped (invisible)\n", filename);
+        return -1;
     }
 
     /*
@@ -13724,7 +13726,7 @@ void lcmHandleCommandName(ArgList *arglist, s_model *newchar, int cacheindex)
     s_model *tempmodel;
     if((tempmodel = findmodel(value)) && tempmodel != newchar)
     {
-        borShutdown(1, "Duplicate model name '%s'", value);
+        printf("\nWARNING: duplicate model name '%s' (keeping the first definition)\n", value);
     }
     /*if((tempmodel=find_model(value))) {
     	return tempmodel;
@@ -16000,6 +16002,14 @@ s_model *load_cached_model(char *name, char *owner, char unload)
     {
         borShutdown(1, "Fatal: No cache entry for '%s' within '%s'\n\n", name, owner);
     }
+    if((tempmodel = findmodel(model_cache[cacheindex].name)) != NULL)
+    {
+        printf("\nWARNING: duplicate model name '%s' (keeping the first definition)\n", model_cache[cacheindex].name);
+        update_model_loadflag(tempmodel, unload);
+        cache_model_sprites(tempmodel, 1);
+        return tempmodel;
+    }
+
 
     model_cache[cacheindex].lifecycle = MODEL_LIFECYCLE_LOADING;
 
@@ -17581,13 +17591,13 @@ s_model *load_cached_model(char *name, char *owner, char unload)
                 newchar->colourmap[newchar->maps_loaded] = malloc(PAL_BYTES);
 
                 if(load_palette(newchar->colourmap[newchar->maps_loaded], value) == 0)
-                {
-                    printf("\n%s%s\n", "Failed to load color table from file: ", value);
-                    shutdownmessage = "Failed to load color table from file.";
-                    goto lCleanup;
-                }
+{
+    printf("\nWARNING: missing alternate palette '%s' in %s; palette skipped\n", value, filename);
+    free(newchar->colourmap[newchar->maps_loaded]);
+    newchar->colourmap[newchar->maps_loaded] = NULL;
+}
 
-                newchar->maps_loaded++;
+                if(newchar->colourmap[newchar->maps_loaded]) newchar->maps_loaded++;
 
                 //printf("Loaded color selection %i: %s", newchar->maps_loaded, value);
 
@@ -18465,6 +18475,7 @@ s_model *load_cached_model(char *name, char *owner, char unload)
                     };
 
                     s_command_token token;
+                    s_command_token_reader hits_reader;
 
                     /*
                     * Parse into a temporary command first. This prevents
@@ -18514,12 +18525,11 @@ s_model *load_cached_model(char *name, char *owner, char unload)
                         goto lCleanup;
                     }
 
+                    hits_reader = token_reader;
                     if(!command_token_reader_next_int64(&token_reader, &required_hits)) {
-                        shutdownmessage =
-                            "Cancel command requires an integer hit count. "
-                            "0 means no hit requirement.\n";
-
-                        goto lCleanup;
+                        token_reader = hits_reader;
+                        required_hits = 0;
+                        printf("\nWARNING: %s: cancel command is missing a hit count; defaulting to 0 (no hit requirement)\n", filename);
                     }
 
                     if(required_hits < 0) {
@@ -38667,7 +38677,9 @@ void defense_setup_from_arg(
     {
         get_tail_number(tempInt, value, "normal");
 
-        defense_apply_setup_to_property(
+        if(tempInt + STA_ATKS - 1 >= 0 && tempInt + STA_ATKS - 1 < max_attack_types)
+        {
+            defense_apply_setup_to_property(
             filename,
             command,
             command_line,
@@ -38675,6 +38687,11 @@ void defense_setup_from_arg(
             arglist,
             target_parameter
         );
+        }
+        else
+        {
+            printf("\nWARNING: %s: defense normal%d is out of range (max attack types %d); ignored\n", filename, tempInt, max_attack_types);
+        }
     }
     /*
     * Handle "ALL" case - apply to all non-special attack types.
@@ -38822,13 +38839,20 @@ void offense_setup_from_arg(
     {
         get_tail_number(tempInt, value, "normal");
 
-        offense_apply_setup_to_property(
+        if(tempInt + STA_ATKS - 1 >= 0 && tempInt + STA_ATKS - 1 < max_attack_types)
+        {
+            offense_apply_setup_to_property(
             filename,
             command,
             &target_offense[tempInt + STA_ATKS - 1],
             arglist,
             target_parameter
         );
+        }
+        else
+        {
+            printf("\nWARNING: %s: offense normal%d is out of range (max attack types %d); ignored\n", filename, tempInt, max_attack_types);
+        }
     }
     /*
     * Handle "ALL" case - apply to all non-special attack types.

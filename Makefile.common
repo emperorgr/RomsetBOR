@@ -9,7 +9,7 @@ ENGINES ?= 3711 4153 6391 7555 7735 8025 8025_webm
 # only on request, never auto-detected (make ENGINES_EXTRA="4456 7142" or
 # ENGINES_EXTRA=all). An alias in the list builds the engine it stands for.
 ENGINES_EXTRA ?=
-ENGINES_EXTRA_LIST := $(shell awk '!/^\#/ && NF == 2 {print $$1}' $(CORE_DIR)/tools/engines_extra.txt)
+ENGINES_EXTRA_LIST := $(shell awk '!/^[#]/ && NF == 2 {print $$1}' $(CORE_DIR)/tools/engines_extra.txt)
 ifeq ($(strip $(ENGINES_EXTRA)),all)
    override ENGINES_EXTRA := $(ENGINES_EXTRA_LIST)
 endif

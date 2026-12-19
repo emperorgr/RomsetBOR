@@ -4400,7 +4400,8 @@ int loadsprite(char *filename, int ofsx, int ofsy, int bmpformat)
     bitmap = loadbitmap(filename, packfile, bmpformat);
     if(bitmap == NULL)
     {
-        borShutdown(1, "Unable to load file '%s'\n", filename);
+        printf("\nWARNING: missing sprite '%s'; frame skipped (invisible)\n", filename);
+        return -1;
     }
 
     clipbitmap(bitmap, &clipl, &clipr, &clipt, &clipb);
@@ -10689,7 +10690,7 @@ void lcmHandleCommandName(ArgList *arglist, s_model *newchar, int cacheindex)
     s_model *tempmodel;
     if((tempmodel = findmodel(value)) && tempmodel != newchar)
     {
-        borShutdown(1, "Duplicate model name '%s'", value);
+        printf("\nWARNING: duplicate model name '%s' (keeping the first definition)\n", value);
     }
     /*if((tempmodel=find_model(value))) {
     	return tempmodel;
@@ -12872,6 +12873,14 @@ s_model *load_cached_model(char *name, char *owner, char unload)
     {
         borShutdown(1, "Fatal: No cache entry for '%s' within '%s'\n\n", name, owner);
     }
+    if((tempmodel = findmodel(model_cache[cacheindex].name)) != NULL)
+    {
+        printf("\nWARNING: duplicate model name '%s' (keeping the first definition)\n", model_cache[cacheindex].name);
+        update_model_loadflag(tempmodel, unload);
+        cache_model_sprites(tempmodel, 1);
+        return tempmodel;
+    }
+
 
     // Get the text file name of model.
     filename = model_cache[cacheindex].path;
@@ -14496,13 +14505,13 @@ s_model *load_cached_model(char *name, char *owner, char unload)
                 newchar->colourmap[newchar->maps_loaded] = malloc(PAL_BYTES);
 
                 if(load_palette(newchar->colourmap[newchar->maps_loaded], value) == 0)
-                {
-                    printf("\n%s%s\n", "Failed to load color table from file: ", value);
-                    shutdownmessage = "Failed to load color table from file.";
-                    goto lCleanup;
-                }
+{
+    printf("\nWARNING: missing alternate palette '%s' in %s; palette skipped\n", value, filename);
+    free(newchar->colourmap[newchar->maps_loaded]);
+    newchar->colourmap[newchar->maps_loaded] = NULL;
+}
 
-                newchar->maps_loaded++;
+                if(newchar->colourmap[newchar->maps_loaded]) newchar->maps_loaded++;
 
                 //printf("Loaded color selection %i: %s", newchar->maps_loaded, value);
 
@@ -33635,7 +33644,14 @@ void defense_setup_from_arg(char* filename, char* command, s_defense* target_def
         {
             get_tail_number(tempInt, value, "normal");
 
-            defense_apply_setup_to_property(filename, command, &target_defense[tempInt + STA_ATKS - 1], arglist, target_parameter);
+            if(tempInt + STA_ATKS - 1 >= 0 && tempInt + STA_ATKS - 1 < max_attack_types)
+            {
+                defense_apply_setup_to_property(filename, command, &target_defense[tempInt + STA_ATKS - 1], arglist, target_parameter);
+            }
+            else
+            {
+                printf("\nWARNING: %s: defense normal%d is out of range (max attack types %d); ignored\n", filename, tempInt, max_attack_types);
+            }
         }
         else if (stricmp(value, "ALL") == 0)
         {
@@ -33805,7 +33821,14 @@ void offense_setup_from_arg(char* filename, char* command, s_offense* target_off
         {
             get_tail_number(tempInt, value, "normal");
 
-            offense_apply_setup_to_property(filename, command, &target_offense[tempInt + STA_ATKS - 1], arglist, target_parameter);
+            if(tempInt + STA_ATKS - 1 >= 0 && tempInt + STA_ATKS - 1 < max_attack_types)
+            {
+                offense_apply_setup_to_property(filename, command, &target_offense[tempInt + STA_ATKS - 1], arglist, target_parameter);
+            }
+            else
+            {
+                printf("\nWARNING: %s: offense normal%d is out of range (max attack types %d); ignored\n", filename, tempInt, max_attack_types);
+            }
         }
         else if (stricmp(value, "ALL") == 0)
         {

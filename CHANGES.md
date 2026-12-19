@@ -1,9 +1,70 @@
 # Changes in RomsetBOR
 
 Everything below happened after the FartsBOR fork, newest first within each
-group. FartsBOR's first release was 2026-12-07; RomsetBOR's release label is
-**1.0 beta** (2026-12-14). The bundled OpenBOR engines keep their own upstream
-build numbers.
+group. FartsBOR's first release was 2026-12-07; RomsetBOR's release labels are
+**1.0 beta** (2026-12-14) and **1.0 beta 2** (2026-12-19). The bundled OpenBOR
+engines keep their own upstream build numbers.
+
+## RomsetBOR 1.0 beta 2 (2026-12-19)
+
+* **Dungeon Magic heap corruption (0xC0000374)**: root cause was the model
+  parser writing `newchar->defense[tempInt + STA_ATKS - 1]` and
+  `newchar->offense_factors[tempInt + STA_ATKS - 1]` past the allocated arrays
+  for out-of-range `defense/offense normalN` entries (Dungeon Magic uses
+  `normal12/14/19` without `maxattacktypes`). Added bounds checks with a logged
+  warning in all 43 engine sources (main 7 + extras); out-of-range entries are
+  ignored. Retested Dungeon Magic on 4153 with baseline/lives/credits/health/
+  one-hit/combined cheats: all exit cleanly with `Gameplay OK`.
+* **Content tolerance (warn + continue, no behaviour change when content is
+  valid)**: duplicate model names keep the first definition and warn/return it
+  (Godzilla `Digging2`, Nekketsu `B-RikiEF-A`); missing `alternatepal` files are
+  skipped with a warning; missing sprite frame images are skipped as invisible
+  frames with a warning (MK `rflames.txt` `breath01.png`); a `cancel` command
+  missing its integer hit count defaults to `0` (no hit requirement) and warns
+  without consuming the next input token (Godzilla Mothra `cancel 3 5 a
+  freespecial6`). Applied across all engines; pre-checks for unlock/start-as
+  ignore missing alternate palettes.
+* **Retested new games**: Godzilla Ultraman Gamera 3.0 reaches `Gameplay OK` on
+  7555/7735/8025; Nekketsu Kouha Kunio-Kun Re v0.03 reaches `Gameplay OK` on
+  7735/7555/6391/8025; Mortal Kombat - The Chosen One v0.6.3 reaches gameplay
+  on 8025. Final Blow Beta v1.0 remains unsupported (duplicate script parameter
+  and missing arguments in `scripts.openbor`; game script bug, no safe generic
+  tolerance).
+* **Dungeon Magic and cheat retests**: Dungeon Magic on 4153 passes baseline
+  and lives/credits/health/one-hit/combined runs with exit code 0 and
+  `Gameplay OK`; Godzilla (7735), Mortal Kombat (8025), Nekketsu (7735) and
+  KunioLA (8025) pass their cheat retests. A 32-game multi-engine gameplay
+  regression sample (including LNS V04.3/Napalm Hack, KoV, Golden Axe Myth,
+  AvP, TMNT and SORX) passes 32/32.
+* **`--start-as random`**: picks a truly random selectable player model using a
+  per-run seed (`ROMBOR_START_AS_SEED=<n>` override), excludes the placeholder
+  model named `random`, logs the seed and choice, and keeps the same pick on
+  repeated select calls. Retested KunioLA v1.52 across seeds 1-5 (different
+  selectable players chosen) plus Avengers United Battle Force, Sega Brawlers
+  Megamix and Barbarian + Axe of Rage; updated `cheat_sweep` evaluation for
+  random picks.
+* **Custom-engine and broken-download titles**: the 5 no-`.pak` folders
+  (Downtown Nekketsu Monogatari Demo, FINAL DOUBLE DRAGON v2.2, New Double
+  Dragon IV, Ninja Warriors Again RX, Power Rangers It's Morphin' Time) use
+  Enigma Virtual Box (`EVB`) containers/embedded executables, not loose OpenBOR
+  data folders or PACK/SPAK paks; documented as **not supported (custom
+  engine)**. The 6 zero-byte placeholder paks from the incoming batch are
+  documented as **broken downloads**.
+* **Version / updater**: release label updated to **1.0 beta 2** in binaries,
+  libretro info files and docs; tag `v1.0-beta2` (semver `1.0.0-beta.2`). The
+  self-updater version parser now splits alphanumeric tokens (`beta2` ==
+  `beta 2` == `beta.2`), so 1.0 beta 2 is seen as newer than 1.0 beta and equal
+  to its own release tag.
+* **Build / regression / release**: rebuilt all 43 engines, both standalone
+  executables, both libretro DLLs and `romsetbor-updater.exe` with zero
+  warnings; 32-game multi-engine gameplay regression sample (including LNS,
+  KoV, Golden Axe Myth, AvP, TMNT and SORX) passes 32/32; changed-game gameplay
+  and cheat retests pass; compatibility cache backed up/updated preserving all
+  32 user marks; bundled test DB regenerated (502 records, version 2026-12-19)
+  in both data folders; `docs/TESTED-GAMES.md` regenerated (502 games, 499
+  gameplay passes, 292 pass all tests). Self-update integration tests pass and
+  `v1.0-beta2` is treated as equal to installed `1.0 beta 2` (and newer than
+  `1.0 beta`).
 
 ## Public release docs and Linux/macOS CI (2026-12-18)
 

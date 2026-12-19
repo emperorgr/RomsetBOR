@@ -26,7 +26,7 @@ options with system SDL2/OpenGL; self-update and its options are Windows-only.
 | `--cheat-health` | Keep player health at the model maximum (main engines). |
 | `--cheat-onehit` | Leave enemies at 1 HP so the first hit kills them (main engines). |
 | `--unlock-secrets` | Make secret/hidden playable characters selectable, including `know` models (main engines). |
-| `--start-as <character>` | Skip the select screen and start P1 as that model; a missing model falls back to the normal select screen and is logged. |
+| `--start-as <character>` | Skip the select screen and start P1 as that model; `random` picks a seeded random selectable player; a missing model falls back to the normal select screen and is logged. |
 | `--cheat-status <file>` | Append JSON `cheat_state` lines (lives, credits, health, enemies, one-hit kills) for tests and Romset Studio. |
 | `--list-characters <pak\|dir>` | Print playable characters as JSON and exit (no game launch). |
 | `--skip-intro` | Skip the startup logo and the mod's intro scene(s). |
@@ -338,7 +338,11 @@ Studio and the hidden tests read these lines.
 * `--start-as <character>` (`start_as=<character>`) matches the model name or
   the `models.txt` alias, loads it when it is a `know` model, writes it into
   the skip-select slot and starts P1 with it. If it is not a playable model,
-  the normal select screen is used and the attempt is logged.
+  the normal select screen is used and the attempt is logged. The special
+  value `--start-as random` picks a truly random selectable player model using
+  a fresh per-run seed (mix of PID and address) and logs the seed and chosen
+  model; set `ROMBOR_START_AS_SEED=<n>` to reproduce a specific pick. The
+  placeholder/randomizer model literally named `random` is not chosen.
 * `--list-characters <pak|dir>` prints
   `{"source":...,"count":N,"characters":[{"name","alias","path","icon","secret","hidden","load"}]}`
   for every `type player` model; it reads `data/models.txt` and the model files

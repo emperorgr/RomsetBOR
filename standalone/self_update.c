@@ -19,7 +19,7 @@
 #include "self_update.h"
 
 #ifndef ROMSETBOR_VERSION
-#define ROMSETBOR_VERSION "1.0 beta"
+#define ROMSETBOR_VERSION "1.0 beta 2"
 #endif
 
 #define SU_API_DEFAULT "https://api.github.com"
@@ -935,7 +935,26 @@ static int parse_version(const char *text, SuVer *v)
         }
         tok[len] = 0;
         if (len)
-            su_copy(v->pre[v->pre_count++], sizeof(v->pre[0]), tok);
+        {
+            size_t piece_start = 0, piece_i;
+            for (piece_i = 1; piece_i <= len; piece_i++)
+            {
+                int boundary = (piece_i == len) ||
+                    (isdigit((unsigned char)tok[piece_i]) != isdigit((unsigned char)tok[piece_i - 1]));
+                if (boundary)
+                {
+                    char piece[32];
+                    size_t piece_len = piece_i - piece_start;
+                    if (piece_len >= sizeof(piece))
+                        piece_len = sizeof(piece) - 1;
+                    memcpy(piece, tok + piece_start, piece_len);
+                    piece[piece_len] = 0;
+                    if (piece_len && v->pre_count < 8)
+                        su_copy(v->pre[v->pre_count++], sizeof(v->pre[0]), piece);
+                    piece_start = piece_i;
+                }
+            }
+        }
         while (*q == '.' || *q == '-' || *q == '_' || *q == ' ')
             q++;
     }
@@ -1147,7 +1166,7 @@ static int http_get_common(const char *url0, unsigned char **mem_out, size_t *me
     }
     su_copy(url, sizeof(url), url0);
 
-    hSession = WinHttpOpen(L"RomsetBOR/1.0 beta",
+    hSession = WinHttpOpen(L"RomsetBOR/1.0 beta 2",
                            WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
                            WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
     if (!hSession)
@@ -1163,7 +1182,7 @@ static int http_get_common(const char *url0, unsigned char **mem_out, size_t *me
         wchar_t whost[256], wpath[4096];
         HINTERNET hConnect = NULL, hRequest = NULL;
         static const wchar_t headers[] =
-            L"Accept: application/vnd.github+json\r\nUser-Agent: RomsetBOR/1.0 beta\r\n";
+            L"Accept: application/vnd.github+json\r\nUser-Agent: RomsetBOR/1.0 beta 2\r\n";
         DWORD status = 0, slen = sizeof(status);
         int got = 0;
 

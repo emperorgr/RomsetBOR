@@ -1,17 +1,17 @@
-# RomsetBOR 1.0 beta
+# RomsetBOR 1.0 beta 2
 
 **RomsetBOR** is a multi-engine OpenBOR host: one program that carries several
 official OpenBOR engine builds and starts each game with the build it was
 designed for. The engine is chosen from a `[ob<build>]` file-name tag, from the
 game's contents (`--detect-build`), or by hand (`--engine`). Version **1.0
-beta** is the first public release of the fork.
+beta 2** is the second public release of the fork.
 
 RomsetBOR is a fork of **FartsBOR** and **OpenBOR**, made for **Romset Studio**
 but fully usable standalone. Repository:
 <https://github.com/emperorgr/RomsetBOR>.
 
 RomsetBOR is an independent project and is not affiliated with or endorsed by
-the OpenBOR Team, Senile Team or the FartsBOR author. The **1.0 beta** label is
+the OpenBOR Team, Senile Team or the FartsBOR author. The **1.0 beta 2** label is
 the RomsetBOR release label; Romset Studio keeps its own version 1.0.0 and
 every bundled engine keeps its own upstream build number.
 
@@ -20,16 +20,16 @@ every bundled engine keeps its own upstream build number.
 Release assets are attached to the GitHub release and listed in
 `SHA256SUMS.txt`:
 
-* `RomsetBOR-1.0-beta-win64.zip` — Windows x64, 7 main engines plus the 43-build
+* `RomsetBOR-1.0-beta2-win64.zip` — Windows x64, 7 main engines plus the 43-build
   full executable, libretro cores, updater, shaders and docs.
-* `romsetbor-1.0-beta-linux-x64.tar.gz` — Linux x64 **BETA** standalone build
+* `romsetbor-1.0-beta2-linux-x64.tar.gz` — Linux x64 **BETA** standalone build
   with the 7 main engines.
-* `romsetbor-1.0-beta-macos-arm64.zip` (and `romsetbor-1.0-beta-macos-x64.zip`
+* `romsetbor-1.0-beta2-macos-arm64.zip` (and `romsetbor-1.0-beta2-macos-x64.zip`
   when built) — macOS **BETA** standalone builds with the 7 main engines.
 
 ### Windows x64 (supported)
 
-1. Extract `RomsetBOR-1.0-beta-win64.zip` to any folder. Keep `romsetbor.exe`,
+1. Extract `RomsetBOR-1.0-beta2-win64.zip` to any folder. Keep `romsetbor.exe`,
    `romsetbor_full.exe`, the `.dll`/`.info` files, `romsetbor-updater.exe`,
    `gamecontrollerdb.txt`, `shaders/` and `docs/` together.
 2. Run a game:
@@ -68,8 +68,8 @@ Windows-only); download new releases manually.
 2. Extract and run:
 
    ```sh
-   tar -xzf romsetbor-1.0-beta-linux-x64.tar.gz
-   cd romsetbor-1.0-beta-linux-x64
+   tar -xzf romsetbor-1.0-beta2-linux-x64.tar.gz
+   cd romsetbor-1.0-beta2-linux-x64
    chmod +x romsetbor
    ./romsetbor --version
    ./romsetbor "/path/to/My Game.pak"
@@ -132,11 +132,11 @@ maintainer. Treat them as BETA and report problems through GitHub Issues.
 * Each engine writes its settings, saves and logs below `OpenBOR/<engine>/`;
   saves are not portable between engine builds.
 
-## What's new in 1.0 beta
+## What's new in 1.0 beta 2
 
 Everything below was added after the FartsBOR fork; see
 [CHANGES.md](CHANGES.md) for the full dated list and
-[RELEASE-NOTES-1.0-beta.md](RELEASE-NOTES-1.0-beta.md) for the release summary.
+[RELEASE-NOTES-1.0-beta2.md](RELEASE-NOTES-1.0-beta2.md) for the release summary.
 
 ### Engine choice, builds and detection
 
@@ -289,7 +289,7 @@ Windows standalone build.
 | `--cheat-health` | Keep player health at the model maximum (main builds and 6330). |
 | `--cheat-onehit` | Enemies stay at 1 HP, so the first hit kills (main builds and 6330). |
 | `--unlock-secrets` | Make secret/hidden playable models selectable (main builds and 6330). |
-| `--start-as <name>` | Skip the select screen and start P1 as this model. |
+| `--start-as <name>` | Skip the select screen and start P1 as this model; `random` picks a seeded random selectable player. |
 | `--cheat-status <file>` | Append JSON cheat/state lines for tests and Romset Studio. |
 | `--list-characters <pak\|dir>` | Print playable characters as JSON and exit. |
 | `--translation <file>` | Load a UTF-8 translation table. |
@@ -326,7 +326,7 @@ Windows standalone build.
 | `--no-rumble` | Disable controller rumble. |
 | `--save-dir <dir>` | Where `OpenBOR/` is written (default: next to the executable on Windows). |
 | `-h`, `--help` | Usage. |
-| `-v`, `--version` | Print `RomsetBOR 1.0 beta - based on OpenBOR`. |
+| `-v`, `--version` | Print `RomsetBOR 1.0 beta 2 - based on OpenBOR`. |
 
 See [docs/ROMSETBOR_OPTIONS.md](docs/ROMSETBOR_OPTIONS.md) for the complete
 option reference, `romsetbor.ini`, controller bindings, macros, screenshots,
@@ -433,6 +433,17 @@ SHA-256 hashes into the release `SHA256SUMS.txt`.
   direct cheats, unlock and start-as; the other extra builds do not provide
   direct cheats, unlock/start-as, translation, F1/F2 overlays or auto-capture.
   Detection and `--list-characters` work for every build.
+* **Custom-engine containers are not supported**: games packaged with Enigma
+  Virtual Box (`EVB` magic / `.enigma1`/`.enigma2` sections or embedded in a
+  custom executable) or other non-PACK/SPAK containers are listed as
+  **not supported (custom engine)**. The five known no-`.pak` titles are
+  Downtown Nekketsu Monogatari Demo, FINAL DOUBLE DRAGON v2.2, New Double
+  Dragon IV, Ninja Warriors Again RX and Power Rangers It's Morphin' Time.
+* **Zero-byte `.pak` files are broken downloads**, not empty games; the six
+  known placeholder `.pak` files from the incoming batch (Avengers Template 2,
+  Demon Sluga 2021-10-09, FightForever — Demo 4.7 final, Mass Effect - Dark
+  Corners of the Galaxy 0.5, Openbor Sailormoon 2022.06.24 and Shinobi III
+  v0.5) cannot be loaded.
 * **SPAK** is read-only and implemented natively only in 3711 and 4153.
   Unknown/encrypted containers are reported as unreadable; arbitrary paks are
   never decrypted.
@@ -467,7 +478,7 @@ SHA-256 hashes into the release `SHA256SUMS.txt`.
 
 Report bugs and BETA feedback through GitHub Issues:
 <https://github.com/emperorgr/RomsetBOR/issues>. Please include the RomsetBOR
-version (1.0 beta), platform, engine build if known, game name, steps to
+version (1.0 beta 2), platform, engine build if known, game name, steps to
 reproduce and relevant log/output excerpts. Do not attach copyrighted game
 paks.
 
@@ -488,5 +499,5 @@ See [CREDITS.md](CREDITS.md) for the full list and the third-party libraries
 actually linked into the release. The OpenBOR BSD 3-clause licence is kept in
 [LICENSE](LICENSE); [README-OpenBOR.md](README-OpenBOR.md) is the upstream
 readme. See [CHANGES.md](CHANGES.md) for everything since the FartsBOR fork and
-[RELEASE-NOTES-1.0-beta.md](RELEASE-NOTES-1.0-beta.md) for the 1.0 beta release
+[RELEASE-NOTES-1.0-beta2.md](RELEASE-NOTES-1.0-beta2.md) for the 1.0 beta 2 release
 summary.
