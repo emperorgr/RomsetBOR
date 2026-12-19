@@ -38,6 +38,9 @@ options with system SDL2/OpenGL; self-update and its options are Windows-only.
 | `--ff-toggle` | Fast-forward is a toggle instead of hold. |
 | `--quick-exit` | Enable quick exit: configured key or Select+Start held 2 s saves settings and closes, skipping quit/outro. |
 | `--quick-exit-key <key>` | Quick-exit key (default `Esc`). |
+| `--rewind` | Enable in-memory rewind history (default **OFF**; see [savestates.md](savestates.md)). |
+| `--rewind-key <key>` | Hold to rewind while enabled (default `Backspace`, SDL key name). |
+| `--state-slot <1-10>` | Active save-state slot for F5/F7 and the F1 menu (default `1`). |
 | `--skip-outro` | Skip the quit/credits outro where the engine has one. |
 | `--skip-endings` | Skip trailing ending cut scenes, final Hall of Fame and credits. Off by default. |
 | `--check-updates-at-startup` | Windows-only: check release metadata once at startup (config key `check_updates_at_startup`, OFF by default). Only metadata is read; nothing is downloaded automatically. |
@@ -112,7 +115,8 @@ Recognised keys: `engine`, `fullscreen`, `scale`, `gamma`, `analog`, `rumble`,
 `macros` (`macro_file`/`macros_file`), `macro_test`,
 `skip_intro`, `auto_start`,
 `fast_forward_key` (`ff_key`), `ff_speed`, `ff_toggle`, `quick_exit`,
-`quick_exit_key`, `skip_outro`, `skip_endings`, `check_updates_at_startup`
+`quick_exit_key`, `rewind`, `rewind_key`, `state_slot` (`savestate_slot`),
+`skip_outro`, `skip_endings`, `check_updates_at_startup`
 (`check_updates`), `translation` /
 `translation_file`, `dump_text` / `dump_text_file`, `video_driver`, `shader`,
 `shader_preset`, `shader_auto`, `scale_mode`, `aspect`, `capture_dir`,
@@ -136,6 +140,35 @@ Default keyboard (player 1), unchanged from earlier builds:
 | `Enter` | Start |
 | `Right Shift` | Select (engine menus) |
 | `Esc` | Quit |
+| `F1` | Options/move list (pauses; save/load/slot/rewind entries and player 1-4 move list) |
+| `F5` | Save game state to the active slot |
+| `F6` | Select the next save-state slot (1-10) |
+| `F7` | Load the active slot |
+| Hold `Backspace` | Rewind while rewind is enabled (`--rewind`, `rewind=on` or F1 option) |
+
+## Save states and rewind
+
+`romsetbor.exe` has 10 per-engine save-state slots in
+`<save dir>/OpenBOR/<engine>/Saves/state_slot_NN.rbst`, with F5 save, F6 next
+slot, F7 load and F1 menu entries. Loading checks the engine id, original pak
+hash/size and format version and refuses mismatches with an on-screen message.
+Rewind is **OFF by default**; enable it with `--rewind` / `rewind=on` or the F1
+option, hold `Backspace` (or `--rewind-key`) to step back about 3 seconds, and
+release to resume.
+
+Save states cover the seven main engines (`3711`, `4153`, `6391`, `7555`,
+`7735`, `8025`, `8025_webm`) and full-build extra `6330`; other extra engines
+report save states unavailable with no change to gameplay. The standalone
+executable disables ASLR so states also work after restarting the program with
+the same build and pak.
+
+A deliberately damaged PACK signature is repaired in memory when the directory
+validates (version 0, contiguous exhaustive table, two verified GIF/PNG image
+records), using a private cached copy under `OpenBOR/pakcache/` while the
+original file stays untouched. An optional per-game `<game.pak>.ini` supports
+`header_size`, `byte_range`, `word_swap`, `repair`, and `engine`/`build`
+detection hints; sibling `<stem>.anybor` `[overrides] engine=` hints are also
+recognised. See [savestates.md](savestates.md) for formats and limits.
 
 ## Controller database
 

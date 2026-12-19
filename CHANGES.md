@@ -7,6 +7,27 @@ engines keep their own upstream build numbers.
 
 ## RomsetBOR 1.0 beta 2 (2026-12-19)
 
+* **Save states, rewind, pak repair and detection hints (AnyBOR ideas)**:
+  * 10 save-state slots per main engine (3711 4153 6391 7555 7735 8025
+    8025_webm, plus full-build 6330): F5 save, F6 next slot, F7 load, F1
+    menu entries; state files live in the active engine's writable Saves dir as
+    state_slot_NN.rbst, record format version + engine id + original pak
+    hash/size, and refuse mismatched loads with an on-screen/log message.
+  * Rewind is OFF by default; --rewind / rewind=on / F1 option enables an
+    in-memory ~3 s page-shared history; hold Backspace (--rewind-key) to
+    rewind and release to resume.
+  * Optional per-game <game>.pak.ini header/byte-range/word-swap transforms
+    and in-memory damaged-PACK signature repair on a validated directory with
+    GIF/PNG anchors (private cache copy under OpenBOR/pakcache/; source pak
+    untouched). Optional engine=/.anybor hints, UTF-16LE executable build
+    tags and bounded multi-executable scanning added to detection.
+  * Research in logs/savestates/research.md; docs in docs/savestates.md and
+    docs/ROMSETBOR_OPTIONS.md; AnyBOR (retrodiv, BSD-3-Clause) credited in
+    CREDITS.md. Verified mid-level save/load (same process and after
+    restarting the engine) on 5+ games across engines, rewind on 2 games, pak
+    repair/transforms on corrupted/transformed copies, 15-game regression,
+    macros/capture/auto-start smoke, and 0-warning main/full standalone and
+    libretro DLL builds; installed with backup.
 * **Auto-capture stage and game-over fixes (`--capture-timeout`, `--capture-force-gameover`)**:
   * Short stage/mode menus (about 61 frames on A Tale Of Vengeance) were
     dismissed by the bot's Start tap before five stability offers could pass.

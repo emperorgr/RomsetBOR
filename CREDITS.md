@@ -28,12 +28,29 @@ BSD 3-clause licence; the original notice is the first part of `LICENSE`.
   those features and adds the release/64-bit/compatibility work described in
   `CHANGES.md`.
 
+## AnyBOR
+
+* **retrodiv** - AnyBOR (<https://github.com/retrodiv/AnyBOR-libretro>),
+  BSD-3-Clause. RomsetBOR's save-state/rewind and pak-preparation work reuses
+  AnyBOR's design ideas and adapted logic: fixed virtual-address engine arena
+  with wrapped allocations, snapshotting writable engine sections plus complete
+  heap plus live coroutine stack, peak-aware state capacities, engine/build/pak
+  identity checks, preserving OS handles across restores, automatic repair of a
+  damaged PACK signature only after directory + GIF/PNG anchor validation, and
+  engine auto-detection hints (adjacent executable candidates, explicit content
+  overrides, bounded executable scanning). See common/fb_savestate.c,
+  common/pak_prepare.c, common/detect.c and logs/savestates/research.md.
+  AnyBOR's own glue/port files carried the BSD-3-Clause notice
+  "Copyright (c) 2026 retrodiv <retrodiv@proton.me>"; no code was taken from
+  engine 3400's separately licensed sources.
+
 ## RomsetBOR
 
 * **Romset Studio / RomsetBOR contributors** — RomsetBOR naming and release
   packaging, native x86_64 Windows builds, the PNG `UInt64`/64-bit fix,
   SPAK reader, pak-offset shim, 64-bit PAK32 support, per-game compatibility
-  profiles, gameplay test, libretro core packaging and this documentation.
+  profiles, gameplay test, libretro core packaging, save states/rewind, pak
+  signature repair/transforms and this documentation.
 
 RomsetBOR is an independent project. It is not affiliated with or endorsed by
 the OpenBOR Team, Senile Team or the FartsBOR author. "Romset Studio" keeps its
