@@ -1,17 +1,17 @@
-# RomsetBOR 1.0 beta 3
+# RomsetBOR 1.0 beta 4
 
 **RomsetBOR** is a multi-engine OpenBOR host: one program that carries several
 official OpenBOR engine builds and starts each game with the build it was
 designed for. The engine is chosen from a `[ob<build>]` file-name tag, from the
 game's contents (`--detect-build`), or by hand (`--engine`). Version **1.0
-beta 3** is the third public release of the fork.
+beta 4** is the fourth public release of the fork.
 
 RomsetBOR is a fork of **FartsBOR** and **OpenBOR**, made for **Romset Studio**
 but fully usable standalone. Repository:
 <https://github.com/emperorgr/RomsetBOR>.
 
 RomsetBOR is an independent project and is not affiliated with or endorsed by
-the OpenBOR Team, Senile Team or the FartsBOR author. The **1.0 beta 3** label is
+the OpenBOR Team, Senile Team or the FartsBOR author. The **1.0 beta 4** label is
 the RomsetBOR release label; Romset Studio keeps its own version 1.0.0 and
 every bundled engine keeps its own upstream build number.
 
@@ -20,37 +20,37 @@ every bundled engine keeps its own upstream build number.
 Release assets are attached to the GitHub release and listed in
 `SHA256SUMS.txt`:
 
-* `RomsetBOR-1.0-beta3-win64.zip` — Windows x64, 7 main engines plus the 43-build
+* `RomsetBOR-1.0-beta4-win64.zip` — Windows x64 (supported), 7 main engines plus the 43-build
   full executable, libretro cores, updater, shaders and docs.
-* `romsetbor-1.0-beta3-linux-x64.tar.gz` — Linux x64 **BETA** standalone build
+* `romsetbor-1.0-beta4-linux-x64.tar.gz` — Linux x64 **BETA, untested** standalone build
   with the 7 main engines.
-* `romsetbor-1.0-beta3-linux-arm64.tar.gz` — Linux ARM64 **BETA, untested**
+* `romsetbor-1.0-beta4-linux-arm64.tar.gz` — Linux ARM64 **BETA, untested**
   standalone build (Raspberry Pi 64-bit / ARM64 handhelds).
-* `romsetbor-1.0-beta3-macos-arm64.zip` (and `romsetbor-1.0-beta3-macos-x64.zip`
-  when built) — macOS **BETA** standalone builds with the 7 main engines.
-* `romsetbor-1.0-beta3-libretro-linux-x64.zip`,
-  `romsetbor-1.0-beta3-libretro-linux-arm64.zip`,
-  `romsetbor-1.0-beta3-libretro-macos-arm64.zip`,
-  `romsetbor-1.0-beta3-libretro-macos-x64.zip` — **BETA, untested** RetroArch
+* `romsetbor-1.0-beta4-macos-arm64.zip` (and `romsetbor-1.0-beta4-macos-x64.zip`
+  when built) — macOS **BETA, untested** standalone builds with the 7 main engines.
+* `romsetbor-1.0-beta4-libretro-linux-x64.zip`,
+  `romsetbor-1.0-beta4-libretro-linux-arm64.zip`,
+  `romsetbor-1.0-beta4-libretro-macos-arm64.zip`,
+  `romsetbor-1.0-beta4-libretro-macos-x64.zip` — **BETA, untested** RetroArch
   cores (7 main engines) with `.info` files.
-* `romsetbor-1.0-beta3-libretro-android-arm64.zip` — **BETA, untested,
+* `romsetbor-1.0-beta4-libretro-android-arm64.zip` — **BETA, untested,
   best-effort** RetroArch Android arm64 core (`romsetbor_libretro_android.so`,
   Android 8.0+) with `.info`; built when the Android CI job succeeds.
-* `romsetbor-1.0-beta3-libretro-windows-x64.zip` — **BETA** Windows x64
+* `romsetbor-1.0-beta4-libretro-windows-x64.zip` — **BETA, untested** Windows x64
   libretro-only package (`romsetbor_libretro.dll` + `.info`, plus the 43-engine
   `romsetbor_full_libretro.dll` + `.info`), built locally and attached to the
-  release by hand; the same DLLs are also in `RomsetBOR-1.0-beta3-win64.zip`.
+  release by hand; the same DLLs are also in `RomsetBOR-1.0-beta4-win64.zip`.
 
 ### Platform table
 
 | Platform | Packages | Status |
 |---|---|---|
-| Windows x64 | `RomsetBOR-1.0-beta3-win64.zip`, `romsetbor-1.0-beta3-libretro-windows-x64.zip` (local) | **Supported** (standalone), **BETA** (libretro) |
-| Linux x64 | `romsetbor-1.0-beta3-linux-x64.tar.gz`, `romsetbor-1.0-beta3-libretro-linux-x64.zip` | **BETA** (CI-built) |
-| Linux ARM64 (Raspberry Pi 64-bit, ARM64 handhelds) | `romsetbor-1.0-beta3-linux-arm64.tar.gz`, `romsetbor-1.0-beta3-libretro-linux-arm64.zip` | **BETA, untested** (best-effort CI) |
-| macOS arm64 / x64 | `romsetbor-1.0-beta3-macos-{arm64,x64}.zip`, `romsetbor-1.0-beta3-libretro-macos-{arm64,x64}.zip` | **BETA, untested**, unsigned (x64 best-effort CI) |
-| Android arm64 (RetroArch) | `romsetbor-1.0-beta3-libretro-android-arm64.zip` | **BETA, untested**, best-effort CI, Android 8.0+ |
-| RetroArch (Linux/macOS/Windows/Android) | matching `romsetbor-1.0-beta3-libretro-<platform>.zip` | **BETA, untested** (Windows DLLs already in Windows zip) |
+| Windows x64 | `RomsetBOR-1.0-beta4-win64.zip`, `romsetbor-1.0-beta4-libretro-windows-x64.zip` (local) | **Supported** (standalone), **BETA, untested** (libretro) |
+| Linux x64 | `romsetbor-1.0-beta4-linux-x64.tar.gz`, `romsetbor-1.0-beta4-libretro-linux-x64.zip` | **BETA, untested** (CI-built) |
+| Linux ARM64 (Raspberry Pi 64-bit, ARM64 handhelds) | `romsetbor-1.0-beta4-linux-arm64.tar.gz`, `romsetbor-1.0-beta4-libretro-linux-arm64.zip` | **BETA, untested** (best-effort CI) |
+| macOS arm64 / x64 | `romsetbor-1.0-beta4-macos-{arm64,x64}.zip`, `romsetbor-1.0-beta4-libretro-macos-{arm64,x64}.zip` | **BETA, untested**, unsigned (x64 best-effort CI) |
+| Android arm64 (RetroArch) | `romsetbor-1.0-beta4-libretro-android-arm64.zip` | **BETA, untested**, best-effort CI, Android 8.0+ |
+| RetroArch (Linux/macOS/Windows/Android) | matching `romsetbor-1.0-beta4-libretro-<platform>.zip` | **BETA, untested** (Windows DLLs already in Windows zip) |
 
 Detailed install notes for Raspberry Pi, Linux handhelds, RetroArch and
 Android are in [docs/BETA-PLATFORMS.md](docs/BETA-PLATFORMS.md); all of those
@@ -58,7 +58,7 @@ platforms are marked **BETA/untested**.
 
 ### Windows x64 (supported)
 
-1. Extract `RomsetBOR-1.0-beta3-win64.zip` to any folder. Keep `romsetbor.exe`,
+1. Extract `RomsetBOR-1.0-beta4-win64.zip` to any folder. Keep `romsetbor.exe`,
    `romsetbor_full.exe`, the `.dll`/`.info` files, `romsetbor-updater.exe`,
    `gamecontrollerdb.txt`, `shaders/` and `docs/` together.
 2. Run a game:
@@ -90,9 +90,9 @@ platforms are marked **BETA/untested**.
    after exit, backing up to `backups\updates\<timestamp>\`.
 5. Verify downloads against the release `SHA256SUMS.txt`.
 
-### Linux x64 (BETA)
+### Linux x64 (BETA, untested)
 
-The Linux build is CI-built and marked **BETA**; the Windows build is the
+The Linux build is CI-built and marked **BETA, untested**; the Windows build is the
 primary tested release. Self-update is not available on Linux (it is
 Windows-only); download new releases manually.
 
@@ -107,8 +107,8 @@ Windows-only); download new releases manually.
 2. Extract and run:
 
    ```sh
-   tar -xzf romsetbor-1.0-beta3-linux-x64.tar.gz
-   cd romsetbor-1.0-beta3-linux-x64
+   tar -xzf romsetbor-1.0-beta4-linux-x64.tar.gz
+   cd romsetbor-1.0-beta4-linux-x64
    chmod +x romsetbor
    ./romsetbor --version
    ./romsetbor "/path/to/My Game.pak"
@@ -160,7 +160,7 @@ ARM and musl-only images are not supported.
 
 1. Install the SDL2/OpenGL runtime (`libsdl2-2.0-0 libgl1 libgl1-mesa-dri` on
    Debian/Ubuntu).
-2. Extract `romsetbor-1.0-beta3-linux-arm64.tar.gz`, `chmod +x romsetbor` and
+2. Extract `romsetbor-1.0-beta4-linux-arm64.tar.gz`, `chmod +x romsetbor` and
    run `./romsetbor --version`. Use `--save-dir ~/.romsetbor` (or a writable
    SD-card directory) on read-only/portable setups, and `--video-driver sdl`
    if OpenGL is unavailable.
@@ -180,7 +180,7 @@ arm64/x64), `romsetbor_libretro.dll` (Windows x64) and
 directory (for Android keep the `_android.so` name; build targets Android 8.0+
 / API 26 arm64 only), then select **Load Core → RomsetBOR** and load a `.pak`,
 unpacked game folder or single-game `.zip` by full path. On Windows the DLLs
-are already inside `RomsetBOR-1.0-beta3-win64.zip`; the separate Windows
+are already inside `RomsetBOR-1.0-beta4-win64.zip`; the separate Windows
 libretro zip is built locally with `tools/build-libretro-windows-release.sh`
 and attached at release time with `tools/attach-release-asset.sh` (see
 [docs/BETA-PLATFORMS.md](docs/BETA-PLATFORMS.md)). All libretro builds remain
@@ -205,14 +205,17 @@ and attached at release time with `tools/attach-release-asset.sh` (see
 * Each engine writes its settings, saves and logs below `OpenBOR/<engine>/`;
   saves are not portable between engine builds.
 
-## What's new in 1.0 beta 3
+## What's new in 1.0 beta 4
 
 Everything below was added after the FartsBOR fork; see
 [CHANGES.md](CHANGES.md) for the full dated list and
-[RELEASE-NOTES-1.0-beta3.md](RELEASE-NOTES-1.0-beta3.md) for the release summary.
+[RELEASE-NOTES-1.0-beta4.md](RELEASE-NOTES-1.0-beta4.md) for the release summary.
 
-### New in 1.0 beta 3
+### New in 1.0 beta 4
 
+* **New platforms (BETA, untested)** — Linux ARM64 standalone and libretro cores
+  for Linux x64, Linux ARM64, macOS arm64/x64, Android arm64 and Windows x64;
+  see [docs/BETA-PLATFORMS.md](docs/BETA-PLATFORMS.md).
 * **Loose folders, ZIP games and licence file** — unpacked game folders
   (a folder with `data/models.txt`, or its `data` folder) and single-game
   `.zip` files (one `.pak` inside or one `data/` tree) work in the standalone
@@ -250,8 +253,8 @@ Everything below was added after the FartsBOR fork; see
   Dragons).
 * **Capture fixes** — reliable stage/game-over capture, `--capture-timeout`
   and `--capture-force-gameover`.
-* **Version / updater / tested games** — release label **1.0 beta 3**, tag
-  `v1.0-beta3` (semver `1.0.0-beta.3`); tested games now **523** recorded
+* **Version / updater / tested games** — release label **1.0 beta 4**, tag
+  `v1.0-beta4` (semver `1.0.0-beta.4`); tested games now **523** recorded
   games with **521** gameplay passes and 294 passing all recorded tests; see
   [docs/TESTED-GAMES.md](docs/TESTED-GAMES.md).
 
@@ -459,7 +462,7 @@ Windows standalone build.
 | `--save-dir <dir>` | Where `OpenBOR/` is written (default: next to the executable on Windows). |
 | `--licenses` | Print the embedded `LICENSES.txt` notice/credits/dependency licence text and exit. |
 | `-h`, `--help` | Usage. |
-| `-v`, `--version` | Print `RomsetBOR 1.0 beta 3 - based on OpenBOR`. |
+| `-v`, `--version` | Print `RomsetBOR 1.0 beta 4 - based on OpenBOR`. |
 
 See [docs/ROMSETBOR_OPTIONS.md](docs/ROMSETBOR_OPTIONS.md) for the complete
 option reference, `romsetbor.ini`, controller bindings, macros, screenshots,
@@ -645,7 +648,7 @@ The Windows libretro zip is built locally and attached by hand as described in
 
 Report bugs and BETA feedback through GitHub Issues:
 <https://github.com/emperorgr/RomsetBOR/issues>. Please include the RomsetBOR
-version (1.0 beta 3), platform, engine build if known, game name, steps to
+version (1.0 beta 4), platform, engine build if known, game name, steps to
 reproduce and relevant log/output excerpts. Do not attach copyrighted game
 paks.
 
@@ -670,5 +673,5 @@ the binaries (`--licenses`) and copied to the writable save directory on first
 run when missing or outdated. The OpenBOR BSD 3-clause licence is kept in
 [LICENSE](LICENSE); [README-OpenBOR.md](README-OpenBOR.md) is the upstream
 readme. See [CHANGES.md](CHANGES.md) for everything since the FartsBOR fork and
-[RELEASE-NOTES-1.0-beta3.md](RELEASE-NOTES-1.0-beta3.md) for the 1.0 beta 3 release
+[RELEASE-NOTES-1.0-beta4.md](RELEASE-NOTES-1.0-beta4.md) for the 1.0 beta 4 release
 summary.

@@ -720,7 +720,7 @@ RETRO_API void retro_get_system_info(struct retro_system_info *info)
 #ifndef OB_BUILD_FLAVOR
 #define OB_BUILD_FLAVOR ""
 #endif
-    info->library_version  = "1.0 beta 3 multi-engine" OB_BUILD_FLAVOR GIT_VERSION;
+    info->library_version  = "1.0 beta 4 multi-engine" OB_BUILD_FLAVOR GIT_VERSION;
     info->valid_extensions = "pak|zip";
     info->need_fullpath    = true;
     info->block_extract    = false;

@@ -71,7 +71,7 @@
 
 #define MAX_PORTS 4
 #ifndef ROMSETBOR_VERSION
-#define ROMSETBOR_VERSION "1.0 beta 3"
+#define ROMSETBOR_VERSION "1.0 beta 4"
 #endif
 
 /* Self-update is compiled out of non-Windows builds (Windows only). */

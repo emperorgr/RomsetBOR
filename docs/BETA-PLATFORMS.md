@@ -2,9 +2,9 @@
 
 **Everything on this page is BETA and untested by the release maintainer**
 unless a section explicitly says otherwise. **Windows x64 remains the primary
-tested release.** The Linux x64 and macOS builds are CI-built; Linux ARM64,
-macOS x64, Raspberry Pi, Linux handhelds, RetroArch and Android packages are
-build-verified only (and Android/ARM64 are best-effort). Please report issues
+tested release.** The CI-built Linux x64/ARM64, macOS arm64/x64, libretro
+core and Android packages are build-verified only (Linux ARM64, macOS x64 and
+Android are best-effort). Please report issues
 through GitHub Issues with your OS/device, CPU architecture and RetroArch
 version: <https://github.com/emperorgr/RomsetBOR/issues>.
 
@@ -12,17 +12,17 @@ version: <https://github.com/emperorgr/RomsetBOR/issues>.
 
 | Artifact | Contents | Status |
 |---|---|---|
-| `romsetbor-1.0-beta3-linux-x64.tar.gz` | Standalone `romsetbor` (7 main engines), docs, shaders | BETA |
-| `romsetbor-1.0-beta3-linux-arm64.tar.gz` | Standalone `romsetbor` (7 main engines), docs, shaders, ARM64 | BETA, untested |
-| `romsetbor-1.0-beta3-macos-arm64.zip` | Standalone `romsetbor` (7 main engines), unsigned | BETA, untested |
-| `romsetbor-1.0-beta3-macos-x64.zip` | Standalone `romsetbor` (7 main engines), unsigned, best-effort | BETA, untested |
-| `romsetbor-1.0-beta3-libretro-linux-x64.zip` | `romsetbor_libretro.so` + `romsetbor_libretro.info` | BETA |
-| `romsetbor-1.0-beta3-libretro-linux-arm64.zip` | `romsetbor_libretro.so` + `romsetbor_libretro.info` | BETA, untested |
-| `romsetbor-1.0-beta3-libretro-macos-arm64.zip` | `romsetbor_libretro.dylib` + `romsetbor_libretro.info` | BETA, untested |
-| `romsetbor-1.0-beta3-libretro-macos-x64.zip` | `romsetbor_libretro.dylib` + `romsetbor_libretro.info` | BETA, untested |
-| `romsetbor-1.0-beta3-libretro-android-arm64.zip` | `romsetbor_libretro_android.so` + `romsetbor_libretro.info` (Android 8.0+) | BETA, untested, best-effort |
-| `romsetbor-1.0-beta3-libretro-windows-x64.zip` | `romsetbor_libretro.dll` + `romsetbor_full_libretro.dll` and their `.info` files; built locally, attached by hand at release time | BETA |
-| `RomsetBOR-1.0-beta3-win64.zip` | Windows standalone (7 + 43 engines), libretro DLLs, updater, shaders, docs | primary tested release |
+| `romsetbor-1.0-beta4-linux-x64.tar.gz` | Standalone `romsetbor` (7 main engines), docs, shaders | BETA, untested |
+| `romsetbor-1.0-beta4-linux-arm64.tar.gz` | Standalone `romsetbor` (7 main engines), docs, shaders, ARM64 | BETA, untested |
+| `romsetbor-1.0-beta4-macos-arm64.zip` | Standalone `romsetbor` (7 main engines), unsigned | BETA, untested |
+| `romsetbor-1.0-beta4-macos-x64.zip` | Standalone `romsetbor` (7 main engines), unsigned, best-effort | BETA, untested |
+| `romsetbor-1.0-beta4-libretro-linux-x64.zip` | `romsetbor_libretro.so` + `romsetbor_libretro.info` | BETA, untested |
+| `romsetbor-1.0-beta4-libretro-linux-arm64.zip` | `romsetbor_libretro.so` + `romsetbor_libretro.info` | BETA, untested |
+| `romsetbor-1.0-beta4-libretro-macos-arm64.zip` | `romsetbor_libretro.dylib` + `romsetbor_libretro.info` | BETA, untested |
+| `romsetbor-1.0-beta4-libretro-macos-x64.zip` | `romsetbor_libretro.dylib` + `romsetbor_libretro.info` | BETA, untested |
+| `romsetbor-1.0-beta4-libretro-android-arm64.zip` | `romsetbor_libretro_android.so` + `romsetbor_libretro.info` (Android 8.0+) | BETA, untested, best-effort |
+| `romsetbor-1.0-beta4-libretro-windows-x64.zip` | `romsetbor_libretro.dll` + `romsetbor_full_libretro.dll` and their `.info` files; built locally, attached by hand at release time | BETA, untested |
+| `RomsetBOR-1.0-beta4-win64.zip` | Windows standalone (7 + 43 engines), libretro DLLs, updater, shaders, docs | primary tested release |
 
 The Windows standalone zip also contains the same libretro DLLs; the separate
 `libretro-windows-x64.zip` is a convenience for RetroArch users who only want
@@ -42,8 +42,8 @@ similar); 32-bit Raspberry Pi OS and ARMv7 are not built.
    ```
 2. Extract the tarball and run:
    ```sh
-   tar -xzf romsetbor-1.0-beta3-linux-arm64.tar.gz
-   cd romsetbor-1.0-beta3-linux-arm64
+   tar -xzf romsetbor-1.0-beta4-linux-arm64.tar.gz
+   cd romsetbor-1.0-beta4-linux-arm64
    chmod +x romsetbor
    ./romsetbor --version
    ./romsetbor --save-dir ~/.romsetbor "/path/to/My Game.pak"
@@ -53,7 +53,7 @@ similar); 32-bit Raspberry Pi OS and ARMv7 are not built.
    software scaling. On Raspberry Pi 4/5 with a desktop session, GLES/GL
    drivers from the distribution package are used.
 4. Alternative on RetroArch/Lakka: use the ARM64 libretro package
-   `romsetbor-1.0-beta3-libretro-linux-arm64.zip` (see RetroArch notes below).
+   `romsetbor-1.0-beta4-libretro-linux-arm64.zip` (see RetroArch notes below).
    The standalone `romsetbor` does not run on Lakka's read-only root.
 
 ## Linux handhelds (ARM64) — BETA, untested
@@ -64,7 +64,7 @@ RG353/RG552/RK3566-class devices, or a 64-bit Ubuntu/Debian chroot). Firmware
 with a 32-bit userland, musl-only images or read-only roots cannot run this
 tarball.
 
-1. Copy `romsetbor-1.0-beta3-linux-arm64.tar.gz` to the device, extract it to
+1. Copy `romsetbor-1.0-beta4-linux-arm64.tar.gz` to the device, extract it to
    the SD card or home directory, `chmod +x romsetbor`.
 2. Install `libsdl2-2.0-0`, `libgl1` and `libgl1-mesa-dri` with the image's
    package manager if they are not already present.
@@ -75,7 +75,7 @@ tarball.
    `standalone/gamecontrollerdb.txt` is included; map pads with
    `--controls` / the F1 menu if the image's controller database differs.
 4. If your firmware runs RetroArch, prefer the libretro core
-   (`romsetbor-1.0-beta3-libretro-linux-arm64.zip`); the standalone binary is
+   (`romsetbor-1.0-beta4-libretro-linux-arm64.zip`); the standalone binary is
    not integrated into EmulationStation menus.
 
 The standalone binary is not built for 32-bit ARM, and self-update remains
@@ -94,7 +94,7 @@ Manual installation (RetroArch's online core downloader does not carry
 RomsetBOR):
 
 * **Linux x64 / Linux ARM64**: unzip the matching
-  `romsetbor-1.0-beta3-libretro-<platform>.zip` and copy
+  `romsetbor-1.0-beta4-libretro-<platform>.zip` and copy
   `romsetbor_libretro.so` and `romsetbor_libretro.info` into RetroArch's
   `cores/` directory (or `~/.config/retroarch/cores/`). On ARM pick
   `linux-arm64`, not `linux-x64`.
@@ -124,15 +124,15 @@ standalone release zip already contains the DLLs. Build it locally on Windows
 
 ```sh
 ./tools/build-libretro-windows-release.sh
-# -> dist/romsetbor-1.0-beta3-libretro-windows-x64.zip
+# -> dist/romsetbor-1.0-beta4-libretro-windows-x64.zip
 ```
 
 Then attach it to the existing release and merge its checksum into the release
 `SHA256SUMS.txt` (the same way the workflow merges CI artifacts):
 
 ```sh
-./tools/attach-release-asset.sh v1.0-beta3 \
-    dist/romsetbor-1.0-beta3-libretro-windows-x64.zip
+./tools/attach-release-asset.sh v1.0-beta4 \
+    dist/romsetbor-1.0-beta4-libretro-windows-x64.zip
 ```
 
 Do not create a new release for this asset; the existing release tag is reused.
@@ -143,13 +143,13 @@ RetroArch Android expects the core file name `romsetbor_libretro_android.so`.
 The CI `android-arm64` job cross-compiles the 7-engine core with Android NDK
 r28c for `arm64-v8a` / API 26 (Android 8.0+) and packages it with
 `romsetbor_libretro.info` as
-`romsetbor-1.0-beta3-libretro-android-arm64.zip`. The library is linked with
+`romsetbor-1.0-beta4-libretro-android-arm64.zip`. The library is linked with
 16 KiB page alignment (`-Wl,-z,max-page-size=16384`) for Android 15+ arm64
 devices.
 
 Install notes (untested):
 
-1. Unzip `romsetbor-1.0-beta3-libretro-android-arm64.zip`.
+1. Unzip `romsetbor-1.0-beta4-libretro-android-arm64.zip`.
 2. Copy `romsetbor_libretro_android.so` to RetroArch's cores directory
    (`RetroArch/cores/` on shared storage or the app's private data directory,
    depending on your RetroArch install) and `romsetbor_libretro.info` to the

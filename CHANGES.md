@@ -3,13 +3,42 @@
 Everything below happened after the FartsBOR fork, newest first within each
 group.
 
-## RomsetBOR 1.0 beta 3 — Phase B: more platforms via CI, libretro cores (2026-12-20)
+## RomsetBOR 1.0 beta 4 (2026-12-20)
+
+* **Loose folders and single-game ZIPs**: unpacked game folders (containing
+  `data/models.txt`, or the `data` folder itself) and single-game `.zip`
+  archives work wherever a `.pak` is accepted, in the standalone program and
+  libretro cores for the 7 main engines and the 43-build full core. Game
+  folders and ZIPs stay read-only; ZIPs extract to a hash-keyed, size-capped
+  cache under the writable save directory.
+* **LICENSES.txt and `--licenses`**: the combined OpenBOR / FartsBOR /
+  RomsetBOR / AnyBOR notice and bundled-dependency licences are embedded in
+  all executables and libretro cores, written to the writable save directory
+  on first run when missing or outdated, and printed exactly by `--licenses`.
+* **Memory sizing decision**: save-state snapshots size to the live arena heap
+  length and rewind uses page-shared dynamic snapshots capped at 192 MiB.
+  Per-game learned peak-heap sizing was deliberately skipped because it would
+  not reduce memory or save-state size without changing heap/restore
+  semantics; see the note in `docs/savestates.md`.
+* **New platforms (all BETA, untested)**: Linux ARM64 standalone; libretro
+  cores for Linux x64, Linux ARM64, macOS arm64, macOS x64, Android arm64 and
+  Windows x64; detailed install notes in
+  [docs/BETA-PLATFORMS.md](docs/BETA-PLATFORMS.md). Windows x64 standalone
+  remains the primary tested release.
+* **Version / updater**: release label **1.0 beta 4**, tag `v1.0-beta4`
+  (semver `1.0.0-beta.4`); the self-updater ranks beta 4 newer than beta 3.
+* **Builds / release**: rebuilt all 7 main + 36 extra engines (43 builds), both
+  standalone executables, both libretro DLLs and `romsetbor-updater.exe` with
+  zero warnings; Windows standalone and local Windows libretro release zips
+  rebuilt and smoke-tested (folder game, ZIP game, pak + save/load).
+
+## RomsetBOR 1.0 beta 4 — Phase B: more platforms via CI, libretro cores (2026-12-20)
 
 * **CI platforms (BETA/untested)**: `.github/workflows/release.yml` now also
-  builds a Linux ARM64 standalone package (`romsetbor-1.0-beta3-linux-arm64.tar.gz`,
+  builds a Linux ARM64 standalone package (`romsetbor-1.0-beta4-linux-arm64.tar.gz`,
   `ubuntu-24.04-arm`, best-effort) and libretro core packages for Linux x64,
   Linux ARM64, macOS arm64 and macOS x64 (`romsetbor_libretro.so`/`.dylib` +
-  `romsetbor_libretro.info` → `romsetbor-1.0-beta3-libretro-<platform>.zip`).
+  `romsetbor_libretro.info` → `romsetbor-1.0-beta4-libretro-<platform>.zip`).
   Linux ARM64, macOS x64 and Android jobs are best-effort
   (`continue-on-error`); release uploads still merge all produced packages
   into the release `SHA256SUMS.txt`.
@@ -22,12 +51,12 @@ group.
   cross-compiles the 7-engine core with Android NDK r28c for arm64-v8a / API 26
   (Android 8.0+), linked with 16 KiB page alignment, producing
   `romsetbor_libretro_android.so` packaged as
-  `romsetbor-1.0-beta3-libretro-android-arm64.zip` (with `.info`). No standalone
+  `romsetbor-1.0-beta4-libretro-android-arm64.zip` (with `.info`). No standalone
   Android app/APK or 32-bit/x86_64 ABI is built; the core has not been run on a
   device and the CI job is best-effort.
 * **Windows libretro-only zip (local)**: added
   `tools/build-libretro-windows-release.sh` to build and package
-  `romsetbor-1.0-beta3-libretro-windows-x64.zip` (main + full DLLs and `.info`
+  `romsetbor-1.0-beta4-libretro-windows-x64.zip` (main + full DLLs and `.info`
   files) locally with MSYS2 UCRT64, and `tools/attach-release-asset.sh` to
   attach it to an existing release and merge its SHA-256 into the release
   `SHA256SUMS.txt`. It is not created by CI because the DLLs already ship in
@@ -37,7 +66,7 @@ group.
   RetroArch/libretro (Linux/macOS/Windows/Android) install notes, all marked
   **BETA/untested**, plus Android limitations and local build instructions.
 
-## RomsetBOR 1.0 beta 3 — Phase A: loose folders, ZIP games, licence file (2026-12-20)
+## RomsetBOR 1.0 beta 4 — Phase A: loose folders, ZIP games, licence file (2026-12-20)
 
 * **Unpacked game folders (standalone + libretro)**:
   * A folder containing `data/models.txt` — or its `data` folder itself — is
@@ -100,11 +129,11 @@ group.
 * **Docs**: README, `docs/ROMSETBOR_OPTIONS.md`, `docs/savestates.md`,
   `LICENSES.txt`, `CHANGES.md` updated.
 * **Tests** (hidden desktop, `SDL_AUDIODRIVER=dummy`, keep-awake; logs in
-  `target\rs_logs\anybor2\`):
+  private test logs):
   * Clean 7-engine and 43-engine standalone + both libretro DLL builds with
     MSYS2 UCRT64 (`build_clean_*.log`, final incremental `build_final_*.log`):
     **0 warnings/errors**; `--list-engines` prints 7 / 43.
-  * Test folder games unpacked from copies of 3 S: paks (Golden Axe Myth
+  * Test folder games unpacked from copies of 3 library paks (Golden Axe Myth
     4153, Balance Of Power 3711, Pafman Demo 7735 including its `data` folder
     input) and a wrapper-folder data ZIP (Balance Of Power 3711; plus a
     `.pak`-inside ZIP on 3711): **Gameplay OK** on 4153/3711/7735; folder game
@@ -121,16 +150,18 @@ group.
     folders+zips, `--list-characters` folder/zip, libretro main/full cores
     loading folder and ZIP (frontend 600/900 frames, unload OK).
   * Macros smoke on Avengers Template 2 (8025, 69 triggers / 9 specials);
-    capture gameplay PNG + `capture.json`; 15-game S: pak regression on repo
+    capture gameplay PNG + `capture.json`; 15-game library pak regression on repo
     and installed binaries **15/15 Gameplay OK** (including 7 main engines).
   * `--licenses` exact-byte match with `LICENSES.txt` in both executables;
     save-dir write/outdated-update/no-rewrite-when-current verified.
-  * Installed to `D:\Downloads\mame folders\data\emulators\romsetbor` with
+  * Installed to the Romset Studio emulator's `romsetbor` folder with
     backups of replaced files in `backups\phase_a_20261220\`; installed
-    folder/ZIP gameplay OK and 15/15 regression pass. FartsBOR's first release was 2026-12-07; RomsetBOR's release labels are
-**1.0 beta** (2026-12-14), **1.0 beta 2** (2026-12-19) and
-**1.0 beta 3** (2026-12-19). The bundled OpenBOR engines keep their own
-upstream build numbers.
+    folder/ZIP gameplay OK and 15/15 regression pass.
+
+FartsBOR's first release was 2026-12-07; RomsetBOR's release labels are
+**1.0 beta** (2026-12-14), **1.0 beta 2** (2026-12-19),
+**1.0 beta 3** (2026-12-19) and **1.0 beta 4** (2026-12-20). The bundled
+OpenBOR engines keep their own upstream build numbers.
 
 ## RomsetBOR 1.0 beta 3 (2026-12-19)
 
