@@ -963,8 +963,9 @@ engine was started by Romset Studio, detected with `ROMSET_STUDIO_LAUNCH=1` or
   `backups\updates\<timestamp>\`.
 
 The release format matches Romset Studio's auto-update contract: a Windows x64
-engine zip (`romsetbor-windows-x86_64.zip`, or another RomsetBOR/FartsBOR
-Windows x64 zip) plus `SHA256SUMS.txt` (or a `<asset>.sha256` asset). A missing
+engine zip (`romsetbor-windows-x86_64.zip` first, then a `*win64.zip`, then
+another RomsetBOR/FartsBOR Windows x64 zip; libretro, Android, ARM64, Linux,
+macOS, source and debug zips are never used) plus `SHA256SUMS.txt` (or a `<asset>.sha256` asset). A missing
 hash or a SHA-256 mismatch refuses the update before any engine file is touched
 or backed up. The zip is extracted to `updates_tmp\` after validating every
 path; entries for `Saves`, `captures`, `OpenBOR`, `paks`/games, `.pak` files or

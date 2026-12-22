@@ -2272,29 +2272,42 @@ static int spawn_updater(const char *exe_dir, const char *stage, const char *rol
 
 static int pick_engine_asset(const SuRelease *rel)
 {
-    int i;
+    /* Release zips that are not the Windows x64 standalone program. */
+    static const char *const skip[] = {
+        "libretro", "android", "arm64", "aarch64", "linux", "macos",
+        "source", "debug"
+    };
+    int i, win64 = -1, other = -1;
     for (i = 0; i < rel->asset_count; i++)
         if (su_ci_equal(rel->assets[i].name, "romsetbor-windows-x86_64.zip"))
             return i;
     for (i = 0; i < rel->asset_count; i++)
     {
-        const char *n = rel->assets[i].name;
         char lower[256];
         size_t k;
-        su_copy(lower, sizeof(lower), n);
+        su_copy(lower, sizeof(lower), rel->assets[i].name);
         for (k = 0; lower[k]; k++)
             lower[k] = (char)tolower((unsigned char)lower[k]);
         if (!su_ci_ends(lower, ".zip"))
             continue;
-        if (strstr(lower, "debug") || strstr(lower, "linux") ||
-            strstr(lower, "macos") || strstr(lower, "source"))
+        for (k = 0; k < sizeof(skip) / sizeof(skip[0]); k++)
+            if (strstr(lower, skip[k]))
+                break;
+        if (k < sizeof(skip) / sizeof(skip[0]))
             continue;
-        if ((strstr(lower, "romsetbor") || strstr(lower, "fartsbor")) &&
-            (strstr(lower, "windows") || strstr(lower, "win64") ||
-             strstr(lower, "x86_64") || strstr(lower, "x64")))
-            return i;
+        if (!strstr(lower, "romsetbor") && !strstr(lower, "fartsbor"))
+            continue;
+        if (su_ci_ends(lower, "win64.zip"))
+        {
+            if (win64 < 0)
+                win64 = i;
+        }
+        else if (other < 0 &&
+                 (strstr(lower, "windows") || strstr(lower, "win64") ||
+                  strstr(lower, "x86_64") || strstr(lower, "x64")))
+            other = i;
     }
-    return -1;
+    return win64 >= 0 ? win64 : other;
 }
 
 int su_check_update(const char *installed, SuCheck *out)
@@ -2343,7 +2356,8 @@ int su_check_update(const char *installed, SuCheck *out)
     if (idx < 0)
     {
         su_err(out->error, sizeof(out->error),
-               "the latest RomsetBOR release has no romsetbor-windows-x86_64.zip asset");
+               "the latest RomsetBOR release has no Windows x64 update file "
+               "(*win64.zip or romsetbor-windows-x86_64.zip)");
         return 0;
     }
     out->asset_index = idx;

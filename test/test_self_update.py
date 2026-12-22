@@ -30,6 +30,44 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 ASSET_NAME = "romsetbor-windows-x86_64.zip"
 
+# Asset lists of published releases, taken from their release notes.
+BETA6_ASSETS = [
+    "RomsetBOR-1.0-beta6-win64.zip",
+    "romsetbor-1.0-beta6-linux-x64.tar.gz",
+    "romsetbor-1.0-beta6-linux-arm64.tar.gz",
+    "romsetbor-1.0-beta6-macos-x64.zip",
+    "romsetbor-1.0-beta6-libretro-linux-x64.zip",
+    "romsetbor-1.0-beta6-libretro-linux-arm64.zip",
+    "romsetbor-1.0-beta6-libretro-macos-x64.zip",
+    "romsetbor-1.0-beta6-libretro-android-arm64.zip",
+    "romsetbor-1.0-beta6-libretro-windows-x64.zip",
+]
+BETA4_ASSETS = [n.replace("beta6", "beta4") for n in BETA6_ASSETS] + [
+    "romsetbor-1.0-beta4-macos-arm64.zip",
+    "romsetbor-1.0-beta4-libretro-macos-arm64.zip",
+]
+
+
+def asset_pick_cases():
+    """(label, asset names, expected pick or None), each in several orders."""
+    win = BETA6_ASSETS[0]
+    lr = "romsetbor-1.0-beta6-libretro-windows-x64.zip"
+    other = "romsetbor-1.0-beta6-windows-x64.zip"
+    lists = [
+        ("beta6_alias", BETA6_ASSETS + [ASSET_NAME], ASSET_NAME),
+        ("beta6_no_alias", BETA6_ASSETS, win),
+        ("only_libretro", [lr], None),
+        ("no_windows_standalone", BETA6_ASSETS[1:], None),
+        ("beta4_no_alias", BETA4_ASSETS, "RomsetBOR-1.0-beta4-win64.zip"),
+        ("win64_before_other", [lr, other, win], win),
+        ("other_x64_name", [lr, other], other),
+    ]
+    for label, names, expected in lists:
+        names = names + ["SHA256SUMS.txt"]
+        for order, listed in (("listed", names), ("reversed", names[::-1]),
+                              ("sorted", sorted(names, key=str.lower))):
+            yield "%s_%s" % (label, order), listed, expected
+
 
 def prevent_sleep():
     try:
@@ -80,6 +118,12 @@ class FakeServer:
     def close(self):
         self.httpd.shutdown()
         self.httpd.server_close()
+
+    def set_asset_list(self, tag, names):
+        release = {"tag_name": tag, "assets": [
+            {"name": n, "browser_download_url": self.base + "/assets/" + n, "size": 1}
+            for n in names]}
+        self.routes["/repos/emperorgr/RomsetBOR/releases/latest"] = json.dumps(release).encode("utf-8")
 
     def set_release(self, tag, notes, zip_bytes, sums_body=None, extra_assets=None):
         url = self.base + "/repos/emperorgr/RomsetBOR/releases/latest"
@@ -293,6 +337,50 @@ def main():
                    pb4.get("installed") if pb4 else None,
                    pb4.get("latest") if pb4 else None,
                    pb4.get("update_available") if pb4 else None))
+
+        # ---------------------------------------------------------- asset choice
+        wrong = []
+        total = 0
+        for label, names, expected in asset_pick_cases():
+            total += 1
+            server.set_asset_list("v1.0-beta7", names)
+            res = run(exe, ["--check-updates"], env=env_base)
+            out = text(res.stdout) + text(res.stderr)
+            try:
+                picked = json.loads(text(res.stdout)).get("asset") or None
+            except Exception:
+                picked = None
+            if expected is None:
+                good = (res.returncode != 0 and picked is None and
+                        "has no Windows x64 update file" in out)
+            else:
+                good = res.returncode == 0 and picked == expected
+            if not good:
+                wrong.append("%s: got %r, want %r" % (label, picked, expected))
+        record("asset_choice", not wrong,
+               "%d of %d lists wrong %s" % (len(wrong), total, "; ".join(wrong)))
+
+        # The checksum is looked up under the chosen file's own name.
+        win_name = BETA6_ASSETS[0]
+        lr_name = "romsetbor-1.0-beta6-libretro-windows-x64.zip"
+        sums = "%s  %s\n%s  %s\n" % ("0" * 64, lr_name, zip_hash, win_name)
+        server.set_release("v1.1.0-beta", notes, new_zip, sums_body=sums.encode("utf-8"))
+        release_path = "/repos/emperorgr/RomsetBOR/releases/latest"
+        release = json.loads(server.routes[release_path])
+        release["assets"][0]["name"] = win_name
+        release["assets"].insert(0, {
+            "name": lr_name,
+            "browser_download_url": server.base + "/assets/libretro.zip",
+            "size": 1,
+        })
+        server.routes[release_path] = json.dumps(release).encode("utf-8")
+        t_win = prepare_target(work_root / "win64_name", exe, helper)
+        win_inst = run(t_win / "romsetbor.exe", ["--install-update"], env=env_base, timeout=60)
+        win_swapped = wait_until(
+            lambda: (t_win / "romsetbor_full.exe").read_bytes() == b"new-full", timeout=25)
+        record("win64_name_checksum_install",
+               win_inst.returncode == 0 and win_swapped,
+               "rc=%d swapped=%s stderr=%r" % (win_inst.returncode, win_swapped, text(win_inst.stderr)))
 
         # ---------------------------------------------------------- happy path
         server.set_release(
