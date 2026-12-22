@@ -21,11 +21,11 @@ big paks, paks over 2 GB and names with special characters.
 | `RomsetBOR-1.0-beta6-win64.zip` | Windows x64 | **Supported** standalone: `romsetbor.exe` (7 main engines), `romsetbor_full.exe` (43 engines), both libretro cores + `.info`, `romsetbor-updater.exe`, shaders, controller database and docs |
 | `romsetbor-1.0-beta6-linux-x64.tar.gz` | Linux x64 | **BETA, untested**: `romsetbor` standalone (7 main engines), docs, shaders |
 | `romsetbor-1.0-beta6-linux-arm64.tar.gz` | Linux ARM64 (Raspberry Pi 64-bit / ARM64 handhelds) | **BETA, untested**: `romsetbor` standalone (7 main engines), docs, shaders |
-| `romsetbor-1.0-beta6-macos-arm64.zip` | macOS Apple Silicon | **BETA, untested**, unsigned: `romsetbor` standalone (7 main engines), docs, shaders |
+| macOS Apple Silicon (arm64) standalone | macOS arm64 | **Coming soon: waiting for GitHub's build machine** (not in this release yet) |
 | `romsetbor-1.0-beta6-macos-x64.zip` | macOS Intel | **BETA, untested**, unsigned, best-effort: `romsetbor` standalone (7 main engines), docs, shaders |
 | `romsetbor-1.0-beta6-libretro-linux-x64.zip` | RetroArch Linux x64 | **BETA**: `romsetbor_libretro.so` + `romsetbor_libretro.info` (7 main engines); real RetroArch save states tested on Linux x64 only |
 | `romsetbor-1.0-beta6-libretro-linux-arm64.zip` | RetroArch Linux ARM64 | **BETA, untested**: `romsetbor_libretro.so` + `romsetbor_libretro.info` (7 main engines) |
-| `romsetbor-1.0-beta6-libretro-macos-arm64.zip` | RetroArch macOS Apple Silicon | **BETA, untested**: `romsetbor_libretro.dylib` + `romsetbor_libretro.info` (7 main engines) |
+| RetroArch macOS Apple Silicon (arm64) | macOS arm64 | **Coming soon: waiting for GitHub's build machine** (not in this release yet) |
 | `romsetbor-1.0-beta6-libretro-macos-x64.zip` | RetroArch macOS Intel | **BETA, untested**, best-effort: `romsetbor_libretro.dylib` + `romsetbor_libretro.info` (7 main engines) |
 | `romsetbor-1.0-beta6-libretro-android-arm64.zip` | RetroArch Android arm64 (Android 8.0+) | **BETA, untested**, best-effort: `romsetbor_libretro_android.so` + `romsetbor_libretro.info` (7 main engines) |
 | `romsetbor-1.0-beta6-libretro-windows-x64.zip` | RetroArch Windows x64 | **BETA**: `romsetbor_libretro.dll` + `romsetbor_full_libretro.dll` and their `.info` files; built locally and attached by hand (the same DLLs are also in `RomsetBOR-1.0-beta6-win64.zip`) |

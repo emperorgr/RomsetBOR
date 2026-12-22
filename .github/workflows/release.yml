@@ -123,14 +123,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - arch: arm64
-            runner: macos-latest
-            package: romsetbor-1.0-beta6-macos-arm64
           - arch: x64
             runner: macos-15-intel
             package: romsetbor-1.0-beta6-macos-x64
     runs-on: ${{ matrix.runner }}
-    # x64 is best-effort ("+x64 if built"); arm64 is required.
+    # x64 is best-effort ("+x64 if built"). macOS arm64 is temporarily
+    # disabled: its GitHub runner was not available for the beta 6 test-build.
     continue-on-error: ${{ matrix.arch == 'x64' }}
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
@@ -314,11 +312,6 @@ jobs:
             make_platform: unix
             core: romsetbor_libretro.so
             best_effort: true
-          - platform: macos-arm64
-            runner: macos-latest
-            make_platform: osx
-            core: romsetbor_libretro.dylib
-            best_effort: false
           - platform: macos-x64
             runner: macos-15-intel
             make_platform: osx
