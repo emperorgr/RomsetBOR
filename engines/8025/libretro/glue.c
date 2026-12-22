@@ -69,6 +69,19 @@ char *libretro_root_path(const char *relPath)
 /* A pak renamed with an engine tag ("SORX [ob8025_webm].pak", see
  * pak_tag.h) is still found under its original name ("Paks/SORX.pak"),
  * which some mods open to check themselves. */
+static int glue_is_sorx_magic(const char *path)
+{
+    unsigned char m[4];
+    FILE *f = path ? fopen(path, "rb") : NULL;
+    size_t got;
+    if (!f)
+        return 0;
+    got = fread(m, 1, sizeof(m), f);
+    fclose(f);
+    return got == 4 && m[0] == 0x1D && m[1] == 0x11 &&
+           m[2] == 0x14 && m[3] == 0x7F;
+}
+
 static const char *tagged_pak_fallback(char *resolved)
 {
     char untagged[MAX_FILENAME_LEN];
@@ -83,6 +96,19 @@ static const char *tagged_pak_fallback(char *resolved)
         !strcasecmp(ob_pak_basename(resolved), untagged))
         snprintf(resolved, MAX_BUFFER_LEN, "%s", packfile);
     return resolved;
+}
+
+static const char *paks_pak_fallback(char *resolved)
+{
+    FILE *f = fopen(resolved, "rb");
+    if (f)
+    {
+        fclose(f);
+        return resolved;
+    }
+    if (glue_is_sorx_magic(packfile))
+        snprintf(resolved, MAX_BUFFER_LEN, "%s", packfile);
+    return tagged_pak_fallback(resolved);
 }
 
 const char *libretro_resolve_game_path(const char *relpath)
@@ -131,7 +157,7 @@ const char *libretro_resolve_game_path(const char *relpath)
     {
         /* pak not in a Paks folder: Paks/xxx means the pak's own folder */
         snprintf(resolved, sizeof(resolved), "%s/%s", paksDir, relpath + 5);
-        return tagged_pak_fallback(resolved);
+        return paks_pak_fallback(resolved);
     }
     snprintf(resolved, sizeof(resolved), "%s/%s", root, relpath);
     return tagged_pak_fallback(resolved);
@@ -261,6 +287,31 @@ static int glue_mix_audio(int16_t *out, int frames)
     return 1;
 }
 
+#ifdef WEBM
+extern int movie_playback_state_blocked(void);
+extern void movie_playback_state_suspend(void);
+extern int movie_playback_state_looping(void);
+extern void SB_release_audio_lock(void);
+static const char *glue_state_block_reason(void)
+{
+    if (movie_playback_state_blocked())
+        return "Rewind history is not recorded during WebM video playback";
+    return NULL;
+}
+static void glue_state_suspend(void)
+{
+    movie_playback_state_suspend();
+    SB_release_audio_lock();
+}
+#else
+static const char *glue_state_block_reason(void)
+{
+    return NULL;
+}
+#define glue_state_suspend NULL
+#define movie_playback_state_looping NULL
+#endif
+
 static const ob_engine engine = {
     OB_API_VERSION,
     OB_STR(OB_ENGINE_ID),
@@ -285,6 +336,10 @@ static const ob_engine engine = {
     glue_state_region,
     glue_state_preserve,
     glue_state_fixup,
+    glue_get_capture_info,
+    glue_state_block_reason,
+    glue_state_suspend,
+    movie_playback_state_looping,
 };
 
 const ob_engine *OB_ENGINE_ACCESSOR(void)

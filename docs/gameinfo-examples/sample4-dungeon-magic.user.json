@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "characters": {
+    "ash": {
+      "name": "Ashton Yeinsburrough",
+      "moves": {
+        "freespecial": {
+          "name": "Tornado Swing (Studio)",
+          "input": "D F A"
+        }
+      }
+    }
+  },
+  "moves": {
+    "ash/freespecial3": {
+      "name": "Valour Charge (Studio)",
+      "input": "F F A"
+    }
+  }
+}

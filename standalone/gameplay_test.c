@@ -29,7 +29,13 @@ static Uint32 gt_begin_tick;
 static Uint32 gt_last_frame_tick;
 static Uint32 gt_gameplay_ms;
 static Uint32 gt_last_gameplay_tick;
-static int gt_reached;
+static Uint32 gt_fight_start_tick;
+static Uint32 gt_first_fight_ms;
+static int gt_reached_level;
+static int gt_real_fight;
+static int gt_training_seen;
+static int gt_in_fight;
+static int gt_fight_run;
 static int gt_load_ok;
 static int gt_fail;
 static int gt_crash;
@@ -47,7 +53,12 @@ static int gt_ready;
 static uint32_t gt_last_hash;
 static int gt_same_hash;
 static Uint32 gt_black_ms;
-static SDL_TimerID gt_timer;
+static SDL_TimerID gt_timer = 0;
+static int gt_stop_after_fight_enabled;
+static int gt_stop_after_fight_ms;
+static fb_capture_info gt_last_info;
+static fb_capture_info gt_last_playable_info;
+static int gt_have_last_playable;
 
 static void set_failure(const char *text)
 {
@@ -82,17 +93,58 @@ static void write_result(void)
     FILE *f;
     const char *tag;
     double seconds;
+    int tutorial_only;
+    long long first_fight_ms;
 
     if (!gt_path[0] || gt_finished)
         return;
     gt_finished = 1;
     seconds = gt_gameplay_ms / 1000.0;
-    if (!gt_reached && !gt_crash && !gt_failure[0])
+    tutorial_only = gt_training_seen && !gt_real_fight;
+    first_fight_ms = gt_real_fight ? (long long)gt_first_fight_ms : -1;
+
+    if (!gt_real_fight && !gt_crash && !gt_failure[0])
     {
-        /* Say exactly where the bot stopped. A clean load that never reached real play
-         * is not a crash: it belongs under "Loads — gameplay not verified". */
-        if (gt_last_state == 3)
-            snprintf(gt_failure, sizeof(gt_failure), "no entities in gameplay");
+        if (tutorial_only)
+            snprintf(gt_failure, sizeof(gt_failure),
+                     "tutorial/training stage only (no real fight)");
+        else if (gt_have_last_playable && gt_last_playable_info.level_name[0])
+        {
+            const fb_capture_info *li = &gt_last_playable_info;
+            if (!li->player_spawned)
+                snprintf(gt_failure, sizeof(gt_failure),
+                         "no player entity in level '%s'", li->level_name);
+            else if (!li->player_controllable)
+                snprintf(gt_failure, sizeof(gt_failure),
+                         "player is not controllable in level '%s'", li->level_name);
+            else if (!li->hud_visible)
+                snprintf(gt_failure, sizeof(gt_failure),
+                         "HUD/life bar not visible in level '%s'", li->level_name);
+            else if (!li->input_response)
+                snprintf(gt_failure, sizeof(gt_failure),
+                         "player did not respond to input in level '%s'", li->level_name);
+            else if (li->enemies_onscreen < 1)
+                snprintf(gt_failure, sizeof(gt_failure),
+                         "no visible live enemy on screen in level '%s' (%d alive, %d visible)",
+                         li->level_name, li->enemies_alive, li->enemies_visible);
+            else
+                snprintf(gt_failure, sizeof(gt_failure),
+                         "real fight was not sustained in level '%s'", li->level_name);
+        }
+        else if (gt_last_info.level_intro)
+            snprintf(gt_failure, sizeof(gt_failure),
+                     "stuck in intro/cutscene level '%s' (no gameplay)",
+                     gt_last_info.level_name);
+        else if (gt_last_info.level_menu)
+            snprintf(gt_failure, sizeof(gt_failure),
+                     "stuck at menu/title/select level '%s' (no gameplay)",
+                     gt_last_info.level_name);
+        else if (gt_last_info.level_worldmap)
+            snprintf(gt_failure, sizeof(gt_failure),
+                     "stuck on world map/mission select level '%s' (no gameplay)",
+                     gt_last_info.level_name);
+        else if (gt_last_state == 3)
+            snprintf(gt_failure, sizeof(gt_failure), "no visible enemy/fight in gameplay level");
         else if (gt_last_state == 2)
             snprintf(gt_failure, sizeof(gt_failure), "stuck at character select (no gameplay)");
         else if (gt_last_state == 5)
@@ -108,27 +160,27 @@ static void write_result(void)
         tag = gt_crash ? "Crash" : "Did not load";
     else if (gt_crash)
         tag = "Loads, fails in gameplay";
-    else if (gt_reached && seconds >= 30.0)
-        /* 30 s of real level play is the bar. A frozen cutscene chapter or a short
-         * black transition is recorded in the JSON but does not turn a played game
-         * into a failure. */
+    else if (gt_real_fight)
+        /* Real fight confirmed by the strict predicate for >= 1 s.  The exact
+         * fight duration and time_to_first_fight_ms are reported separately;
+         * the old 30 s bar rejected games whose real fight started late. */
         tag = "Gameplay OK";
     else
-        /* Clean load, no crash and no fatal script error: this is not a failure. A
-         * black/frozen screen or a return to the menu is reported as the reason under
-         * "Loads — gameplay not verified". */
         tag = "Loads, gameplay not verified";
-    if (!gt_fail && !gt_crash && gt_reached && seconds < 30.0 && !gt_failure[0])
-        snprintf(gt_failure, sizeof(gt_failure), "gameplay lasted %.1f s", seconds);
 
     f = fopen(gt_path, "wb");
     if (!f)
         return;
     fputs("{\"type\":\"gameplay\",\"tag\":", f);
     json_escape(f, tag);
-    fprintf(f, ",\"load_ok\":%s,\"reached_gameplay\":%s,\"gameplay_seconds\":%.2f",
-            gt_load_ok ? "true" : "false", gt_reached ? "true" : "false", seconds);
-    fputs(",\"stage\":", f);
+    fprintf(f, ",\"load_ok\":%s,\"reached_level\":%s,\"real_fight\":%s,\"reached_gameplay\":%s",
+            gt_load_ok ? "true" : "false", gt_reached_level ? "true" : "false",
+            gt_real_fight ? "true" : "false", gt_real_fight ? "true" : "false");
+    fprintf(f, ",\"gameplay_seconds\":%.2f,\"time_to_first_fight_ms\":%lld",
+            seconds, first_fight_ms);
+    fprintf(f, ",\"training_only\":%s,\"tutorial_seen\":%s",
+            tutorial_only ? "true" : "false", gt_training_seen ? "true" : "false");
+    fprintf(f, ",\"stage\":");
     json_escape(f, gt_stage[0] ? gt_stage : gt_last_stage);
     fputs(",\"failure\":", f);
     json_escape(f, gt_failure);
@@ -138,8 +190,9 @@ static void write_result(void)
     fprintf(f, ",\"entities_max\":%d,\"frames\":%d,\"gameplay_frames\":%d}\n",
             gt_entities_max, gt_frames, gt_gameplay_frames);
     fclose(f);
-    fprintf(stderr, "ROMBOR_GAMEPLAY_JSON {\"tag\":\"%s\",\"seconds\":%.2f,\"stage\":\"%s\",\"failure\":\"%s\"}\n",
-            tag, seconds, gt_stage[0] ? gt_stage : gt_last_stage, gt_failure);
+    fprintf(stderr, "ROMBOR_GAMEPLAY_JSON {\"tag\":\"%s\",\"seconds\":%.2f,\"first_fight_ms\":%lld,\"tutorial_only\":%s,\"stage\":\"%s\",\"failure\":\"%s\"}\n",
+            tag, seconds, first_fight_ms, tutorial_only ? "true" : "false",
+            gt_stage[0] ? gt_stage : gt_last_stage, gt_failure);
     if (gt_exit_after)
         gt_quit = 1;
 }
@@ -180,9 +233,6 @@ static Uint32 watchdog(Uint32 interval, void *param)
     now = SDL_GetTicks();
     if (!gt_started)
     {
-        /* A game that never renders a frame used to hang until the launcher killed it,
-         * leaving no result at all. Large mods can spend minutes in the model load
-         * before the first frame, so the warm-up is three minutes; then report it. */
         if (now - gt_begin_tick >= 3600000)
         {
             snprintf(gt_failure, sizeof(gt_failure), "no frames for 60 min");
@@ -192,9 +242,6 @@ static Uint32 watchdog(Uint32 interval, void *param)
         }
         return interval;
     }
-    /* Final Fight LNS parses every allowed character when its mode-select level
-     * opens the character screen; that block can take well over ten seconds and
-     * used to be reported as a hang. Give a real hang a full minute instead. */
     if (now - gt_last_frame_tick >= 60000)
     {
         snprintf(gt_failure, sizeof(gt_failure), "no frames for 60 s");
@@ -211,17 +258,24 @@ int gameplay_test_begin(const char *path, int seconds, int exit_after)
     memset(gt_failure, 0, sizeof(gt_failure));
     memset(gt_stage, 0, sizeof(gt_stage));
     memset(gt_last_stage, 0, sizeof(gt_last_stage));
+    memset(&gt_last_info, 0, sizeof(gt_last_info));
+    memset(&gt_last_playable_info, 0, sizeof(gt_last_playable_info));
     gt_seconds = seconds > 0 ? seconds : 60;
     gt_exit_after = exit_after ? 1 : 0;
     gt_started = gt_finished = gt_quit = 0;
-    gt_reached = gt_load_ok = gt_fail = gt_crash = 0;
+    gt_reached_level = gt_real_fight = gt_training_seen = 0;
+    gt_in_fight = gt_fight_run = gt_have_last_playable = 0;
+    gt_load_ok = gt_fail = gt_crash = 0;
     gt_black = gt_frozen = gt_returned_menu = 0;
     gt_entities_max = gt_frames = gt_gameplay_frames = 0;
     gt_gameplay_ms = 0;
+    gt_fight_start_tick = 0;
+    gt_first_fight_ms = 0;
     gt_same_hash = 0;
     gt_black_ms = 0;
     gt_last_hash = 0;
     gt_last_state = 0;
+    gt_ready = 0;
     gt_begin_tick = SDL_GetTicks();
     gt_last_frame_tick = gt_begin_tick;
     gt_start_ticks = gt_begin_tick;
@@ -235,13 +289,24 @@ int gameplay_test_active(void) { return gt_path[0] && !gt_finished; }
 int gameplay_test_should_quit(void) { return gt_quit; }
 int gameplay_test_finished(void) { return gt_finished; }
 
+void gameplay_test_set_stop_after_fight_ms(int ms)
+{
+    if (ms < 0)
+    {
+        gt_stop_after_fight_enabled = 0;
+        gt_stop_after_fight_ms = 0;
+    }
+    else
+    {
+        gt_stop_after_fight_enabled = 1;
+        gt_stop_after_fight_ms = ms;
+    }
+}
+
 void gameplay_test_engine_ready(void)
 {
     if (gt_ready || !gameplay_test_active())
         return;
-    /* Model loading can take minutes on large mods now that PNG assets are
-     * decoded. The no-gameplay timeout must start after loading, not while
-     * the engine is still reading a model cache. */
     gt_ready = 1;
     gt_start_ticks = SDL_GetTicks();
     gt_last_gameplay_tick = 0;
@@ -269,17 +334,40 @@ void gameplay_test_log(const char *line)
     }
 }
 
-void gameplay_test_frame(int state, int entities, const unsigned int *fb, int width, int height)
+void gameplay_test_frame(int state, int entities, const unsigned int *fb, int width, int height,
+                         const fb_capture_info *info)
 {
     Uint32 now;
     unsigned mean = 0;
     uint32_t hash;
+    fb_capture_info fallback;
 
     if (!gameplay_test_active())
         return;
+    if (!info)
+    {
+        memset(&fallback, 0, sizeof(fallback));
+        fallback.state = state;
+        fallback.entities = entities;
+        fallback.level_loaded = (state == 3);
+        fallback.level_playable = (state == 3);
+        fallback.level_normal = (state == 3);
+        fallback.player_spawned = (state == 3 && entities > 0);
+        fallback.player_controllable = fallback.player_spawned;
+        fallback.hud_visible = fallback.player_spawned;
+        fallback.input_response = 1;
+        fallback.enemies_alive = entities > 1 ? entities - 1 : 0;
+        fallback.enemies_visible = fallback.enemies_alive;
+        fallback.enemies_onscreen = fallback.enemies_alive;
+        fallback.in_gameplay_level = fallback.level_playable && fallback.player_spawned;
+        fallback.real_fight = fallback.in_gameplay_level && fallback.enemies_onscreen > 0;
+        fallback.gameplay_ready = fallback.real_fight;
+        info = &fallback;
+    }
     now = SDL_GetTicks();
     gt_last_frame_tick = now;
     gt_last_state = state;
+    gt_last_info = *info;
     gt_frames++;
     if (!gt_started)
     {
@@ -292,23 +380,46 @@ void gameplay_test_frame(int state, int entities, const unsigned int *fb, int wi
     if (!gt_load_ok && gt_frames > 2)
         gt_load_ok = 1;
 
-    if (state == 3 /* FB_STATE_GAMEPLAY */ && entities > 0)
+    if (info->level_name[0] &&
+        strcmp(gt_stage, info->level_name) != 0)
+        snprintf(gt_stage, sizeof(gt_stage), "%s", info->level_name);
+
+    if (info->level_playable && info->level_loaded)
     {
-        if (!gt_reached)
+        if (!gt_reached_level)
+            gt_reached_level = 1;
+        if (state == 3)
         {
-            gt_reached = 1;
+            gt_last_playable_info = *info;
+            gt_have_last_playable = 1;
+        }
+    }
+    if (info->level_training && info->level_loaded)
+        gt_training_seen = 1;
+    if (entities > gt_entities_max)
+        gt_entities_max = entities;
+
+    if (info->real_fight)
+    {
+        Uint32 delta;
+        if (!gt_in_fight)
+        {
+            gt_in_fight = 1;
+            gt_fight_run = 0;
+            gt_fight_start_tick = now;
             gt_last_gameplay_tick = now;
         }
-        if (entities > gt_entities_max)
-            gt_entities_max = entities;
-        if (gt_last_gameplay_tick)
-        {
-            Uint32 delta = now - gt_last_gameplay_tick;
-            if (delta > 250) delta = 250;
-            gt_gameplay_ms += delta;
-        }
+        gt_fight_run++;
+        delta = now - gt_last_gameplay_tick;
+        if (delta > 250) delta = 250;
+        gt_gameplay_ms += delta;
         gt_last_gameplay_tick = now;
         gt_gameplay_frames++;
+        if (gt_fight_run >= 60 && !gt_real_fight)
+        {
+            gt_real_fight = 1;
+            gt_first_fight_ms = gt_fight_start_tick - gt_begin_tick;
+        }
 
         hash = frame_hash(fb, width, height, &mean);
         if (mean < 3)
@@ -337,21 +448,27 @@ void gameplay_test_frame(int state, int entities, const unsigned int *fb, int wi
     }
     else
     {
+        gt_in_fight = 0;
+        gt_fight_run = 0;
         gt_last_gameplay_tick = 0;
-        if (gt_reached && (state == 1 || state == 2))
+        if (gt_real_fight && (state == 1 || state == 2))
         {
-            if (gt_gameplay_ms < 30000)
+            if (gt_gameplay_ms < 5000)
             {
                 gt_returned_menu = 1;
-                set_failure("returned to the menu before 30 s");
+                set_failure("returned to the menu right after the fight started");
             }
         }
-        if (state == 4 && gt_reached && gt_gameplay_ms < 30000)
-            set_failure("game over before 30 s");
+        if (state == 4 && gt_real_fight && gt_gameplay_ms < 5000)
+            set_failure("game over right after the fight started");
     }
 
     if ((int)((now - gt_start_ticks) / 1000) >= gt_seconds &&
-        (gt_reached || (int)((now - gt_start_ticks) / 1000) >= gt_seconds + 30))
+        (gt_reached_level || gt_real_fight ||
+         (int)((now - gt_start_ticks) / 1000) >= gt_seconds + 30))
+        write_result();
+    if (gt_stop_after_fight_enabled && gt_real_fight &&
+        gt_gameplay_ms >= (Uint32)gt_stop_after_fight_ms)
         write_result();
 }
 

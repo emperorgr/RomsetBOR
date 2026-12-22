@@ -1,0 +1,680 @@
+{
+  "schema": 1,
+  "game": "Dungeon Magic 2021-09-16",
+  "pak_sha256": "b77ba65cf88c6acebc3a982e047600db94686a17650794ab0717da2a54534683",
+  "generated": "2026-12-21T20:23:54Z",
+  "description": "",
+  "controls": [
+    {"button": "A", "action": "Attack"},
+    {"button": "A2", "action": "Attack 2"},
+    {"button": "A3", "action": "Attack 3"},
+    {"button": "A4", "action": "Attack 4"},
+    {"button": "J", "action": "Jump"},
+    {"button": "S", "action": "Special"},
+    {"button": "START", "action": "Start"}
+  ],
+  "characters": [
+    {
+      "id": "ashton",
+      "name": "Ashton",
+      "model_path": "data/chars/ash/ash.txt",
+      "moves": [
+        {
+          "id": "freespecial",
+          "name": "Tornado Swing",
+          "auto_label": "Special (↓→A)",
+          "input": "D F A",
+          "input_display": "↓→A",
+          "source": "txt+pak",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.95,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial2",
+          "name": "Soaring Phoenix",
+          "auto_label": "Special 2 (↓↑A)",
+          "input": "D U A",
+          "input_display": "↓↑A",
+          "source": "txt+pak",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.95,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial3",
+          "name": "Valour Charge",
+          "auto_label": "Special 3 (→→A)",
+          "input": "F F A",
+          "input_display": "→→A",
+          "source": "txt+pak",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.95,
+          "needs_check": false
+        }
+      ]
+    },
+    {
+      "id": "cisty",
+      "name": "Cisty",
+      "model_path": "data/chars/cisty/cisty.txt",
+      "moves": [
+        {
+          "id": "freespecial",
+          "name": "Mystic Arrow",
+          "auto_label": "Special (→→A)",
+          "input": "F F A",
+          "input_display": "→→A",
+          "source": "txt+pak",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.95,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial2",
+          "name": "Scorching Arrow",
+          "auto_label": "Special 2 (↓↑A)",
+          "input": "D U A",
+          "input_display": "↓↑A",
+          "source": "txt+pak",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.95,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial3",
+          "name": "Fontaine's Blessing",
+          "auto_label": "Special 3 (↓→A)",
+          "input": "D F A",
+          "input_display": "↓→A",
+          "source": "txt+pak",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.95,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial4",
+          "name": "Jolting Arrow",
+          "auto_label": "Special 4 (↓↓A)",
+          "input": "D D A",
+          "input_display": "↓↓A",
+          "source": "txt+pak",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.95,
+          "needs_check": false
+        }
+      ]
+    },
+    {
+      "id": "vold",
+      "name": "Vold",
+      "model_path": "data/chars/vold/vold.txt",
+      "moves": [
+        {
+          "id": "freespecial",
+          "name": "Lightning Wave",
+          "auto_label": "Special (↓→A)",
+          "input": "D F A",
+          "input_display": "↓→A",
+          "source": "txt+pak",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.95,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial2",
+          "name": "Surging Gust",
+          "auto_label": "Special 2 (↓↓A)",
+          "input": "D D A",
+          "input_display": "↓↓A",
+          "source": "txt+pak",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.95,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial3",
+          "name": "Tundra Needles",
+          "auto_label": "Special 3 (→→A)",
+          "input": "F F A",
+          "input_display": "→→A",
+          "source": "txt+pak",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.95,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial4",
+          "name": "Inferno",
+          "auto_label": "Special 4 (↓↑A)",
+          "input": "D U A",
+          "input_display": "↓↑A",
+          "source": "txt+pak",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.95,
+          "needs_check": false
+        }
+      ]
+    },
+    {
+      "id": "gren",
+      "name": "Gren",
+      "model_path": "data/chars/gren/gren.txt",
+      "moves": [
+        {
+          "id": "freespecial",
+          "name": null,
+          "auto_label": "Special (↓→A)",
+          "input": "D F A",
+          "input_display": "↓→A",
+          "source": "pak",
+          "source_file": "data/chars/gren/gren.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial2",
+          "name": "Surging Coyote Rush",
+          "auto_label": "Special 2 (→→A)",
+          "input": "F F A",
+          "input_display": "→→A",
+          "source": "txt+pak",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.95,
+          "needs_check": true
+        },
+        {
+          "id": "freespecial3",
+          "name": "Call of the Storm God",
+          "auto_label": "Special 3 (↓↑A)",
+          "input": "D U A",
+          "input_display": "↓↑A",
+          "source": "txt+pak",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.95,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial4",
+          "name": "Inauspicious Blizzard Wave",
+          "auto_label": "Special 4 (↓↓A)",
+          "input": "D D A",
+          "input_display": "↓↓A",
+          "source": "txt+pak",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.95,
+          "needs_check": false
+        }
+      ]
+    },
+    {
+      "id": "melodie",
+      "name": "Melodie",
+      "model_path": "data/chars/melodie/melodie.txt",
+      "moves": [
+        {
+          "id": "freespecial1",
+          "name": "Dust Slicer",
+          "auto_label": "Special 1 (↓↓A)",
+          "input": "D D A",
+          "input_display": "↓↓A",
+          "source": "txt+pak",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.95,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial2",
+          "name": "Rolling Thunderous Sobat",
+          "auto_label": "Special 2 (↓→A)",
+          "input": "D F A",
+          "input_display": "↓→A",
+          "source": "txt+pak",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.95,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial3",
+          "name": null,
+          "auto_label": "Special 3 (↓↑A)",
+          "input": "D U A",
+          "input_display": "↓↑A",
+          "source": "pak",
+          "source_file": "data/chars/melodie/melodie.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial4",
+          "name": null,
+          "auto_label": "Special 4 (→→A)",
+          "input": "F F A",
+          "input_display": "→→A",
+          "source": "pak",
+          "source_file": "data/chars/melodie/melodie.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "doc:8",
+          "name": "Sprinting Guntrelia Style Leg",
+          "auto_label": "Doc:8 (↑↓A)",
+          "input": "U D A",
+          "input_display": "↑↓A",
+          "source": "txt",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.45,
+          "needs_check": true
+        }
+      ]
+    },
+    {
+      "id": "illatisha",
+      "name": "Illatisha",
+      "model_path": "data/chars/illatisha/illatisha.txt",
+      "moves": [
+        {
+          "id": "freespecial",
+          "name": "Wild Hanuman Rush",
+          "auto_label": "Special (↓→A)",
+          "input": "D F A",
+          "input_display": "↓→A",
+          "source": "txt+pak",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.95,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial2",
+          "name": "Primate Flame Barrage",
+          "auto_label": "Special 2 (→→A)",
+          "input": "F F A",
+          "input_display": "→→A",
+          "source": "txt+pak",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.95,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial3",
+          "name": "Spiraling Monkey Somersault",
+          "auto_label": "Special 3 (↓↑A)",
+          "input": "D U A",
+          "input_display": "↓↑A",
+          "source": "txt+pak",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.95,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial4",
+          "name": "Roalnus' Confidence",
+          "auto_label": "Special 4 (→↑A)",
+          "input": "F U A",
+          "input_display": "→↑A",
+          "source": "txt+pak",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.95,
+          "needs_check": false
+        }
+      ]
+    },
+    {
+      "id": "ranmei",
+      "name": "Ranmei",
+      "model_path": "data/chars/ranmaru/ranmei.txt",
+      "moves": [
+        {
+          "id": "freespecial1",
+          "name": "Celestial Palm",
+          "auto_label": "Special 1 (↓→A)",
+          "input": "D F A",
+          "input_display": "↓→A",
+          "source": "txt+pak",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.95,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial2",
+          "name": "Dashing Seiryuu Surge",
+          "auto_label": "Special 2 (→→A)",
+          "input": "F F A",
+          "input_display": "→→A",
+          "source": "txt+pak",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.95,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial3",
+          "name": "Rising Heavenly Fist",
+          "auto_label": "Special 3 (↓↑A)",
+          "input": "D U A",
+          "input_display": "↓↑A",
+          "source": "txt+pak",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.95,
+          "needs_check": false
+        }
+      ]
+    },
+    {
+      "id": "tishera",
+      "name": "Tishera",
+      "model_path": "data/chars/tishera/tishera.txt",
+      "moves": [
+        {
+          "id": "freespecial",
+          "name": "Leaping Raptoress Pounce",
+          "auto_label": "Special (↓→A)",
+          "input": "D F A",
+          "input_display": "↓→A",
+          "source": "txt+pak",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.95,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial2",
+          "name": "Thousand Feathers Sting",
+          "auto_label": "Special 2 (→→A)",
+          "input": "F F A",
+          "input_display": "→→A",
+          "source": "txt+pak",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.95,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial3",
+          "name": "Flowing Clouds",
+          "auto_label": "Special 3 (↓↑A)",
+          "input": "D U A",
+          "input_display": "↓↑A",
+          "source": "txt+pak",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.95,
+          "needs_check": false
+        }
+      ]
+    },
+    {
+      "id": "hideo",
+      "name": "Hideo",
+      "model_path": "data/chars/tengu/tengu.txt",
+      "moves": [
+        {
+          "id": "freespecial",
+          "name": "Mountain Whirlwind",
+          "auto_label": "Special (↓→A)",
+          "input": "D F A",
+          "input_display": "↓→A",
+          "source": "txt+pak",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.95,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial2",
+          "name": "Slicing Monsoon",
+          "auto_label": "Special 2 (→→A)",
+          "input": "F F A",
+          "input_display": "→→A",
+          "source": "txt+pak",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.95,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial3",
+          "name": null,
+          "auto_label": "Special 3 (↑↓A)",
+          "input": "U D A",
+          "input_display": "↑↓A",
+          "source": "pak",
+          "source_file": "data/chars/tengu/tengu.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "doc:11",
+          "name": "Devastating Nebula Rhyme",
+          "auto_label": "Doc:11 (↓↑A)",
+          "input": "D U A",
+          "input_display": "↓↑A",
+          "source": "txt",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.45,
+          "needs_check": true
+        }
+      ]
+    },
+    {
+      "id": "diana",
+      "name": "Diana",
+      "model_path": "data/chars/rei/rei.txt",
+      "moves": [
+        {
+          "id": "freespecial",
+          "name": "Haste of the Falcon",
+          "auto_label": "Special (→→A)",
+          "input": "F F A",
+          "input_display": "→→A",
+          "source": "txt+pak",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.95,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial2",
+          "name": "Ferocity of the Panther",
+          "auto_label": "Special 2 (↓↑A)",
+          "input": "D U A",
+          "input_display": "↓↑A",
+          "source": "txt+pak",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.95,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial3",
+          "name": "Phoenix Blaze",
+          "auto_label": "Special 3 (↓→A)",
+          "input": "D F A",
+          "input_display": "↓→A",
+          "source": "txt+pak",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.95,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial4",
+          "name": "Gyrnisha's Fortitude",
+          "auto_label": "Special 4 (←→A)",
+          "input": "B F A",
+          "input_display": "←→A",
+          "source": "txt+pak",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.95,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial5",
+          "name": null,
+          "auto_label": "Special 5 (→↑A)",
+          "input": "F U A",
+          "input_display": "→↑A",
+          "source": "pak",
+          "source_file": "data/chars/rei/rei.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        }
+      ]
+    },
+    {
+      "id": "sirus",
+      "name": "Sirus",
+      "model_path": "data/chars/zhouyu/sirus.txt",
+      "moves": [
+        {
+          "id": "freespecial",
+          "name": null,
+          "auto_label": "Special (↓→A)",
+          "input": "D F A",
+          "input_display": "↓→A",
+          "source": "pak",
+          "source_file": "data/chars/zhouyu/sirus.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial2",
+          "name": null,
+          "auto_label": "Special 2 (↓↑A)",
+          "input": "D U A",
+          "input_display": "↓↑A",
+          "source": "pak",
+          "source_file": "data/chars/zhouyu/sirus.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial3",
+          "name": null,
+          "auto_label": "Special 3 (→→A)",
+          "input": "F F A",
+          "input_display": "→→A",
+          "source": "pak",
+          "source_file": "data/chars/zhouyu/sirus.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        }
+      ]
+    },
+    {
+      "id": "general",
+      "name": "General",
+      "model_path": "",
+      "moves": [
+        {
+          "id": "doc:1",
+          "name": "Magnificent Sonic Blade",
+          "auto_label": "Magnificent Sonic Blade",
+          "input": "",
+          "input_display": "",
+          "source": "txt",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:2",
+          "name": "Meteor Shower",
+          "auto_label": "Meteor Shower",
+          "input": "",
+          "input_display": "",
+          "source": "txt",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:3",
+          "name": "Offering to the Sacred Mt. Fuji",
+          "auto_label": "Offering to the Sacred Mt. Fuji",
+          "input": "",
+          "input_display": "",
+          "source": "txt",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:4",
+          "name": "Mugiana's Courage",
+          "auto_label": "Mugiana's Courage",
+          "input": "",
+          "input_display": "",
+          "source": "txt",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:5",
+          "name": "Discernment of the Forest",
+          "auto_label": "Discernment of the Forest",
+          "input": "",
+          "input_display": "",
+          "source": "txt",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:6",
+          "name": "Divine Dragon Wallop",
+          "auto_label": "Divine Dragon Wallop",
+          "input": "",
+          "input_display": "",
+          "source": "txt",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:7",
+          "name": "Supreme Twisting Monkey Dance",
+          "auto_label": "Supreme Twisting Monkey Dance",
+          "input": "",
+          "input_display": "",
+          "source": "txt",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:9",
+          "name": "Guntrelia Style Hurricane Feet",
+          "auto_label": "Guntrelia Style Hurricane Feet",
+          "input": "",
+          "input_display": "",
+          "source": "txt",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:10",
+          "name": "Slaughterer Gust",
+          "auto_label": "Slaughterer Gust",
+          "input": "",
+          "input_display": "",
+          "source": "txt",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:12",
+          "name": "Leaping Yamabushi Kick",
+          "auto_label": "Leaping Yamabushi Kick",
+          "input": "",
+          "input_display": "",
+          "source": "txt",
+          "source_file": "_Data/Dungeon Magic 2021-09-16/movelist.txt",
+          "confidence": 0.35,
+          "needs_check": true
+        }
+      ]
+    }
+  ],
+  "images": [
+    {"file": "data/scenes/howto.gif", "kind": "other"}
+  ],
+  "notes": [
+    {"file": "_Data/Dungeon Magic 2021-09-16/movelist.txt", "lang": "en", "excerpt": "----------------------------------------------------- CHARACTER MOVELIST --------------------------------------------------------------------- Ashton Yeinsburrough (Ash): Tornado Swing: D F A Soaring Phoenix: D U A Valour Charge: F F A Release Attack: Magnificent Sonic Blade Voldimir Rameshira (Vold"}
+  ]
+}

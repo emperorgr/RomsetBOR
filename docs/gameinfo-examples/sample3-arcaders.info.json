@@ -1,0 +1,181 @@
+{
+  "schema": 1,
+  "game": "Arcaders - The Beat´em Up 2022-07-11",
+  "pak_sha256": "6d5ee0a03fa4255ea8564c2d0455bb8a0d83b3c1be6584618801ba6022536497",
+  "generated": "2026-12-21T20:21:34Z",
+  "description": "Arcaders - The Beat´em Up es un (eso, un Beat´em Up) El juego esta basado en un pequeño y simple comic que dibujé hace años atras como pasatiempo, es un homenaje a los Beat´em Ups de los 80/90 y a la vez una parodia. El titulo consta de varios niveles con 3 o mas sectores por Stage, 3 personajes jubagles (Orange, Color, Emi) y un 4 personaje llamado Light que a pesar de que pelea en los comics solo lo puse de NPC por cuestiones de tiempo.",
+  "controls": [
+    {"button": "WASD", "action": "para moverte"},
+    {"button": "J", "action": "para atacar"},
+    {"button": "L", "action": "para saltar"},
+    {"button": "K", "action": "para usar especiales"}
+  ],
+  "characters": [
+    {
+      "id": "cody",
+      "name": "COLOR",
+      "model_path": "data/chars/cody/cody.txt",
+      "moves": []
+    },
+    {
+      "id": "cody",
+      "name": "COLOR_",
+      "model_path": "data/chars/cody/cody2.txt",
+      "moves": [
+        {
+          "id": "freespecial1",
+          "name": null,
+          "auto_label": "Special 1 (↓→A)",
+          "input": "D F A",
+          "input_display": "↓→A",
+          "source": "pak",
+          "source_file": "data/chars/cody/cody2.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        }
+      ]
+    },
+    {
+      "id": "cody",
+      "name": "COLOR__",
+      "model_path": "data/chars/cody/cody3.txt",
+      "moves": [
+        {
+          "id": "freespecial1",
+          "name": null,
+          "auto_label": "Special 1 (↓→A)",
+          "input": "D F A",
+          "input_display": "↓→A",
+          "source": "pak",
+          "source_file": "data/chars/cody/cody3.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        }
+      ]
+    },
+    {
+      "id": "guy",
+      "name": "ORANGE",
+      "model_path": "data/chars/guy/guy.txt",
+      "moves": []
+    },
+    {
+      "id": "guy",
+      "name": "ORANGE_",
+      "model_path": "data/chars/guy/guy2.txt",
+      "moves": [
+        {
+          "id": "freespecial1",
+          "name": null,
+          "auto_label": "Special 1 (↓→A)",
+          "input": "D F A",
+          "input_display": "↓→A",
+          "source": "pak",
+          "source_file": "data/chars/guy/guy2.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        }
+      ]
+    },
+    {
+      "id": "guy",
+      "name": "ORANGE__",
+      "model_path": "data/chars/guy/guy3.txt",
+      "moves": [
+        {
+          "id": "freespecial1",
+          "name": null,
+          "auto_label": "Special 1 (↓→A)",
+          "input": "D F A",
+          "input_display": "↓→A",
+          "source": "pak",
+          "source_file": "data/chars/guy/guy3.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        }
+      ]
+    },
+    {
+      "id": "haggar",
+      "name": "EMI",
+      "model_path": "data/chars/haggar/haggar.txt",
+      "moves": []
+    },
+    {
+      "id": "haggar",
+      "name": "EMI_",
+      "model_path": "data/chars/haggar/haggar2.txt",
+      "moves": [
+        {
+          "id": "freespecial1",
+          "name": null,
+          "auto_label": "Special 1 (↓→A)",
+          "input": "D F A",
+          "input_display": "↓→A",
+          "source": "pak",
+          "source_file": "data/chars/haggar/haggar2.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        }
+      ]
+    },
+    {
+      "id": "haggar",
+      "name": "EMI__",
+      "model_path": "data/chars/haggar/haggar3.txt",
+      "moves": [
+        {
+          "id": "freespecial1",
+          "name": null,
+          "auto_label": "Special 1 (↓→A)",
+          "input": "D F A",
+          "input_display": "↓→A",
+          "source": "pak",
+          "source_file": "data/chars/haggar/haggar3.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        }
+      ]
+    },
+    {
+      "id": "general",
+      "name": "General",
+      "model_path": "",
+      "moves": [
+        {
+          "id": "doc:1",
+          "name": "J para",
+          "auto_label": "Doc:1 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "txt",
+          "source_file": "_Data/Arcaders - The Beat´em up 2022-07-11/Controles por Default en PC.txt",
+          "confidence": 0.45,
+          "needs_check": true
+        },
+        {
+          "id": "doc:2",
+          "name": "L para",
+          "auto_label": "Doc:2 (J)",
+          "input": "J",
+          "input_display": "J",
+          "source": "txt",
+          "source_file": "_Data/Arcaders - The Beat´em up 2022-07-11/Controles por Default en PC.txt",
+          "confidence": 0.45,
+          "needs_check": true
+        }
+      ]
+    }
+  ],
+  "images": [
+    {"file": "_Data/Arcaders - The Beat´em up 2022-07-11/Arcaders-000.png", "kind": "other"},
+    {"file": "_Data/Arcaders - The Beat´em up 2022-07-11/Arcaders-001.png", "kind": "other"},
+    {"file": "_Data/Arcaders - The Beat´em up 2022-07-11/Banner.jpg", "kind": "cover"},
+    {"file": "_Data/Arcaders - The Beat´em up 2022-07-11/Title.png", "kind": "cover"}
+  ],
+  "notes": [
+    {"file": "_Data/Arcaders - The Beat´em up 2022-07-11/Acerca del juego.txt", "lang": "es", "excerpt": "Arcaders - The Beat´em Up es un (eso, un Beat´em Up) El juego esta basado en un pequeño y simple comic que dibujé hace años atras como pasatiempo, es un homenaje a los Beat´em Ups de los 80/90 y a la vez una parodia. El titulo consta de varios niveles con 3 o mas sectores por Stage, 3 personaj"},
+    {"file": "_Data/Arcaders - The Beat´em up 2022-07-11/Controles por Default en PC.txt", "lang": "es", "excerpt": "WASD para moverte J para atacar L para saltar K para usar especiales Enter para aceptar Esc para salir Puedes configurar los mandos en el menu del juego."},
+    {"file": "_Data/Arcaders - The Beat´em up 2022-07-11/Perfil de personajes.txt", "lang": "es", "excerpt": "(Contiene spoilers) Glitch. (Alias) Error. (Primer Boss) creado por el personal cientifico de Fausto (Jefe final) Con su habilidad de materializarse tanto en la realidad virtual como en el mundo real, fue creado para sabotear redes y atemorizar personas por su extraña apariencia, fue liberado por p"}
+  ]
+}

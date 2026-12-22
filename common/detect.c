@@ -33,9 +33,13 @@
 #if defined(_WIN32)
 #define ob_fseek _fseeki64
 #define ob_ftell _ftelli64
+typedef struct _stat64 ob_stat_t;
+static int ob_stat(const char *path, ob_stat_t *st) { return _stat64(path, st) == 0; }
 #else
 #define ob_fseek fseeko
 #define ob_ftell ftello
+typedef struct stat ob_stat_t;
+static int ob_stat(const char *path, ob_stat_t *st) { return stat(path, st) == 0; }
 #endif
 
 #define MAX_TOKENS   65536
@@ -441,14 +445,14 @@ static void source_walk(detect_source *s, const char *rel)
     while ((e = readdir(d)) != NULL)
     {
         char child[MAX_NAME];
-        struct stat st;
+        ob_stat_t st;
         if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")) continue;
         if (!rel[0])
             snprintf(child, sizeof(child), "%s", e->d_name);
         else
             snprintf(child, sizeof(child), "%s/%s", rel, e->d_name);
         snprintf(full, sizeof(full), "%s/%s", s->root, child);
-        if (stat(full, &st) != 0) continue;
+        if (!ob_stat(full, &st)) continue;
         if ((st.st_mode & S_IFMT) == S_IFDIR)
         {
             if (!ci_equal(e->d_name, ".git"))
@@ -462,9 +466,9 @@ static void source_walk(detect_source *s, const char *rel)
 
 static int source_open(detect_source *s, const char *path)
 {
-    struct stat st;
+    ob_stat_t st;
     memset(s, 0, sizeof(*s));
-    if (stat(path, &st) != 0) return 0;
+    if (!ob_stat(path, &st)) return 0;
     if ((st.st_mode & S_IFMT) == S_IFDIR)
     {
         s->folder = 1;
@@ -542,14 +546,14 @@ static int find_dir_ci(const char *dir, const char *name, char *out, size_t out_
 {
     DIR *d = opendir(dir);
     struct dirent *e;
-    struct stat st;
+    ob_stat_t st;
     char full[MAX_NAME * 2];
     if (!d) return 0;
     while ((e = readdir(d)) != NULL)
     {
         if (!ci_equal(e->d_name, name)) continue;
         snprintf(full, sizeof(full), "%s/%s", dir, e->d_name);
-        if (stat(full, &st) == 0 && (st.st_mode & S_IFMT) == S_IFDIR)
+        if (ob_stat(full, &st) && (st.st_mode & S_IFMT) == S_IFDIR)
         {
             snprintf(out, out_size, "%.*s", (int)out_size - 1, full);
             closedir(d);
@@ -641,8 +645,18 @@ static int parse_name_tag(const char *name)
         while (*q == ' ' || *q == ':' || *q == '#' || *q == '_') q++;
         if (isdigit((unsigned char)*q))
         {
-            int v = atoi(q);
-            if (v >= 1000 && v <= 9999) return v;
+            int v = 0, n = 0;
+            while (isdigit((unsigned char)*q) && n < 5)
+            {
+                v = v * 10 + (*q - '0');
+                q++;
+                n++;
+            }
+            /* Any complete 3-5 digit Build tag is a hint (AnyBOR's filename
+             * grammar), even when that exact build is not in this core; the
+             * recommendation step routes it by range/nearest available build. */
+            if (n >= 3 && v >= 1000 && v <= 99999 && !isdigit((unsigned char)*q))
+                return v;
         }
         p = ci_strstr(p + 5, "build");
     }
@@ -791,13 +805,13 @@ static int hint_exe(const char *path, int is_folder, ob_detect_hints *h)
     }
     for (i = 0; i < nnames; i++)
     {
-        struct stat st;
+        ob_stat_t st;
         uint64_t fsize;
         char *text;
         size_t sz = 0;
         int build;
         snprintf(file, sizeof(file), "%s/%s", dir, names[i]);
-        if (stat(file, &st) != 0 || (st.st_mode & S_IFMT) == S_IFDIR)
+        if (!ob_stat(file, &st) || (st.st_mode & S_IFMT) == S_IFDIR)
             continue;
         fsize = (uint64_t)st.st_size;
         if (fsize < 1024 || fsize > 64ULL * 1024 * 1024 ||
@@ -946,13 +960,13 @@ static void merge_detect_hints(ob_detect_hints *dst, const ob_detect_hints *src)
 
 void ob_detect_collect_hints(const char *path, const char *hint_path, ob_detect_hints *out)
 {
-    struct stat st;
+    ob_stat_t st;
     int is_folder;
     const char *hp = hint_path ? hint_path : path;
     char stem[256];
 
     memset(out, 0, sizeof(*out));
-    if (!path || stat(hp, &st) != 0) return;
+    if (!path || !ob_stat(hp, &st)) return;
     is_folder = (st.st_mode & S_IFMT) == S_IFDIR;
 
     hint_override(hp, is_folder, out);
@@ -1696,6 +1710,86 @@ static int prefer_webm_name(const char *name)
     return name && ci_strstr(name, "webm") != NULL;
 }
 
+static int catalog_has(const int *ids, int count, int build)
+{
+    int i;
+    for (i = 0; i < count; i++)
+        if (ids[i] == build) return 1;
+    return 0;
+}
+
+/* Pick the available catalogue engine nearest to a routed anchor: the exact
+ * build when present, else the first available newer build, else the nearest
+ * older one. ids are oldest first. */
+static int catalog_near(const int *ids, int count, int anchor)
+{
+    int i;
+    if (catalog_has(ids, count, anchor)) return anchor;
+    for (i = 0; i < count; i++)
+        if (ids[i] > anchor) return ids[i];
+    for (i = count - 1; i >= 0; i--)
+        if (ids[i] < anchor) return ids[i];
+    return count ? ids[count - 1] : 0;
+}
+
+/* AnyBOR-inspired routing for declared build hints (complete Build tags from a
+ * log, executable or file name). It applies the engine aliases from
+ * tools/engines_extra.txt and the AnyBOR compatibility ranges that differ from
+ * "nearest newer available build":
+ *
+ *   6390              -> alias of 6391
+ *   6391..6412        -> 6391 (profile 6391 covers through 6412; the 6392/6412
+ *                        test profiles are not bundled here)
+ *   7531..7533        -> 7530 (7533/6390-style alias; 7531..7533 use 7555 only
+ *                        when no 7530 engine is available)
+ *   7556              -> 7555 (the separate 7556 profile is not bundled)
+ *   4699/4701         -> 4696; 6203 -> 6212; 6240/6245 -> 6238
+ *   newer than newest -> newest available engine (AnyBOR-style newest anchor
+ *                        fallback for builds above the bundled history)
+ *
+ * Returns the engine build to try, or 0 when the normal exact/nearest rules
+ * should be used unchanged. */
+int ob_detect_route_build(int build, const int *ids, int count)
+{
+    int alias = 0, anchor = 0, newest;
+
+    if (build <= 0 || !ids || count <= 0) return 0;
+    newest = ids[count - 1];
+
+    switch (build)
+    {
+    case 4699:
+    case 4701: alias = 4696; break;
+    case 6203: alias = 6212; break;
+    case 6240:
+    case 6245: alias = 6238; break;
+    case 6390: alias = 6391; break;
+    case 7533: alias = 7530; break;
+    default: break;
+    }
+    if (alias)
+    {
+        if (!catalog_has(ids, count, alias)) return 0;
+        anchor = alias;
+    }
+    else if (build >= 6391 && build <= 6412 && build != 6391)
+        anchor = 6391;
+    else if (build >= 7531 && build <= 7533)
+        anchor = 7530;
+    else if (build == 7556)
+        anchor = 7555;
+    else if (build > newest)
+        anchor = newest;
+    else
+        return 0;
+
+    if (anchor <= 0) return 0;
+    {
+        int picked = catalog_near(ids, count, anchor);
+        return picked && picked != build ? picked : 0;
+    }
+}
+
 static void choose_variant(ob_detect_report *rep, int want_webm)
 {
     int i, first = -1;
@@ -1796,7 +1890,64 @@ static void recommend(ob_detect_report *rep, const int *ids, int count, int lega
         }
 
         /* The exact build may not be in this core (main build vs full build).
-         * Use the nearest NEWER available engine that still accepts the mod,
+         * AnyBOR-style ranges and engine aliases first: 6391..6412 -> 6391,
+         * 7531..7533 -> 7530, 7556 -> 7555, aliases, and builds newer than the
+         * newest engine -> newest available engine (best effort). */
+        if (!legacy)
+        {
+            int routed = ob_detect_route_build(hint, ids, count);
+            if (routed)
+            {
+                for (v = 0; v < rep->engine_count; v++)
+                {
+                    if (rep->engines[v].build != routed) continue;
+                    if (!analysis_acceptable(&rep->engines[v])) continue;
+                    rep->recommended_build = rep->engines[v].build;
+                    rep->recommended_index = v;
+                    choose_variant(rep, rep->webm_files > 0);
+                    rep->confidence = 91;
+                    if (hint > ids[count - 1])
+                        snprintf(rep->reason, sizeof(rep->reason),
+                                 "matches %s build %d newer than the newest engine; "
+                                 "newest-engine fallback %d (%d unknown, %d fatal-risk)",
+                                 hint_where, hint, rep->engines[v].build,
+                                 rep->engines[v].unknown_count,
+                                 rep->engines[v].fatal_risk);
+                    else if (hint >= 6391 && hint <= 6412)
+                        snprintf(rep->reason, sizeof(rep->reason),
+                                 "matches %s build %d in the 6391-6412 range -> %d "
+                                 "(%d unknown, %d fatal-risk)",
+                                 hint_where, hint, rep->engines[v].build,
+                                 rep->engines[v].unknown_count,
+                                 rep->engines[v].fatal_risk);
+                    else if (hint >= 7531 && hint <= 7533)
+                        snprintf(rep->reason, sizeof(rep->reason),
+                                 "matches %s build %d in the 7531-7533 range (7533 "
+                                 "shares 7530 sources) -> %d (%d unknown, %d fatal-risk)",
+                                 hint_where, hint, rep->engines[v].build,
+                                 rep->engines[v].unknown_count,
+                                 rep->engines[v].fatal_risk);
+                    else if (hint == 7556)
+                        snprintf(rep->reason, sizeof(rep->reason),
+                                 "matches %s build 7556 (separate 7556 profile not bundled) "
+                                 "-> nearest compatible 7555 (%d unknown, %d fatal-risk)",
+                                 hint_where, rep->engines[v].unknown_count,
+                                 rep->engines[v].fatal_risk);
+                    else
+                        snprintf(rep->reason, sizeof(rep->reason),
+                                 "matches %s build %d (engine alias) -> %d "
+                                 "(%d unknown, %d fatal-risk)",
+                                 hint_where, hint, rep->engines[v].build,
+                                 rep->engines[v].unknown_count,
+                                 rep->engines[v].fatal_risk);
+                    if (hint_kind == 3) rep->confidence = 88;
+                    else if (hint_kind == 4) rep->confidence = 95;
+                    return;
+                }
+            }
+        }
+
+        /* Use the nearest NEWER available engine that still accepts the mod,
          * then the nearest older one. This keeps a 4453/4432 mod away from
          * 3711 when the core only has the main engines. */
         for (v = 0; v < rep->engine_count; v++)
@@ -1915,9 +2066,9 @@ int ob_detect_get_legacy(void)
 
 static uint64_t source_key(const char *path)
 {
-    struct stat st;
+    ob_stat_t st;
     uint64_t h = fnv1a(0, path, strlen(path));
-    if (stat(path, &st) != 0) return 0;
+    if (!ob_stat(path, &st)) return 0;
     h = fnv1a(h, &st.st_size, sizeof(st.st_size));
     h = fnv1a(h, &st.st_mtime, sizeof(st.st_mtime));
     if ((st.st_mode & S_IFMT) != S_IFDIR)
@@ -1949,8 +2100,8 @@ int ob_detect_analyze_hints(const char *path, const char *hint_path,
     snprintf(out->source, sizeof(out->source), "%s", path ? path : "");
     out->recommended_build = count > 0 ? ids[count - 1] : -1;
     {
-        struct stat st0;
-        if (path && stat(path, &st0) == 0)
+        ob_stat_t st0;
+        if (path && ob_stat(path, &st0))
             out->is_folder = (st0.st_mode & S_IFMT) == S_IFDIR;
     }
     if (count > OB_DETECT_MAX_ENGINES) count = OB_DETECT_MAX_ENGINES;

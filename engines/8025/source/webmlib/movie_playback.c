@@ -806,6 +806,29 @@ uint64_t movie_playback_get_active_mask(void)
         : UINT64_C(0);
 }
 
+/* RomsetBOR save states: any live decoder (including a retired one still
+ * joining its worker threads) owns native threads/mutexes and OS file
+ * descriptors that cannot be snapshotted into a save state. */
+int movie_playback_state_blocked(void)
+{
+    int channel;
+
+    if(!movie_playback_pool.initialized) {
+        return 0;
+    }
+    if(movie_playback_pool.active_mask ||
+       movie_playback_pool.retired_decoder) {
+        return 1;
+    }
+    for(channel = 0; channel < (int)MOVIE_CHANNEL_COUNT; channel++) {
+        if(movie_playback_pool.decoder[channel] ||
+           movie_playback_pool.decoder_request[channel].pending) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 /*
 * Caskey, Damon V.
 * 2026-08-17
@@ -814,6 +837,87 @@ uint64_t movie_playback_get_active_mask(void)
 * READY boundary. Property mutations may update pending playback intent
 * before this point without touching partially initialized decoder fields.
 */
+static int movie_playback_decoder_ready(
+    const s_movie_playback *playback
+);
+static uint64_t movie_playback_position_now(
+    s_movie_playback *playback,
+    uint64_t now
+);
+
+/*
+* RomsetBOR save states. A decoder is threads, locks and file handles, none of
+* which can be part of a state. Before the engine's memory is copied or
+* replaced, close every decoder and leave a request to start it again at the
+* same position; the next movie_playback_update() does that. What stays in
+* memory is only engine data, so the running game and a loaded state resume the
+* same way. Call with engine allocation active.
+*/
+void movie_playback_state_suspend(void)
+{
+    uint64_t now;
+    int channel;
+
+    if(!movie_playback_pool.initialized) {
+        return;
+    }
+    now = timer_uticks();
+    for(channel = 0; channel < (int)MOVIE_CHANNEL_COUNT; channel++) {
+        s_movie_playback *playback = &movie_playback_pool.channel[channel];
+        s_movie_decoder_request *request =
+            &movie_playback_pool.decoder_request[channel];
+        yuv_frame *frame = playback->current_frame;
+        uint64_t position;
+
+        if(movie_playback_pool.decoder[channel]) {
+            position = movie_playback_position_now(playback, now);
+            movie_playback_retire_decoder(playback);
+            playback->position_anchor = position;
+            request->position = position;
+            request->source_id = playback->source_id;
+            request->volume = playback->volume;
+            request->pending = 1;
+        }
+        yuv_frame_destroy(playback->next_frame);
+        playback->next_frame = NULL;
+        /* The picture on screen was made by the decoder thread, possibly
+         * outside the engine's memory. Keep a copy that the state holds. */
+        if(frame) {
+            yuv_frame *copy = yuv_frame_create(frame->width, frame->height);
+            if(copy) {
+                size_t luma = (size_t)frame->width * (size_t)frame->height;
+                memcpy(copy->lum, frame->lum, luma);
+                memcpy(copy->cr, frame->cr, luma / 4U);
+                memcpy(copy->cb, frame->cb, luma / 4U);
+                copy->timestamp = frame->timestamp;
+            }
+            yuv_frame_destroy(frame);
+            playback->current_frame = copy;
+            playback->frame_dirty = copy != NULL;
+            playback->current_frame_presented = copy != NULL;
+        }
+    }
+    movie_playback_reap_retired_decoders(1);
+    /* a lock must not be copied into a state; playback creates it again */
+    webm_lifecycle_shutdown();
+}
+
+int movie_playback_state_looping(void)
+{
+    int channel;
+
+    if(!movie_playback_pool.initialized) {
+        return 0;
+    }
+    for(channel = 0; channel < (int)MOVIE_CHANNEL_COUNT; channel++) {
+        if((movie_playback_pool.active_mask & (UINT64_C(1) << channel)) &&
+           movie_playback_pool.channel[channel].repeat) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 static int movie_playback_decoder_ready(
     const s_movie_playback *playback
 )

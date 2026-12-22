@@ -57,6 +57,25 @@ static int fb_game_path_exists(const char *path)
     return 1;
 }
 
+/* Streets of Rage X's loading.c opens "Paks/SORX.pak" to verify its own
+ * header.  When the library holds that pak flattened and renamed in the
+ * game root (no Paks/ folder), the self-check must find the active pak. */
+static int fb_game_path_is_sorx_pak(const char *path)
+{
+    unsigned char m[4];
+    FILE *f;
+    size_t got;
+    if (!path || !path[0])
+        return 0;
+    f = fopen(path, "rb");
+    if (!f)
+        return 0;
+    got = fread(m, 1, sizeof(m), f);
+    fclose(f);
+    return got == 4 && m[0] == 0x1D && m[1] == 0x11 &&
+           m[2] == 0x14 && m[3] == 0x7F;
+}
+
 /* Resolves a relative engine path against the game root.
  *   paks_dir  directory containing the pak, or the unpacked game root
  *   packfile  engine packfile string (kept for compatibility)
@@ -70,7 +89,6 @@ static const char *fb_game_resolve_path(const char *relpath, const char *paks_di
     size_t n;
     int pak_named_paks;
 
-    (void)packfile;
     if (!relpath || !out || cap < 2)
         return NULL;
     if (relpath[0] == '/' || relpath[0] == '\\' ||
@@ -110,6 +128,10 @@ static const char *fb_game_resolve_path(const char *relpath, const char *paks_di
              fb_game_path_ci_starts(relpath, "paks\\"))
     {
         snprintf(out, cap, "%s/%s", root, relpath + 5);
+        if (!fb_game_path_exists(out) && fb_game_path_is_sorx_pak(packfile))
+        {
+            snprintf(out, cap, "%s", packfile);
+        }
         return out;
     }
 

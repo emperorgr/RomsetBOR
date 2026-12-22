@@ -35,16 +35,25 @@
 
 #include "ob_api.h"
 #include "detect.h"
+#include "known_games.h"
+#include "save_choice.h"
 #include "pak_tag.h"
 #include "fb_trace.h"
 #include "fb_host.h"
+#include "fb_state_dirs.h"
 #include "fb_translation.h"
 #include "fb_profile.h"
 #include "fb_savestate.h"
+#include "fb_module_id.h"
 #include "pak_prepare.h"
 #include "fb_content.h"
 #include "fb_licenses.h"
+#include "gameinfo.h"
 
+/* where the Makefile links the core (0: no fixed address on this platform) */
+#ifndef FB_CORE_BASE
+#define FB_CORE_BASE 0
+#endif
 #define FPS              60.0
 #define AUDIO_RATE       44100
 #define ENGINE_STACK     (16 * 1024 * 1024)
@@ -122,6 +131,12 @@ static int host_force_gameover_request = 0;
 static uint64_t active_pak_hash = 0;
 static uint64_t active_pak_size = 0;
 static char active_pak_path[PATH_LEN];
+static char active_content_path[PATH_LEN];
+static int active_content_is_folder = 0;
+static int active_content_from_zip = 0;
+
+static uint64_t frame_count = 0;
+static uint64_t virtual_usec = 0;
 
 static int host_state_region(int index, void **lo, void **hi)
 {
@@ -143,15 +158,59 @@ static int host_state_fixup(void *ctx)
     return 1;
 }
 
+static const char *host_state_block_reason(void)
+{
+    if (engine && engine->state_block_reason)
+        return engine->state_block_reason();
+    return NULL;
+}
+
+static uint64_t host_state_clock_get(void)
+{
+    return frame_count;
+}
+
+static void host_state_clock_set(uint64_t clock)
+{
+    frame_count = clock;
+    virtual_usec = (uint64_t)(frame_count * 1000000.0 / FPS);
+}
+
+/* libretro save states (retro_serialize) */
+static size_t serialize_size;           /* fixed from the first answer on */
+static int state_loaded;                /* tell the frontend the video size */
+static unsigned long run_count;         /* retro_run() calls */
+static unsigned long serialize_last_run;
+static int serialize_burst;             /* saves in quick succession */
+static char state_last_msg[256];
+static unsigned long state_last_msg_run;
+
 static int mode_known = 0;
 static int av_width = 320, av_height = 240;
 static int av_max_width = 320, av_max_height = 240;
 
-static uint64_t frame_count = 0;
-static uint64_t virtual_usec = 0;
-
 static int16_t audio_buffer[(AUDIO_RATE / 50 + 16) * 2];
 static double audio_frac = 0.0;
+
+/* Host/core fast-forward state.  The standalone host drives fast-forward by
+ * calling retro_run() several times per displayed frame; a libretro frontend
+ * can also trigger the core-side option below with a gamepad button, while
+ * the frontend's own fast-forward (RETRO_ENVIRONMENT_GET_FASTFORWARDING) is
+ * always respected and never multiplied on top of the core loop. */
+static int opt_ff_button;              /* RETRO_DEVICE_ID_JOYPAD_* bitmask, 0 = off */
+static int opt_ff_toggle;              /* toggle instead of hold */
+static int opt_ff_speed = 4;           /* 2, 4 or 8 */
+static int opt_ff_allow_automation;    /* allow during capture/replay/netplay */
+static uint32_t polled_buttons[4];
+static int core_ff_latched;
+static int core_ff_prev;
+static int core_ff_internal;           /* internal multi-tick fast-forward active */
+static int frontend_ff_active;
+static int netplay_active;
+static uint64_t core_ff_start_frame;
+static unsigned long core_ff_start_calls;
+static unsigned long core_ff_msg_calls;
+static char core_ff_last_msg[64];
 
 static char last_error[512];
 
@@ -260,6 +319,7 @@ void fartsbor_force_quick_exit(void)
     settings.unlock_secrets = gameplay_options.unlock_secrets;
     settings.compat_profile = active_profile;
     settings.force_gameover = &host_force_gameover_request;
+    settings.capture_mode = gameplay_options.capture_mode;
     snprintf(settings.start_as, sizeof(settings.start_as), "%s", gameplay_options.start_as);
     snprintf(settings.cheat_status, sizeof(settings.cheat_status), "%s", gameplay_options.cheat_status);
     engine->set_settings(&settings);
@@ -268,6 +328,37 @@ void fartsbor_force_quick_exit(void)
 void fartsbor_force_gameover(void)
 {
     host_force_gameover_request = 1;
+}
+
+/* Runtime toggle for the capture bot: lets the engine's own auto-start
+ * navigation drive custom level-based menus once requested pre-game states
+ * (title/select/stage) have been captured. */
+void fartsbor_set_auto_start(int enabled)
+{
+    ob_engine_settings settings;
+
+    gameplay_options.auto_start = enabled ? 1 : 0;
+    if (!engine || !engine->set_settings)
+        return;
+    memset(&settings, 0, sizeof(settings));
+    settings.api_version = OB_API_VERSION;
+    settings.allow_cheats = gameplay_options.allow_cheats;
+    settings.skip_intro = gameplay_options.skip_intro;
+    settings.auto_start = gameplay_options.auto_start;
+    settings.quick_exit = gameplay_options.quick_exit;
+    settings.skip_outro = gameplay_options.skip_outro || gameplay_options.quick_exit;
+    settings.skip_endings = gameplay_options.skip_endings;
+    settings.cheat_lives = gameplay_options.cheat_lives;
+    settings.cheat_credits = gameplay_options.cheat_credits;
+    settings.cheat_health = gameplay_options.cheat_health;
+    settings.cheat_onehit = gameplay_options.cheat_onehit;
+    settings.unlock_secrets = gameplay_options.unlock_secrets;
+    settings.compat_profile = active_profile;
+    settings.force_gameover = &host_force_gameover_request;
+    settings.capture_mode = gameplay_options.capture_mode;
+    snprintf(settings.start_as, sizeof(settings.start_as), "%s", gameplay_options.start_as);
+    snprintf(settings.cheat_status, sizeof(settings.cheat_status), "%s", gameplay_options.cheat_status);
+    engine->set_settings(&settings);
 }
 
 /* ------------------------------------------------------------------------ */
@@ -343,7 +434,19 @@ static void engine_resumed(void)
         engine->shutdown(); /* normally never returns */
 }
 
-static void host_yield_frame(void)
+/* Functions that are on the engine's stack when a save state is taken must not
+ * carry a stack-protector value: it differs in every process, so a state
+ * loaded after a restart would be reported as a smashed stack. */
+#if defined(__has_attribute)
+#if __has_attribute(no_stack_protector)
+#define FB_ENGINE_STACK __attribute__((no_stack_protector))
+#endif
+#endif
+#ifndef FB_ENGINE_STACK
+#define FB_ENGINE_STACK __attribute__((optimize("no-stack-protector")))
+#endif
+
+static FB_ENGINE_STACK void host_yield_frame(void)
 {
     static unsigned long yields;
     if (unloading || engine_state != ENGINE_RUNNING)
@@ -358,7 +461,7 @@ static void host_yield_frame(void)
     engine_resumed();
 }
 
-static void host_yield_idle(void)
+static FB_ENGINE_STACK void host_yield_idle(void)
 {
     static unsigned long yields;
     if (unloading || engine_state != ENGINE_RUNNING)
@@ -509,7 +612,7 @@ static const ob_host host = {
     host_raw_key_down,
 };
 
-static void engine_entry(void)
+static FB_ENGINE_STACK void engine_entry(void)
 {
     fb_trace("engine_entry: begin (engine=%s)", engine ? engine->id : "-");
     engine->main();
@@ -563,6 +666,36 @@ static void build_gamma_lut(int g)
 }
 
 /* Options that apply immediately (the engine version applies on load). */
+static int parse_ff_button(const char *v)
+{
+    if (!v || !v[0] || !strcasecmp(v, "disabled") || !strcasecmp(v, "none") ||
+        !strcasecmp(v, "off"))
+        return 0;
+    if (!strcasecmp(v, "r2"))
+        return 1 << RETRO_DEVICE_ID_JOYPAD_R2;
+    if (!strcasecmp(v, "l2"))
+        return 1 << RETRO_DEVICE_ID_JOYPAD_L2;
+    if (!strcasecmp(v, "r3"))
+        return 1 << RETRO_DEVICE_ID_JOYPAD_R3;
+    if (!strcasecmp(v, "l3"))
+        return 1 << RETRO_DEVICE_ID_JOYPAD_L3;
+    if (!strcasecmp(v, "select+start") || !strcasecmp(v, "select_start") ||
+        !strcasecmp(v, "start+select"))
+        return (1 << RETRO_DEVICE_ID_JOYPAD_SELECT) |
+               (1 << RETRO_DEVICE_ID_JOYPAD_START);
+    return 0;
+}
+
+static int parse_ff_speed(const char *v)
+{
+    int n = v ? atoi(v) : 4;
+    if (n <= 2)
+        return 2;
+    if (n <= 4)
+        return 4;
+    return 8;
+}
+
 static void update_options(void)
 {
     const char *v;
@@ -596,6 +729,15 @@ static void update_options(void)
         opt_gamma = gamma;
         build_gamma_lut(gamma);
     }
+
+    v = get_option("openbor_fast_forward");
+    opt_ff_button = parse_ff_button(v);
+    v = get_option("openbor_fast_forward_mode");
+    opt_ff_toggle = v && !strcasecmp(v, "toggle");
+    v = get_option("openbor_fast_forward_speed");
+    opt_ff_speed = parse_ff_speed(v);
+    v = get_option("openbor_fast_forward_allow_automation");
+    opt_ff_allow_automation = v && !strcasecmp(v, "enabled");
 }
 
 /* Applies the gamma option to a frame; returns the buffer to present. */
@@ -626,7 +768,7 @@ static const uint32_t *apply_gamma(const uint32_t *fb, int w, int h)
 static void set_core_options(void)
 {
     static char engine_values[1024];
-    static struct retro_variable vars[5];
+    static struct retro_variable vars[10];
     int i;
 
     strcpy(engine_values, "Engine version (applies on next load); auto");
@@ -644,8 +786,18 @@ static void set_core_options(void)
     vars[2].value = "Rumble; enabled|disabled";
     vars[3].key = "openbor_gamma";
     vars[3].value = "Gamma (OpenBOR scale, 0 = off); 0|32|64|96|128|160|192|-192|-160|-128|-96|-64|-32";
-    vars[4].key = NULL;
-    vars[4].value = NULL;
+    vars[4].key = "openbor_fast_forward";
+    vars[4].value = "Fast-forward button (hold or toggle); disabled|R2|L2|R3|L3|Select+Start";
+    vars[5].key = "openbor_fast_forward_mode";
+    vars[5].value = "Fast-forward mode; hold|toggle";
+    vars[6].key = "openbor_fast_forward_speed";
+    vars[6].value = "Fast-forward speed; 4x|2x|8x";
+    vars[7].key = "openbor_fast_forward_allow_automation";
+    vars[7].value = "Fast-forward during capture/replay/netplay (automation); disabled|enabled";
+    vars[8].key = "openbor_prefer_save_states";
+    vars[8].value = "Prefer an engine with save states (engine version auto; saves are kept per engine); disabled|enabled";
+    vars[9].key = NULL;
+    vars[9].value = NULL;
     environ_cb(RETRO_ENVIRONMENT_SET_VARIABLES, vars);
 }
 
@@ -694,6 +846,8 @@ RETRO_API void retro_init(void)
         can_dupe = false;
     have_rumble = environ_cb(RETRO_ENVIRONMENT_GET_RUMBLE_INTERFACE, &rumble) ? 1 : 0;
     have_bitmasks = environ_cb(RETRO_ENVIRONMENT_GET_INPUT_BITMASKS, NULL);
+    core_ff_latched = core_ff_prev = core_ff_internal = 0;
+    frontend_ff_active = netplay_active = 0;
     fb_state_arena_init();
 }
 
@@ -705,9 +859,13 @@ RETRO_API void retro_deinit(void)
     gamma_buffer = NULL;
     gamma_buffer_size = 0;
     have_rumble = 0;
+    core_ff_latched = core_ff_prev = core_ff_internal = 0;
+    frontend_ff_active = netplay_active = 0;
     fb_text_dump_close();
     fb_translation_clear();
     gameplay_options_set = 0;
+    /* last: what was allocated for the engine goes with it */
+    fb_state_arena_release();
 }
 
 RETRO_API void retro_get_system_info(struct retro_system_info *info)
@@ -720,7 +878,7 @@ RETRO_API void retro_get_system_info(struct retro_system_info *info)
 #ifndef OB_BUILD_FLAVOR
 #define OB_BUILD_FLAVOR ""
 #endif
-    info->library_version  = "1.0 beta 4 multi-engine" OB_BUILD_FLAVOR GIT_VERSION;
+    info->library_version  = "1.0 beta 6 multi-engine" OB_BUILD_FLAVOR GIT_VERSION;
     info->valid_extensions = "pak|zip";
     info->need_fullpath    = true;
     info->block_extract    = false;
@@ -817,6 +975,337 @@ static int engine_for_build(int id, int want_webm, int allow_extra)
     return found;
 }
 
+/* Does <root>/<build>/Saves hold progress for this game: a saved game, high
+ * scores, script save, or a save state of a pak of this size? The .cfg file is
+ * not counted: every launch writes it. */
+static int has_progress(const char *root_dir, int build, const char *stem, uint64_t pak_size)
+{
+    static const char *const ext[] = { "sav", "hi", "scr" };
+    char path[PATH_LEN * 2];
+    unsigned char head[40];
+    uint64_t size;
+    FILE *f;
+    size_t got;
+    int i, k;
+
+    for (i = 0; i < 3; i++)
+    {
+        snprintf(path, sizeof(path), "%s%d/Saves/%s.%s", root_dir, build, stem, ext[i]);
+        if ((f = fopen(path, "rb")) != NULL)
+        {
+            fclose(f);
+            return 1;
+        }
+    }
+    for (i = 1; i <= FB_STATE_SLOTS; i++)
+    {
+        snprintf(path, sizeof(path), "%s%d/Saves/state_slot_%02d.rbst", root_dir, build, i);
+        if ((f = fopen(path, "rb")) == NULL)
+            continue;
+        got = fread(head, 1, sizeof(head), f);
+        fclose(f);
+        if (got != sizeof(head))
+            continue;
+        /* slot files are not named after the game: compare the pak size in
+         * the header (little endian, after magic, version, engine id, hash) */
+        for (size = 0, k = 7; k >= 0; k--)
+            size = (size << 8) | head[32 + k];
+        if (size == pak_size && pak_size)
+            return 1;
+    }
+    /* per-game slot folders, Saves/states/<name>-<key>/ */
+    snprintf(path, sizeof(path), "%s%d/Saves/", root_dir, build);
+    return fb_state_dirs_has_game(path, active_content_path);
+}
+
+/* The build of another engine that holds this game's progress while the tested
+ * one holds none, 0 if there is no such case. Each engine build has its own
+ * save folder, so switching would hide that progress. */
+static int progress_elsewhere(const char *root_dir, const char *pak, int tested, uint64_t pak_size)
+{
+    const char *base = pak, *p;
+    char stem[512];
+    size_t len;
+    int i;
+
+    for (p = pak; *p; p++)
+        if (*p == '/' || *p == '\\')
+            base = p + 1;
+    len = strlen(base);
+    if (len <= 4 || len - 4 >= sizeof(stem))
+        return 0;
+    /* the engine names its save files after the pak, without ".pak" */
+    snprintf(stem, sizeof(stem), "%.*s", (int)(len - 4), base);
+    if (has_progress(root_dir, engines[tested].id, stem, pak_size))
+        return 0;
+    for (i = 0; i < NUM_ENGINES; i++)
+        if (engines[i].id != engines[tested].id &&
+            (!i || engines[i - 1].id != engines[i].id) &&
+            has_progress(root_dir, engines[i].id, stem, pak_size))
+            return engines[i].id;
+    return 0;
+}
+
+/* ------------------------------------------------------------------------ */
+/* Save-state engines ("save states question", docs/save-question.md)        */
+/* ------------------------------------------------------------------------ */
+
+static fb_save_question_fn save_question;
+static fb_save_remembered_fn save_remembered;
+static int remembered_failed;
+static int known_game_from_file;    /* the match came from known_games.txt */
+
+void fartsbor_set_save_question(fb_save_question_fn fn, fb_save_remembered_fn remembered)
+{
+    save_question = fn;
+    save_remembered = remembered;
+}
+
+int fartsbor_remembered_engine_failed(void)
+{
+    return remembered_failed;
+}
+
+/* THE source of truth for "does this engine support save states": it asks the
+ * engine itself, so an engine that gains them is picked up without a list.
+ * start_engine() binds save states by the same test. */
+static uint64_t path_hash_add(uint64_t h, const char *s)
+{
+    for (; s && *s; s++)
+        h = (h ^ (unsigned char)*s) * 1099511628211ULL;
+    return (h ^ '\n') * 1099511628211ULL;
+}
+
+static int engine_has_save_states(const ob_engine *e)
+{
+    void *lo = NULL, *hi = NULL;
+    return e && e->api_version == OB_API_VERSION && e->state_region &&
+           e->state_preserve && e->state_fixup &&
+           e->state_region(0, &lo, &hi) && (char *)hi > (char *)lo;
+}
+
+int fartsbor_engine_has_save_states(const char *name)
+{
+    int i;
+    for (i = 0; name && i < NUM_ENGINES; i++)
+        if (!strcmp(engines[i].name, name))
+            return engine_has_save_states(engines[i].get());
+    return 0;
+}
+
+/* The engine to offer instead of `primary`, -1 when the question must not come
+ * up. Only called when nothing explicit was chosen. */
+static int save_state_alternative(int primary, const fb_content_result *content,
+                                  const char *root_dir, const char *stem)
+{
+    ob_detect_hints hints;
+    ob_detect_report *rep;
+    sc_candidate cand[MAX_ENGINES];
+    int ids[MAX_ENGINES], map[MAX_ENGINES], nids = 0, n = 0, i, v, pick = -1, mine = -1;
+    int allow_extra = !ob_detect_get_legacy(), need_webm, fab_build;
+    int any = 0;
+
+    if (engine_has_save_states(engines[primary].get()))
+        return -1;
+    for (i = 0; i < NUM_ENGINES; i++)
+        if ((allow_extra || !engines[i].extra) && engine_has_save_states(engines[i].get()))
+            any = 1;
+    if (!any)
+        return -1;
+
+    /* <game>.pak.ini or .anybor naming an engine is the user's choice */
+    ob_detect_collect_hints(content->path, content->hint_path, &hints);
+    if (hints.override_build)
+        return -1;
+    if (content->from_zip && content->content_hint[0])
+    {
+        ob_detect_collect_hints(content->content_hint, content->content_hint, &hints);
+        if (hints.override_build)
+            return -1;
+    }
+
+    for (i = 0; i < NUM_ENGINES; i++)
+        if ((allow_extra || !engines[i].extra) && (!nids || ids[nids - 1] != engines[i].id))
+            ids[nids++] = engines[i].id;
+    rep = (ob_detect_report *)malloc(sizeof(*rep));
+    if (!rep)
+        return -1;
+    /* no evidence, no question: unreadable or without any text to rate */
+    if (!ob_detect_analyze_hints(content->path, content->hint_path,
+                                 content->from_zip ? content->content_hint : NULL,
+                                 ids, NULL, nids, rep) ||
+        rep->error[0] || rep->text_files <= 0 || rep->tokens <= 0)
+    {
+        fb_trace("save question: no usable detection report (%s)", rep->error);
+        free(rep);
+        return -1;
+    }
+
+    need_webm = rep->webm_files > 0 || rep->fab_calls > 0;
+    fab_build = rep->fab_calls > 0 ? 8025 : 0;
+    /* one candidate per engine: both variants of a build share its rating */
+    for (i = 0; i < NUM_ENGINES; i++)
+    {
+        if (!allow_extra && engines[i].extra)
+            continue;
+        memset(&cand[n], 0, sizeof(cand[n]));
+        cand[n].build = engines[i].id;
+        cand[n].webm = engines[i].webm;
+        cand[n].save_states = engine_has_save_states(engines[i].get());
+        cand[n].has_progress = has_progress(root_dir, engines[i].id, stem, content->size);
+        /* a game without videos gets plain 8025, not 8025_webm */
+        if (!need_webm && engines[i].webm && engine_for_build(engines[i].id, 0, allow_extra) != i)
+            cand[n].save_states = 0;
+        for (v = 0; v < rep->engine_count; v++)
+            if (rep->engines[v].build == engines[i].id)
+            {
+                cand[n].analysed = 1;
+                cand[n].unknown_count = rep->engines[v].unknown_count;
+                cand[n].fatal_risk = rep->engines[v].fatal_risk;
+                break;
+            }
+        if (i == primary)
+            mine = n;
+        map[n++] = i;
+    }
+    free(rep);
+    if (mine >= 0)
+        pick = sc_pick_alternative(cand, n, mine, need_webm, fab_build);
+    if (pick < 0)
+    {
+        fb_trace("save question: no compatible save-state engine");
+        return -1;
+    }
+    return map[pick];
+}
+
+/* The engine of a remembered answer, -1 if there is none that can be used.
+ * It goes before the known-game table (and so before its saved-progress rule)
+ * and detection, but never before an explicit choice of the user. */
+static int remembered_engine(const fb_content_result *content, const char *save_base)
+{
+    ob_detect_hints hints;
+    char name[32], list[PATH_LEN + 32];
+    kg_match match;
+    int idx;
+
+    if (!save_remembered)
+        return -1;
+    ob_detect_collect_hints(content->path, content->hint_path, &hints);
+    if (hints.override_build)
+        return -1;
+    if (content->from_zip && content->content_hint[0])
+    {
+        ob_detect_collect_hints(content->content_hint, content->content_hint, &hints);
+        if (hints.override_build)
+            return -1;
+    }
+    if (!content->is_folder && !content->from_zip)
+    {
+        snprintf(list, sizeof(list), "%s/known_games.txt", save_base);
+        if (kg_find_for_pak(content->path, list, &match) == KG_MATCH && match.from_file)
+            return -1;
+    }
+    if (!save_remembered(content->is_folder ? NULL : content->path, content->hint_path,
+                         name, sizeof(name)))
+        return -1;
+    idx = engine_by_name(name);
+    if (idx < 0 || (ob_detect_get_legacy() && engines[idx].extra))
+        return -1;
+    return idx;
+}
+
+/* Returns the engine to try before `primary`, -1 to go on as chosen, -2 to stop
+ * loading. */
+static int save_state_engine(int primary, const fb_content_result *content,
+                             const char *root_dir, const char *load_path)
+{
+    fb_save_question q;
+    char stem[512];
+    const char *base = ob_pak_basename(load_path);
+    size_t len = strlen(base);
+    int alt, i, answer;
+
+    if (!save_question)
+    {
+        const char *v = get_option("openbor_prefer_save_states");
+        if (!v || strcmp(v, "enabled"))
+            return -1;
+    }
+    /* the engine names its save files after the pak, without the extension */
+    snprintf(stem, sizeof(stem), "%.*s", (int)(len > 4 ? len - 4 : 0), base);
+    alt = save_state_alternative(primary, content, root_dir, stem);
+    if (alt < 0 || engine_used[alt])
+        return -1;
+    if (!save_question)
+        return alt;
+
+    memset(&q, 0, sizeof(q));
+    q.pak_path = content->is_folder ? NULL : content->path;
+    q.content_path = content->hint_path;
+    q.engine = engines[primary].name;
+    q.alternative = engines[alt].name;
+    for (i = 0; i < NUM_ENGINES; i++)
+    {
+        if (!has_progress(root_dir, engines[i].id, stem, content->size))
+            continue;
+        if (engines[i].id == engines[primary].id)
+            q.saves_engine = 1;
+        else if (engines[i].id == engines[alt].id)
+            q.saves_alternative = 1;
+        else
+            q.saves_other = engines[i].id;
+    }
+    answer = save_question(&q);
+    fb_trace("save question: engine=%s alternative=%s answer=%d", q.engine, q.alternative, answer);
+    return answer > 0 ? alt : (answer < 0 ? -2 : -1);
+}
+
+/* Engine index for a tested .pak (known_games.c), -1 to go on to detection.
+ * The external list is <exe folder>/known_games.txt in the standalone program
+ * (set by main.c) and <save folder>/known_games.txt otherwise. */
+static int known_game_engine(const char *pak, const char *save_base,
+                             const char *root_dir, const char *save_pak, uint64_t pak_size)
+{
+    char list[PATH_LEN + 32];
+    kg_match match;
+    int found, idx, other;
+
+    snprintf(list, sizeof(list), "%s/known_games.txt", save_base);
+    known_game_from_file = 0;
+    found = kg_find_for_pak(pak, list, &match);
+    if (found == KG_MATCH)
+        known_game_from_file = match.from_file;
+    if (found == KG_NONE)
+        return -1;
+    if (found == KG_OVERRIDDEN)
+    {
+        core_log(RETRO_LOG_INFO, "Known game '%s': the per-game engine setting is used instead.\n", match.title);
+        return -1;
+    }
+    idx = engine_by_name(match.engine);
+    if (idx < 0 || (ob_detect_get_legacy() && engines[idx].extra))
+    {
+        core_log(RETRO_LOG_WARN, "Known game '%s' was tested with engine %s, which is not %s; detecting.\n",
+                 match.title, match.engine, idx < 0 ? "in this build" : "used with auto-legacy");
+        return -1;
+    }
+    other = progress_elsewhere(root_dir, save_pak, idx, pak_size);
+    if (other)
+    {
+        core_log(RETRO_LOG_WARN, "Known game '%s' was tested with engine %s, but your saved progress is under engine %d; detecting as before. Choose engine %s to use the tested one.\n",
+                 match.title, engines[idx].name, other, engines[idx].name);
+        fb_trace("known game: saved progress is under engine %d, not %s; detecting", other, engines[idx].name);
+        return -1;
+    }
+    if (match.builtin_engine[0])
+        core_log(RETRO_LOG_WARN, "known_games.txt says engine %s for '%s', the built-in table says %s; using known_games.txt. Delete that line if it is an old one.\n",
+                 match.engine, match.title, match.builtin_engine);
+    core_log(RETRO_LOG_INFO, "Known game '%s' (%s): tested engine %s.\n", match.title,
+             match.from_file ? "known_games.txt" : "built-in table", engines[idx].name);
+    return idx;
+}
+
 /* Starts engine `idx` and runs it until it has finished loading the game.
  * Returns 1 on success, 0 if the engine stopped (error message in last_error). */
 static int start_engine(int idx, const char *pak, const char *root_dir, const char *paks_dir, int is_raw_folder)
@@ -862,6 +1351,7 @@ static int start_engine(int idx, const char *pak, const char *root_dir, const ch
         settings.unlock_secrets = gameplay_options.unlock_secrets;
         settings.compat_profile = active_profile;
         settings.force_gameover = &host_force_gameover_request;
+        settings.capture_mode = gameplay_options.capture_mode;
         snprintf(settings.start_as, sizeof(settings.start_as), "%s", gameplay_options.start_as);
         snprintf(settings.cheat_status, sizeof(settings.cheat_status), "%s", gameplay_options.cheat_status);
 
@@ -1008,16 +1498,56 @@ static int start_engine(int idx, const char *pak, const char *root_dir, const ch
     {
         char state_saves[PATH_LEN + 64];
         snprintf(state_saves, sizeof(state_saves), "%sSaves/", engine_root);
-        if (engine->state_region && engine->state_preserve && engine->state_fixup &&
+        if (engine_has_save_states(engine) &&
             fb_state_bind(engine->id, state_saves, active_pak_path, active_pak_hash, active_pak_size,
                           host_state_region, host_state_preserve, host_state_fixup,
-                          engine_thread, fb_state_arena_stack_total()))
+                          engine_thread, fb_state_arena_stack_total(), host_state_block_reason,
+                          host_state_clock_get, host_state_clock_set))
+        {
+            fb_state_set_video_hooks(engine->state_suspend, engine->state_looping_video);
+            fb_state_set_content_source(active_pak_path, active_content_path,
+                                        active_content_is_folder, active_content_from_zip);
             fb_trace("save states: available (engine=%s heap=%llu)", engine->id,
                      (unsigned long long)fb_state_arena_heap_used());
+        }
         else
             fb_trace("save states: unavailable for engine %s", engine->id);
     }
     return 1;
+}
+
+/* What the frontend is told about save states, once a game is running. */
+static void setup_serialization(const char *content_path, const char *load_path,
+                                const char *root_dir, const char *paks_dir)
+{
+    uint64_t quirks = RETRO_SERIALIZATION_QUIRK_ENDIAN_DEPENDENT |
+                      RETRO_SERIALIZATION_QUIRK_PLATFORM_DEPENDENT;
+    uint64_t h = 1469598103934665603ULL;
+
+    h = path_hash_add(h, content_path);
+    h = path_hash_add(h, load_path);
+    h = path_hash_add(h, root_dir);
+    h = path_hash_add(h, paks_dir);
+    fb_state_mem_set_paths(h);
+
+    serialize_size = fb_state_mem_size();
+    serialize_burst = 0;
+    serialize_last_run = 0;
+    state_loaded = 0;
+    state_last_msg[0] = 0;
+    if (!serialize_size)
+    {
+        core_log(RETRO_LOG_INFO, "Save states are not available in this run.\n");
+        return;
+    }
+    /* A core that could not get its usual address may be somewhere else
+     * every time: its states are only good until it is closed. */
+    if (fb_module_base() != FB_CORE_BASE)
+        quirks |= RETRO_SERIALIZATION_QUIRK_SINGLE_SESSION;
+    environ_cb(RETRO_ENVIRONMENT_SET_SERIALIZATION_QUIRKS, &quirks);
+    core_log(RETRO_LOG_INFO, "Save states: %u MB each, core at 0x%llx%s.\n",
+             (unsigned)(serialize_size >> 20), (unsigned long long)fb_module_base(),
+             (quirks & RETRO_SERIALIZATION_QUIRK_SINGLE_SESSION) ? " (this session only)" : "");
 }
 
 RETRO_API bool retro_load_game(const struct retro_game_info *game)
@@ -1025,6 +1555,8 @@ RETRO_API bool retro_load_game(const struct retro_game_info *game)
     enum retro_pixel_format fmt = RETRO_PIXEL_FORMAT_XRGB8888;
     static char save_base[PATH_LEN], root_dir[PATH_LEN], paks_dir[PATH_LEN];
     int order[MAX_ENGINES], cand[MAX_ENGINES], ncand = 0, n = 0, i, forced, first = -1;
+    int known = -1, known_failed = 0, save_asked = 0, remembered = -1;
+    const char *why = "detected";
     ob_detect_result det;
     char msg[600], tag[32];
     const char *load_path = game ? game->path : NULL;
@@ -1036,6 +1568,7 @@ RETRO_API bool retro_load_game(const struct retro_game_info *game)
         return false;
 
     fb_state_unbind();
+    serialize_size = 0;
     fb_trace("retro_load_game: begin path='%s' num_engines=%d", game->path, NUM_ENGINES);
     active_profile = ob_profile_for_path(game->path);
     if (active_profile != OB_PROFILE_NONE)
@@ -1068,8 +1601,30 @@ RETRO_API bool retro_load_game(const struct retro_game_info *game)
     else if (content.is_folder)
         core_log(RETRO_LOG_INFO, "Using unpacked game folder (read-only): %s\n", content.path);
     snprintf(active_pak_path, sizeof(active_pak_path), "%s", content.hint_path);
+    snprintf(active_content_path, sizeof(active_content_path), "%s", content.path);
+    active_content_is_folder = content.is_folder;
+    active_content_from_zip = content.from_zip;
     active_pak_hash = content.hash;
     active_pak_size = content.size;
+    fb_state_set_content_source(active_pak_path, active_content_path,
+                                active_content_is_folder, active_content_from_zip);
+
+    {
+        char gi_dir[2048], gi_key[1200], gi_full[2048];
+        if (!getenv("ROMSETBOR_GAMEINFO_DIR") &&
+            gi_find_info_dir(NULL, NULL, gi_dir, sizeof(gi_dir)))
+            set_host_env("ROMSETBOR_GAMEINFO_DIR", gi_dir);
+        gi_full[0] = 0;
+#ifdef _WIN32
+        if (!_fullpath(gi_full, content.hint_path, (int)sizeof(gi_full)))
+            snprintf(gi_full, sizeof(gi_full), "%s", content.hint_path);
+#else
+        snprintf(gi_full, sizeof(gi_full), "%s", content.hint_path);
+#endif
+        gi_slugify(gi_full, gi_key, sizeof(gi_key));
+        if (gi_key[0])
+            set_host_env("ROMSETBOR_GAME_KEY", gi_key);
+    }
 
     load_path = content.path;
     if (!content.is_folder)
@@ -1140,10 +1695,30 @@ RETRO_API bool retro_load_game(const struct retro_game_info *game)
         }
     }
 
+    /* Known-game table: after every explicit choice, before detection. */
+    if (forced >= 0)
+        why = tag_path ? "user: file name tag" : "user: engine option";
+    else if ((remembered_failed = 0, remembered = remembered_engine(&content, save_base)) >= 0)
+        core_log(RETRO_LOG_INFO, "Engine %s: your remembered save-states answer.\n", engines[remembered].name);
+    else if (!content.is_folder && !content.from_zip)
+        known = known_game_engine(content.path, save_base, root_dir, load_path, content.size);
+
+choose_engine:
     if (forced >= 0)
         order[n++] = forced;
+    else if (remembered >= 0)
+    {
+        why = "remembered answer";
+        order[n++] = remembered;
+    }
+    else if (known >= 0)
+    {
+        why = "known game";
+        order[n++] = known;
+    }
     else
     {
+        why = "detected";
         int ids[MAX_ENGINES], nids = 0;
         int allow_extra = !ob_detect_get_legacy();
         const char *detect_path = content.is_folder ? content.path : content.path;
@@ -1179,7 +1754,37 @@ RETRO_API bool retro_load_game(const struct retro_game_info *game)
             if (!engines[cand[i]].extra) order[n++] = cand[i];
     }
 
+    /* Save states: only for an automatic choice (no core option / --engine /
+     * engine= / file name tag / per-game file / known_games.txt entry), and only
+     * once per load. The chosen engine stays next in line if the other one
+     * cannot load the game. */
+    if (!save_asked && remembered < 0 && forced < 0 && !tag_path && !(known >= 0 && known_game_from_file))
+    {
+        int alt = save_state_engine(order[0], &content, root_dir, load_path);
+        if (alt == -2)
+        {
+            fb_trace("retro_load_game: stopped at the save states question");
+            engine = NULL;
+            return false;
+        }
+        if (alt >= 0)
+        {
+            int j, k = 1;
+            int rest[MAX_ENGINES];
+            memcpy(rest, order, (size_t)n * sizeof(rest[0]));
+            order[0] = alt;
+            for (j = 0; j < n && k < MAX_ENGINES; j++)
+                if (rest[j] != alt)
+                    order[k++] = rest[j];
+            n = k;
+            why = "save states";
+        }
+    }
+    save_asked = 1;
+
     msg[0] = 0;
+    core_log(RETRO_LOG_INFO, "Engine choice: %s (%s).\n", engines[order[0]].name, why);
+    fb_trace("retro_load_game: engine choice %s (%s)", engines[order[0]].name, why);
     fb_trace("retro_load_game: trying %d engine(s), first=%s", n, engines[order[0]].name);
     for (i = 0; i < n; i++)
     {
@@ -1192,7 +1797,8 @@ RETRO_API bool retro_load_game(const struct retro_game_info *game)
         }
         if (start_engine(idx, load_path, root_dir, paks_dir, content.is_folder))
         {
-            if (i > 0)
+            setup_serialization(content.path, load_path, root_dir, paks_dir);
+            if (i > 0 || known_failed)
             {
                 snprintf(msg, sizeof(msg), "RomsetBOR: using engine %s", engine->id);
                 show_message(msg, 240);
@@ -1203,6 +1809,28 @@ RETRO_API bool retro_load_game(const struct retro_game_info *game)
         core_log(RETRO_LOG_WARN, "Engine %s could not load the game: %s\n", engines[idx].name, last_error);
         fb_trace("retro_load_game: engine %s failed: %s", engines[idx].name, last_error);
         snprintf(msg, sizeof(msg), "RomsetBOR %s: %s", engines[idx].name, last_error);
+    }
+
+    if (remembered >= 0)
+    {
+        /* carry on as if never answered, without asking again */
+        core_log(RETRO_LOG_WARN, "The remembered engine could not load the game; choosing automatically.\n");
+        remembered = -1;
+        remembered_failed = 1;
+        known_failed = 1;
+        n = 0;
+        if (!content.is_folder && !content.from_zip)
+            known = known_game_engine(content.path, save_base, root_dir, load_path, content.size);
+        goto choose_engine;
+    }
+    if (known >= 0)
+    {
+        /* The tested engine failed here: carry on exactly as without a table. */
+        core_log(RETRO_LOG_WARN, "The known-game engine could not load the game; detecting.\n");
+        known = -1;
+        known_failed = 1;
+        n = 0;
+        goto choose_engine;
     }
 
     show_message(msg[0] ? msg : "RomsetBOR: no engine could load this game", 600);
@@ -1239,6 +1867,7 @@ RETRO_API void retro_unload_game(void)
     if (engine)
         engine->video_free();
     fb_state_unbind();
+    serialize_size = 0;
     fb_text_dump_flush();
     fb_trace("retro_unload_game: done");
 }
@@ -1271,11 +1900,13 @@ static void poll_input(void)
             if (ay >=  threshold) buttons |= 1u << RETRO_DEVICE_ID_JOYPAD_DOWN;
         }
 
-        engine->set_pad(port, buttons);
+        polled_buttons[port] = buttons;
+        if (engine && engine->set_pad)
+            engine->set_pad(port, buttons);
     }
 }
 
-static void output_audio(void)
+static void output_audio(int muted)
 {
     size_t frames;
 
@@ -1285,19 +1916,142 @@ static void output_audio(void)
     if (frames > sizeof(audio_buffer) / (2 * sizeof(int16_t)))
         frames = sizeof(audio_buffer) / (2 * sizeof(int16_t));
 
-    if (engine_state != ENGINE_RUNNING || !engine->mix_audio(audio_buffer, (int)frames))
+    if (muted || engine_state != ENGINE_RUNNING || !engine->mix_audio(audio_buffer, (int)frames))
         memset(audio_buffer, 0, frames * 2 * sizeof(int16_t));
 
     audio_batch_cb(audio_buffer, frames);
+}
+
+static int engine_replay_active(void)
+{
+    fb_capture_info info;
+    if (!engine || engine_state != ENGINE_RUNNING || !engine->get_capture_info)
+        return 0;
+    if (!engine->get_capture_info(&info))
+        return 0;
+    return info.replay_active;
+}
+
+/* Core-side fast-forward: a libretro gamepad button (core option) drives
+ * extra engine ticks per retro_run(), muted audio and an on-screen message.
+ * If the frontend itself is fast-forwarding (RetroArch Tab / GET_FASTFORWARDING)
+ * the core runs exactly one tick per call and leaves pacing/audio to it. */
+static void update_fast_forward(unsigned long runs)
+{
+    uint32_t buttons;
+    int held = 0;
+    int allowed = 1;
+    int was_internal = core_ff_internal;
+    static int last_frontend_ff = 0;
+    static int blocked_logged;
+
+    frontend_ff_active = 0;
+    {
+        bool ff = false;
+        if (environ_cb && environ_cb(RETRO_ENVIRONMENT_GET_FASTFORWARDING, &ff))
+            frontend_ff_active = ff ? 1 : 0;
+    }
+    if (frontend_ff_active != last_frontend_ff)
+    {
+        last_frontend_ff = frontend_ff_active;
+        core_log(RETRO_LOG_INFO, "Fast-forward: frontend %s (core stays at 1x per call)\n",
+                 frontend_ff_active ? "active" : "inactive");
+    }
+
+    buttons = polled_buttons[0] | polled_buttons[1] |
+              polled_buttons[2] | polled_buttons[3];
+    if (opt_ff_button && (buttons & (uint32_t)opt_ff_button) == (uint32_t)opt_ff_button)
+        held = 1;
+
+    if (opt_ff_button)
+    {
+        if (opt_ff_toggle)
+        {
+            if (held && !core_ff_prev)
+                core_ff_latched = !core_ff_latched;
+        }
+        else
+            core_ff_latched = held;
+    }
+    else
+        core_ff_latched = 0;
+    core_ff_prev = held;
+
+    if (core_ff_latched && !opt_ff_allow_automation)
+    {
+        unsigned netplay_index = 0;
+        if (environ_cb && environ_cb(RETRO_ENVIRONMENT_GET_NETPLAY_CLIENT_INDEX, &netplay_index))
+        {
+            netplay_active = 1;
+            allowed = 0;
+        }
+        else
+            netplay_active = 0;
+        if (allowed && gameplay_options_set && gameplay_options.capture_mode)
+            allowed = 0;
+        if (allowed && engine_replay_active())
+            allowed = 0;
+    }
+    if (!allowed)
+    {
+        if (core_ff_latched && !blocked_logged)
+        {
+            blocked_logged = 1;
+            core_log(RETRO_LOG_INFO, "Fast-forward disabled (%s; use openbor_fast_forward_allow_automation=enabled to override)\n",
+                     netplay_active ? "netplay" : "capture/replay");
+        }
+        core_ff_latched = 0;
+    }
+    else if (!core_ff_latched)
+        blocked_logged = 0;
+
+    core_ff_internal = (core_ff_latched && !frontend_ff_active) ? 1 : 0;
+    if (core_ff_internal != was_internal)
+    {
+        if (core_ff_internal)
+        {
+            snprintf(core_ff_last_msg, sizeof(core_ff_last_msg), "\xE2\x96\xB6\xE2\x96\xB6 %dx", opt_ff_speed);
+            core_ff_start_frame = frame_count;
+            core_ff_start_calls = runs;
+            core_ff_msg_calls = runs;
+            show_message(core_ff_last_msg, 60);
+            core_log(RETRO_LOG_INFO, "Fast-forward: on %dx (%s) frame_count=%llu retro_run=%lu\n",
+                     opt_ff_speed, opt_ff_toggle ? "toggle" : "hold",
+                     (unsigned long long)core_ff_start_frame, runs);
+            fb_trace("core fast-forward: on speed=%dx mode=%s frame_count=%llu retro_run=%lu",
+                     opt_ff_speed, opt_ff_toggle ? "toggle" : "hold",
+                     (unsigned long long)core_ff_start_frame, runs);
+        }
+        else
+        {
+            core_log(RETRO_LOG_INFO, "Fast-forward: off frame_count=%llu retro_run=%lu (advanced %llu engine frames in %lu calls)\n",
+                     (unsigned long long)frame_count, runs,
+                     (unsigned long long)(frame_count - core_ff_start_frame),
+                     runs - core_ff_start_calls);
+            fb_trace("core fast-forward: off frame_count=%llu retro_run=%lu",
+                     (unsigned long long)frame_count, runs);
+        }
+    }
+    if (core_ff_internal)
+    {
+        if (runs - core_ff_msg_calls >= 30)
+        {
+            core_ff_msg_calls = runs;
+            show_message(core_ff_last_msg, 60);
+        }
+    }
 }
 
 RETRO_API void retro_run(void)
 {
     const uint32_t *fb = NULL;
     int fbw = 0, fbh = 0;
+    int ticks = 1;
+    int i;
     static unsigned long runs;
 
     runs++;
+    run_count++;
     if (runs <= 5 || runs % 600 == 0)
         fb_trace("retro_run #%lu: begin state=%d", runs, engine_state);
 
@@ -1307,26 +2061,36 @@ RETRO_API void retro_run(void)
             update_options();
     }
 
+    poll_input();
+    update_fast_forward(runs);
+    if (core_ff_internal && !frontend_ff_active)
+    {
+        ticks = opt_ff_speed;
+        if (ticks < 1)
+            ticks = 1;
+    }
+
     if (engine_state == ENGINE_RUNNING)
     {
-        unsigned before = (unsigned)(virtual_usec / 1000);
+        for (i = 0; i < ticks && engine_state == ENGINE_RUNNING; i++)
+        {
+            unsigned before = (unsigned)(virtual_usec / 1000);
 
-        poll_input();
-        advance_virtual_clock();
-        engine->tick_rumble((unsigned)(virtual_usec / 1000) - before);
+            advance_virtual_clock();
+            engine->tick_rumble((unsigned)(virtual_usec / 1000) - before);
 
-        frame_ready = 0;
-        if (runs <= 5 || runs % 600 == 0)
-            fb_trace("retro_run #%lu: co_switch->engine", runs);
-        fb_state_arena_enter_engine();
-        co_switch(engine_thread);
-        fb_state_arena_leave_engine();
-        if (runs <= 5 || runs % 600 == 0)
-            fb_trace("retro_run #%lu: co_switch<-engine state=%d frame_ready=%d", runs, engine_state, frame_ready);
+            frame_ready = 0;
+            if (runs <= 5 || (runs % 600 == 0 && i == 0))
+                fb_trace("retro_run #%lu: co_switch->engine (tick %d/%d)", runs, i + 1, ticks);
+            fb_state_arena_enter_engine();
+            co_switch(engine_thread);
+            fb_state_arena_leave_engine();
+            if (runs <= 5 || (runs % 600 == 0 && i == ticks - 1))
+                fb_trace("retro_run #%lu: co_switch<-engine state=%d frame_ready=%d", runs, engine_state, frame_ready);
+        }
     }
     else
     {
-        input_poll_cb();
         frame_ready = 0;
     }
 
@@ -1341,6 +2105,13 @@ RETRO_API void retro_run(void)
     if (engine)
     {
         fb = engine->framebuffer(&fbw, &fbh);
+        /* a loaded state may bring another video mode with it */
+        if (state_loaded && fb && fbw > 0 && fbh > 0)
+        {
+            state_loaded = 0;
+            if (fbw != av_width || fbh != av_height)
+                host_video_mode_changed(fbw, fbh);
+        }
         fb = apply_gamma(fb, fbw, fbh);
     }
 
@@ -1351,16 +2122,126 @@ RETRO_API void retro_run(void)
     else if (fb)
         video_cb(fb, fbw, fbh, fbw * sizeof(uint32_t));
 
-    output_audio();
+    output_audio(core_ff_internal && !frontend_ff_active);
     if (runs % 300 == 0 && fb_text_dump_active())
         fb_text_dump_flush();
     if (runs <= 5 || runs % 600 == 0)
         fb_trace("retro_run #%lu: end", runs);
 }
 
-RETRO_API size_t retro_serialize_size(void) { return 0; }
-RETRO_API bool retro_serialize(void *data, size_t size) { (void)data; (void)size; return false; }
-RETRO_API bool retro_unserialize(const void *data, size_t size) { (void)data; (void)size; return false; }
+/* Save states. The engine is suspended between retro_run() calls, so its
+ * memory and stack stand still while they are read or replaced. */
+
+static void state_message(const char *msg)
+{
+    /* not once per frame when a frontend keeps asking */
+    if (strcmp(msg, state_last_msg) || run_count - state_last_msg_run > 180)
+    {
+        core_log(RETRO_LOG_WARN, "%s\n", msg);
+        snprintf(state_last_msg, sizeof(state_last_msg), "%s", msg);
+        state_last_msg_run = run_count;
+        show_message(state_last_msg, 240);
+    }
+}
+
+/* Rewind, run-ahead and netplay take a state every frame or so and may load
+ * it in another process. One state takes too long to make for that. */
+static const char *state_use_refused(void)
+{
+    int context = RETRO_SAVESTATE_CONTEXT_NORMAL;
+    unsigned netplay_index = 0;
+
+    if (environ_cb(RETRO_ENVIRONMENT_GET_SAVESTATE_CONTEXT, &context) &&
+        context != RETRO_SAVESTATE_CONTEXT_NORMAL)
+        return "RomsetBOR: run-ahead and netplay are not supported, turn them off";
+    if (environ_cb(RETRO_ENVIRONMENT_GET_NETPLAY_CLIENT_INDEX, &netplay_index))
+        return "RomsetBOR: netplay is not supported";
+    return NULL;
+}
+
+/* A frontend that rewinds does not say so; it shows as save after save with
+ * only a few frames in between. */
+static int state_saved_too_often(void)
+{
+    unsigned long gap = run_count - serialize_last_run;
+
+    if (serialize_last_run && gap >= 1 && gap <= 10)
+        serialize_burst++;
+    else if (gap > 10 || !serialize_last_run)
+        serialize_burst = 0;
+    serialize_last_run = run_count;
+    return serialize_burst >= 6;
+}
+
+RETRO_API size_t retro_serialize_size(void)
+{
+    return engine_state == ENGINE_NONE ? 0 : serialize_size;
+}
+
+RETRO_API bool retro_serialize(void *data, size_t size)
+{
+    char err[256];
+    const char *refused;
+    uint64_t t0;
+
+    if (!serialize_size || !data)
+        return false;
+    /* never leave an older state in a buffer we did not fill */
+    if (size >= 4)
+        memset(data, 0, 4);
+    if (engine_state != ENGINE_RUNNING)
+        return false;
+    refused = state_use_refused();
+    if (!refused && state_saved_too_often())
+        refused = "RomsetBOR: rewind and run-ahead are not supported, turn them off";
+    if (refused)
+    {
+        state_message(refused);
+        return false;
+    }
+    t0 = host_realtime_ms();
+    if (!fb_state_mem_save(data, size, err, sizeof(err)))
+    {
+        char m[300];
+        snprintf(m, sizeof(m), "RomsetBOR: not saved. %s", err);
+        state_message(m);
+        return false;
+    }
+    core_log(RETRO_LOG_INFO, "State saved in %u ms.\n", (unsigned)(host_realtime_ms() - t0));
+    return true;
+}
+
+RETRO_API bool retro_unserialize(const void *data, size_t size)
+{
+    char err[256];
+    const char *refused;
+    unsigned t0;
+    int port;
+
+    if (!serialize_size || engine_state != ENGINE_RUNNING)
+        return false;
+    refused = state_use_refused();
+    if (refused)
+    {
+        state_message(refused);
+        return false;
+    }
+    t0 = host_realtime_ms();
+    if (!fb_state_mem_load(data, size, err, sizeof(err)))
+    {
+        char m[300];
+        snprintf(m, sizeof(m), "RomsetBOR: not loaded. %s", err);
+        state_message(m);
+        return false;
+    }
+    for (port = 0; port < 4; port++)
+        host_set_rumble(port, 0);
+    frame_ready = 0;
+    state_loaded = 1;
+    serialize_burst = 0;
+    core_log(RETRO_LOG_INFO, "State loaded in %u ms.\n", host_realtime_ms() - t0);
+    return true;
+}
 RETRO_API void retro_cheat_reset(void) {}
 RETRO_API void retro_cheat_set(unsigned index, bool enabled, const char *code) { (void)index; (void)enabled; (void)code; }
 RETRO_API unsigned retro_get_region(void) { return RETRO_REGION_NTSC; }
@@ -1410,5 +2291,20 @@ int fartsbor_engine_state(int *entity_count)
     if (!engine || engine_state != ENGINE_RUNNING || !engine->get_state)
         return 0;
     return engine->get_state(entity_count);
+}
+
+int fartsbor_capture_info(fb_capture_info *info)
+{
+    if (!info)
+        return 0;
+    memset(info, 0, sizeof(*info));
+    if (!engine || engine_state != ENGINE_RUNNING || !engine->get_capture_info)
+        return 0;
+    return engine->get_capture_info(info);
+}
+
+int fartsbor_replay_active(void)
+{
+    return engine_replay_active();
 }
 

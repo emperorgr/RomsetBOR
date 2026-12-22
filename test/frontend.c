@@ -143,6 +143,40 @@ static bool environ_cb(unsigned cmd, void *data)
     case RETRO_ENVIRONMENT_SET_MESSAGE:
         printf("[env] frame %ld MESSAGE: %s\n", frame_no, ((const struct retro_message *)data)->msg);
         return true;
+    case RETRO_ENVIRONMENT_GET_FASTFORWARDING:
+    {
+        const char *v = getenv("FRONTEND_FF");
+        long from = 0, to = -1;
+        bool on = false;
+        if (v && v[0])
+        {
+            if (strchr(v, '-'))
+                sscanf(v, "%ld-%ld", &from, &to);
+            else if (atol(v))
+                on = true;
+            if (strchr(v, '-'))
+                on = (frame_no >= from && (to < 0 || frame_no <= to));
+        }
+        *(bool *)data = on;
+        return true;
+    }
+    case RETRO_ENVIRONMENT_GET_NETPLAY_CLIENT_INDEX:
+    {
+        const char *v = getenv("NETPLAY_INDEX");
+        if (!v || !v[0])
+            return false;
+        *(unsigned *)data = (unsigned)strtoul(v, NULL, 10);
+        return true;
+    }
+    case RETRO_ENVIRONMENT_SET_FASTFORWARDING_OVERRIDE:
+    {
+        const struct retro_fastforwarding_override *o = data;
+        if (o)
+            printf("[env] frame %ld SET_FASTFORWARDING_OVERRIDE ff=%d ratio=%.2f notify=%d inhibit=%d\n",
+                   frame_no, o->fastforward ? 1 : 0, o->ratio,
+                   o->notification ? 1 : 0, o->inhibit_toggle ? 1 : 0);
+        return true;
+    }
     case RETRO_ENVIRONMENT_SHUTDOWN:
         printf("[env] frame %ld SHUTDOWN\n", frame_no);
         shutdown_flag = 1;

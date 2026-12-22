@@ -3,6 +3,627 @@
 Everything below happened after the FartsBOR fork, newest first within each
 group.
 
+## RomsetBOR 1.0 beta 6 (2026-12-22)
+
+* **Version / updater**: release label **1.0 beta 6**, tag `v1.0-beta6`
+  (semver `1.0.0-beta.6`; 1.0 beta 5 was skipped). The self-updater ranks
+  beta 6 newer than beta 4.
+* Save states no longer overwrite each other between games; every game has its
+  own ten slots. Standalone `.pak` slots are keyed by pak content, so a renamed
+  or moved `.pak` keeps them; unpacked folders and ZIP games are keyed by path
+  (a moved folder starts empty). RetroArch states are also tied to the game
+  path and save folder. Save states from older versions do not load; in-game
+  saves and high scores are kept.
+* Save states work on all 43 engines, during WebM videos on 8025_webm, and in
+  the libretro cores on Windows x64/Linux x64 (RetroArch: no rewind, run-ahead
+  or netplay; put the core in RetroArch's `cores/` and the .info in `info/`;
+  real RetroArch tested on Linux x64 only; report problems).
+* Known games are recognised even when renamed (content match, never the
+  name); explicit engine choice still wins.
+* Gamepad shortcuts with defaults and remapping, fast-forward, the F1 Move
+  list page, named macro labels, strict real gameplay capture, faster start of
+  big paks, paks over 2 GB and names with special characters.
+* The save-state question now only matters if an engine cannot save states;
+  all 43 builds support save states today.
+* Windows x64 packages were rebuilt and tested; other platforms are CI-built
+  BETA.
+
+## Save states during WebM video (unreleased)
+
+* `8025_webm`: save and load states (standalone `F5`/`F7` and the libretro core)
+  now work while a WebM video plays, including intro videos, looping level
+  videos and several at once. The state records each video's file, position,
+  volume and repeat setting. Loading or rewinding stops the decoders, restores
+  the engine, and restarts the video at the saved position.
+* Picture and sound restart from the nearest earlier key frame, so a short jump
+  or pause is possible; sound stays in step with the picture after it settles.
+  A missing video file leaves the game running; a video without a seek index is
+  read from the start and frames before the saved position are skipped.
+* Rewind history is not recorded while a looping video plays: rewinding from
+  inside a looping level video goes back only to history from before the loop
+  started (or is unavailable), never into the middle of decoder threads. Rewind
+  across the end of a non-looping video replays it.
+* Limits: same build only. Standalone `.pak` slots follow pak content (a
+  renamed or moved `.pak` keeps its slots); unpacked folders and ZIP games are
+  keyed by path, and changing `--save-dir` uses another save folder's slots.
+  RetroArch states are tied to the same core build, engine, game full path and
+  save folder; libretro save states are Windows x64 and Linux x86_64 only, with
+  no rewind, run-ahead or netplay.
+* Tested on real Windows with real WebM games: Streets Of Rage X V36 (intro
+  save/load, load after restart, skip, rewind), Power Rangers It's Morphin'
+  Time (gameplay save/load), Legend Of The Double Dragon V1.5 (video scene and
+  a level with a WebM background), plus the synthetic WebM test mod through
+  the Windows libretro test host (picture and sound in step after loading).
+
+## Save states in the libretro cores (unreleased)
+
+* RetroArch's Save State and Load State now work on Windows x64 and Linux
+  x86_64, on all 7 engines of the standard core and all 43 of the full core,
+  including after closing and reopening RetroArch. On 8025_webm they also work
+  while a video plays (see the entry above).
+* A state loads only with the same core build, engine, game file location and
+  save folder. Anything else, and damaged files, are refused with a message.
+* Rewind, run-ahead and netplay are not supported.
+* Put the new `.info` files in RetroArch's `info/` folder and the cores in
+  `cores/`; the release scripts and CI package the `.info` files next to the
+  cores in the zip.
+* The cores are now linked to load at a fixed address (Windows x64 and Linux
+  x86_64 only; macOS, ARM and Android report no save states).
+* Tested with small test games on real Windows (all 7 and all 43 engines),
+  Linux and Wine; also real games on the seven main engines including a
+  386 MB pak (Streets Of Rage X V36, 848 MB state).
+
+## Save states on every build (unreleased)
+
+* **Save states and rewind on the other 35 engines** of `romsetbor_full.exe`
+  (4432-7530): F5/F6/F7, the F1 menu entries and `--rewind` now work on all 43
+  builds. They use the same files, slots and safety checks as the main engines.
+* An engine finds its own memory between two marker objects, so no new program
+  sections are used.
+* Open pak files are reopened at their saved position when a state is loaded
+  after a restart.
+* Not added for these engines: trophies, cheats and the other main-build extras.
+* Tested on real Windows with one real small game per engine (Bleach, all
+  35); other games were not tried on these engines.
+
+## Known-game table (unreleased)
+
+* With engine `auto`, a `.pak` that was already tested is recognised by its
+  content (size and directory table, never the name) and started with the
+  tested engine. An explicit choice still wins; everything else is detected as
+  before. `--no-known-games` / `known_games=off` switches it off;
+  `known_games.txt` adds or overrides entries; `--detect-build` reports a match
+  in a new `known_game` member.
+* The table is not used when it would hide saved games, high scores or save
+  states made under another engine.
+* New `tools/gen_known_games.py` builds the table from test results with a
+  confirmed real fight. The table in this change is empty until it is run.
+* One new log line per load: `Engine choice: <engine> (<reason>).`
+* Details: `docs/known-games.md`.
+
+## Save-state slot fixes (unreleased)
+
+* Save states (F5/F7) from this version will not load after updating. In-game
+  saves and high scores are kept.
+* Every game now has its own ten save-state slots
+  (`Saves/states/<name>-<key>/`). Before, all games on one engine shared them,
+  so saving in one game overwrote another's state. 8025 and 8025_webm no longer
+  share slots either.
+* Old `Saves/state_slot_NN.rbst` files are copied into the game's folder when
+  that game loads an empty slot. They are never changed or deleted.
+* A save is written to a temporary file first, so a failed save keeps the
+  previous one.
+* Holding rewind on an engine without save states now says so; before, the game
+  froze.
+* Linux: loading a state after restarting the program no longer crashes with
+  "stack smashing detected".
+
+## Save states question
+
+* When the engine about to be used cannot do save states and another suitable
+  engine can, the standalone program now asks "Do you want save states for this
+  game?" before loading. The answer is remembered per game and counts as your
+  engine choice.
+* F1 options: `Save-state question` (Ask / Always prefer / Never ask) and
+  `Reset save-state choices`. Config key `save_state_question`, option
+  `--save-state-question`.
+* Never asked for an explicitly chosen engine, or in capture, gameplay-test,
+  attract, replay, netplay, macro-test, detect-build or hidden runs.
+* libretro cores: new core option `openbor_prefer_save_states` (off by
+  default).
+* The F1 options title is shorter, and the move-list box no longer runs off the
+  screen.
+
+## Gamepad shortcuts
+
+* Every function key (F1-F7, F9, F11, F12, Tab, Backspace, Esc) can be used
+  from a gamepad: hold Back and press another button. Load state and quit need a
+  short hold.
+* New F1 page `Gamepad shortcuts` to change them, per pad type or for all pads;
+  config keys `pad_*` in `romsetbor.ini`.
+* The F1 menu can be driven with a pad.
+* Back alone still reaches the game, as a short press when released.
+* Back+Start held now quits even without `--quick-exit`; with it, the hold is
+  1.5 s instead of 2 s.
+* Off in netplay, attract, replay, capture and test runs. libretro unchanged.
+
+## RomsetBOR 1.0 beta 4 - strict real-fight gameplay test/capture and recheck (2026-12-22)
+
+* **Strict real-fight detection (test AND capture)**: `common/fb_state.h`
+  and `common/fb_state_impl.h` now report `level_playable`, `level_menu`,
+  `level_intro`, `level_worldmap`, `level_training`, `level_entry_type`,
+  `input_active`, `input_response`, `enemies_visible` and `real_fight`.
+  Title/menu/select/char-select/options/intro/cutscene/credits/world-map levels
+  built as ordinary levels are classified from level/branch/entry-type/set
+  names (including `data/levels/intro.txt`); tutorial/training/practice/how-to
+  levels are flagged separately. A player must actually move/change animation
+  in response to pressed input on the level (not merely exist with
+  `disablekeys==0`), HUD/life bar must be visible on a playable level, and a
+  live `TYPE_ENEMY` needs a drawable sprite (`animation->sprite[animpos]` valid,
+  not `frame none`) inside the camera bounds. Capture/gameplay test require the
+  full predicate continuously for 60 frames (1 s); `level->type 2`, scene and
+  textbox are excluded.
+* **Suffering in Me root cause fixed**: its `data/levels/intro.txt` title level
+  spawned `Panels` artwork and a scripted invisible `Fake` enemy (`type enemy`,
+  `frame none`, `@cmd killme`) with `skipselect Michael`; old detection counted
+  those 3 entities and the old `--gameplay-test` only checked
+  `state==3 && entities>0`, so it captured the title artwork. Now `intro.txt`
+  is an intro level, `Fake` is not a visible live enemy, and capture/test reach
+  the real stage `data/levels/dark_alley.txt` (HUD + 3 visible enemies).
+  The Beast Within (`data/Story/Tutorial.txt`, tutorial, no visible fighting
+  enemy) is flagged `training_only`/`tutorial_seen`, not normal gameplay.
+* **Gameplay test result**: `standalone/gameplay_test.c/.h` uses the strict
+  predicate and reports separately `load_ok`, `reached_level`, `real_fight`
+  (also `reached_gameplay` for existing consumers), `gameplay_seconds`,
+  `time_to_first_fight_ms` (from test start, -1 if none), `training_only`,
+  `tutorial_seen`; existing fields are kept and new fields are optional.
+  `Gameplay OK` now means a confirmed strict real fight (not 30 s of any
+  level); tutorial/training-only stays `Loads, gameplay not verified` (never
+  `Broken`). New optional `--gameplay-stop-after-fight <sec>` ends early after
+  a sustained fight lasts that many seconds total (0 = immediately).
+* **Capture**: rejection reasons name menu/intro/world-map/tutorial level,
+  missing input response, invisible/absent enemy, etc.; rejected gameplay
+  captures write a diagnostic `gameplay_rejected.png`; accepted gameplay JSON
+  adds optional `time_to_first_fight_ms`, `tutorial_seen`, `training_only`.
+  Auto-play skips title/menu/intro levels, walks on world-map stages and plays
+  tutorial levels.
+* **Validation**: 24 inspected screenshots (21 old `newgames_1222` captures +
+  3 known title/stage screenshots, plus inspected new accepted captures):
+  **16/16 normal real-play accepted (0 false rejects), 0 title/menu/intro
+  false accepts**; training-mode shots (ProjectFGC, SuperheroesDemo) are
+  flagged training-only; Beast Within tutorial and Super Karate Kid intro are
+  rejected. Full table `<work dir>/realfight_validation_report.md`.
+* **All-library recheck** (`realfight_1222`): all 543 root paks in
+  `<game library root>` plus `The Suffering in Me Beta
+  demo.pak` on their current cached engine (max 4 workers, 240 s timeout,
+  hidden desktop, dummy audio, keep-awake; sweep **474** confirmed then +3
+  specials fixed to **477/544**, after correcting 2 LNS 6330 games via
+  `romsetbor_full.exe` and Guardians via cached 6391). Old test DB/cache
+  counted **538** games as playing; **65** had no confirmed real fight in the
+  sweep. Every one was re-run longer (45 s on cached engine) and on up to two
+  other main engines (25 s) plus screenshot capture: **6** confirmed after the
+  longer/other-engine rerun, **59** stay **unconfirmed (not broken)**, with a
+  screenshot/diagnostic path for each (table in `realfight_1222\report.md`).
+  **17** tutorial/training-only games are flagged separately. 6 user-marked
+  `NotTested` cache games without DB records remain absent from the test DB.
+* **Engine proposal rewrite (time_to_first_fight, 3 runs median)**: from 361
+  cache games with 2+ passing engines within 2 log points (268 automatic
+  engine, 93 manual engine choices kept), timing covered 85 automatic-engine
+  games / 170 game-engine pairs (current cached engine + strongest eligible
+  alternative, 3 runs median; confirmed sweep run reused as one current run;
+  manual, current-unconfirmed and prior-difference <=100 ms games were not
+  retimed). Proposed 55 changes in `realfight_1222\proposal.json` (top-level
+  `recommendations`, entries `game/current/proposed/saving_ms/flags`; accepted
+  by `romset-cli openbor apply-engine-recommendations --dry-run`: 55 entries,
+  47 ready / 44333 ms, 8 blocked) and `proposal.md`: honest timed-subset total
+  saving **44.93 s**, median **45 ms**, 35/55 changes <100 ms noise, top 3
+  games account for 28.8 s/64%. No engine choice/config/Studio setting changed.
+* **DB/cache/docs**: backups under `realfight_1222\backups\...`; cache 605 ->
+  605 records (544 touched, 59 user marks preserved, manual fields unchanged);
+  both test-DB copies identical, 542 -> 542 records (538 updated, 6
+  not-present untouched), optional strict fields added inside gameplay objects
+  (installed Studio ignores unknown fields). `docs/TESTED-GAMES.md` regenerated
+  with `--sweep-results followups_1219\cheat_sweep_results_all.jsonl`: **542
+  games, 483 strict `Gameplay OK`, 272 pass all tests, 270 other**, cheats
+  preserved (lives 454, credits 450, health 335, one-hit 356, unlock 25,
+  start-as 74). Docs updated: `docs/real-gameplay-capture.md`,
+  `docs/ROMSETBOR_OPTIONS.md`, `README.md`, `QUICKSTART.txt`.
+* **Build/install/tests**: zero-warning rebuilds of `romsetbor.exe`,
+  `romsetbor_full.exe`, both libretro DLLs (logs
+  `realfight_1222\build\main_standalone.log`, `main_dll.log`,
+  `full_standalone.log`, `full_dll.log`); installed to
+  `<installed RomsetBOR folder>` after backup
+  `backups\realfight_20261222_103954` (see `realfight_1222\install.log`).
+  Strict 15-game regression suite (Dungeon Magic `6391` replacing tutorial-first
+  TMNT Rescue Palooza in the old 15 list) **15/15**; full old 15 list **14/15**
+  with TMNT Rescue Palooza now honestly flagged tutorial/training-only.
+  Save-state round-trip `same=True restart=True`, macro test 18 specials
+  recognized, fast-forward 2x/4x/8x ratio 1.0 baseline + blocked in gameplay-test
+  without allow flag, F1 Move list page `info=1 chars=11 lines=6`; all pass.
+  Local commit only (emperorgr, no push).
+
+## RomsetBOR 1.0 beta 4 - game info fixes (2026-12-22)
+
+* **Portable document helper**: new stdlib-only
+  `tools/gameinfo_doc_helper.py` converts PDF (Flate/object streams/
+  ToUnicode CMaps; OCR of scanned page images through Tesseract), DOCX, HTML,
+  RTF, extensionless/plain text for `--extract-info`. Missing
+  Python/helper/Tesseract skips gracefully with a recorded reason; launch is
+  hidden with per-file and per-game timeouts. The helper is installed under
+  `tools/` beside the emulator.
+* **Document parsing**: extracts `INPUT - NAME`, `INPUT: NAME`, prose
+  `Press Down,Forward,Punch`, HOWTO tables/columns, multilingual move lists;
+  excludes changelogs/version history/logs/credits/controls-only prose;
+  never invents names; ambiguous/conflicting/unmatched moves stay
+  `needs_check:true` (conflicts keep extra documented names as `doc:N`).
+  Restricted to move-bearing documents/sections; generated animation-sheet
+  PDFs (Mixmasters' 16 `* Moves.pdf`) are detected and skipped.
+* **Strict `_Data` folder -> pak linkage**: normalized version spellings
+  (`V0.67` = `Ver. 0.67`, `v`/`Ver.`) require an exact normalized match;
+  fuzzy prefix attachment was removed. Wrongly attached data was removed
+  from affected `info.json` files (Power Rangers demo, Sega Brawlers 7.15,
+  controls/changelog junk, Mixmasters version, etc.); unmatched folders stay
+  unlinked and are reported. Loose move-list PDFs/DOCX/HTML/RTF/txt match by
+  long normalized pak-name prefix (Mighty Final Fight, Resident Evil,
+  World Heroes).
+* **Tall/image OCR**: native OCR uses Tesseract TSV column reconstruction,
+  keyword-based column splitting, 2x bilinear grayscale tiling for tall
+  move-list images, multilingual filename hints (`como se juega`,
+  `controles`, `movimientos`, `comandi`, `mosse`, ...) and skips art assets
+  (`images/chars`, helpers, brand, css, screenshots, arrows, backgrounds,
+  covers/logos); non-movelist images need >=3 parsed moves.
+* **Coverage/verification**: all 64 `_Data` entries audited against the
+  installed binary: **11 entries yield 677 `_Data` move entries (587 unique
+  names; 460 `needs_check`)** — Avengers 229, Godzilla 117, Knights 107,
+  Art of Fighting Ex 50, Dungeon Magic 44, D&D 39, Real Bout 34, Resident
+  Evil 20, Mighty Final Fight 18, World Heroes 8 per pak (16 total, 4
+  unique), Masters of the Universe 3 — and **53 entries end with a stated
+  reason** (controls/readme/changelog only, logs-only Batman, orphan
+  Helluva demo, unlinked Power Rangers/Sega Brawlers versions, generated
+  Mixmasters sheets, scanned Golden Axe manual, etc.). Full per-entry
+  before/after table and 10-game manual precision/recall report are in
+  `<work dir>`
+  (`before_after_64.md/.csv`, `manual_compare_10.md`, `after_analysis.txt`).
+  Manual compare highlights: text lists 97-100% precision / 94-98% recall
+  (Dungeon Magic, Real Bout), HTML Avengers 100% name-text precision /
+  82.5% recall, PDFs Resident Evil 100%/100% and Mighty 100%/90%, Godzilla
+  OCR ~96% precision / ~85% recall (4 noisy/prefix names flagged,
+  ~13 moves missed), World Heroes unique-name 4/4 with partial attribution
+  (14/16 `needs_check`), Mixmasters 0 invented names.
+* **Targeted re-run**: 66/66 existing target paks rebuilt ok (165.0 s) plus
+  missing `Li Chiamavano Bulldozer v2.0` cache invalidated/skipped (`info`
+  left untouched); 457 non-target `info.json` hashes byte-identical (0
+  changed), all targeted `info.json`/cache metadata backed up under
+  `gameinfo_fixes_1221/info_before/`. Zero-warning rebuilds of
+  `romsetbor.exe`, `romsetbor_full.exe`, both libretro DLLs; installed to
+  `<installed RomsetBOR folder>` after backup (latest
+  `backups\gameinfo_fixes_20261222_010930`, plus earlier backups). `docs/gameinfo.md`
+  updated (schema v1/slug/CLI unchanged, `user.json` read-only).
+* **Regression checks (installed executable)**: 15/15 15-game standalone
+  gameplay regression `Gameplay OK`; F1 Move list page
+  (`info=1 chars=12 lines=5`), macro label/user override
+  (`Tornado Swing Override`, `recognized:true`), save-state round-trip
+  (`same=True restart=True`), gameplay capture (`gameplay.png` accepted),
+  and fast-forward automation test (2x/4x/8x events, blocked without
+  `--fast-forward-allow-automation`, enabled with it) all unaffected; logs
+  in `gameinfo_fixes_1221/`.
+
+## RomsetBOR 1.0 beta 4 - game info extractor, F1 Move list page, macro labels (2026-12-21)
+
+* **`--extract-info` / `--extract-info-all`**: new read-only game-info
+  extractor (`standalone/gameinfo_extract.c`, `standalone/gameinfo_ocr.c`,
+  `common/gameinfo.c`) writing one JSON per OpenBOR game
+  (`<cache_key>.info.json` schema v1 at
+  `<data dir>/gameinfo`). `cache_key` is the slugified
+  key from `RomsetStudio.openborcompat` (documented exactly in
+  `docs/gameinfo.md`). Extracts playable `type player` models and
+  `com ... freespecialN` moves from the pak (shared token parser
+  `common/move_input.h`, also used by `common/fb_macros_impl.h`), decodes
+  `_Data\<Game>` text documents (UTF-8/UTF-16/CP1252/CP1253/CP1251),
+  detects controls/descriptions/notes/character headings, OCRs JPG/PNG/GIF
+  images with Tesseract (hidden; GIF all frames composited, adaptive OCR
+  sampling for long animations; upscale + Otsu threshold), matches
+  documented move names to pak moves by character + normalised input
+  (arrows, `QCF`, numpad `236`, multilingual direction/button words,
+  `+` chords), records unmatched named moves as `doc:N` with
+  `needs_check:true`, and classifies images as `movelist`/`cover`/`other`.
+  Progress lines `{"done":n,"total":m,"game":"..."}` are printed on stdout
+  for `--extract-info-all`; optional `--stats-csv` writes a per-game CSV.
+  Cache metadata (`<out>/.gameinfo_cache/<key>.json`) stores sha256 + pak
+  size/mtime + `_Data` mtime so re-runs avoid re-hashing 71 GB and skip
+  unchanged games. Reads `<cache_key>.user.json` but never writes it.
+* **In-game F1 Move list page**: the standalone F1 options overlay gained a
+  **Move list** entry (scrollable page; characters and moves from
+  `user.json` > `info.json`, `?` for `needs_check`, Left/Right switches
+  characters, Up/Down/PgUp/PgDn/Home/End scroll, Esc returns to options,
+  F1 resumes; still pauses the game). Without an info file the page falls
+  back to the pak-only engine move list. `--gameinfo-dir` / config
+  `gameinfo_dir` / `ROMSETBOR_GAMEINFO_DIR` select the info directory; the
+  installed layout `data\emulators\romsetbor` resolves `../../gameinfo`
+  automatically.
+* **Macros use named moves**: `<game>.macros.json` / `--macros` entries
+  without an explicit `name` resolve their label from the game info
+  (`user.json` > `info.json` > `auto_label`) by character + input sequence;
+  `gameinfo` + `game_key` env vars are set by the standalone host and the
+  libretro layer. Explicit macro names still win.
+* **Docs/fixtures**: `docs/gameinfo.md` (schema, exact slug rule, CLI,
+  caching, OCR/encoding behaviour, in-game/macro integration),
+  `docs/gameinfo-examples/` (3 real extraction samples + 1 user.json
+  fixture), updated `docs/ROMSETBOR_OPTIONS.md` and `docs/macros.md`.
+* **Verification**: zero-warning rebuilds of `romsetbor.exe`, `romsetbor_full.exe`,
+  both libretro DLLs (logs in
+  `<work dir>`), installed to
+  `<installed RomsetBOR folder>` after backup
+  (`backups\gameinfo_20261221_223812`). `--extract-info-all` over the
+  524-pak library: **522 ok, 2 failed** (`Infection`, `Night Slashers X`:
+  unsupported SPAK/encrypted container), **5242 playable characters**,
+  **24308 moves**, **855 named moves** (343 from text/docs, 512 from OCR/
+  images; 176 matched directly to pak `com` moves, 679 documented `doc:N`
+  with `needs_check`), **686 needs_check**, 870/870 images OCR-attempted
+  (190 classified `movelist`), 4509 sampled OCR frames (3374 non-empty),
+  71 notes; 0 schema errors. Per-game CSV and stdout progress log saved
+  alongside. 15/15 15-game standalone regression used the installed
+  executable; macro label/user-override (`--macro-test`, `special
+  recognized:true`), F1 Move list page (`info=1 chars=12 lines=5`) and
+  fast-forward quick check run. Ten-game manual OCR spot-check: clean
+  move-set JPGs and large caption pages (D&D move-set, Final Fight
+  Apocalypse, Knights of the Round) read many names recognisably (typical
+  OCR typos, coloured arrow icons mostly not decoded, input sequences often
+  `A`/needs_check); stylised pixel-font/animating GIF pages (Castlevania,
+  Rage of the Wolves, Art of Fighting Remix, Dynasty Assassin, Tides, Real
+  Bout howtoplay, Vendetta diagram) were mostly low accuracy/noisy `doc:N`
+  entries, all flagged `needs_check:true`; text move lists (Dungeon Magic,
+  Real Bout, Knights of the Round, World Heroes, etc.) matched cleanly.
+
+## RomsetBOR 1.0 beta 4 - left-scroll / world-map capture fix (2026-12-21)
+
+* **Capture info `scroll_left`**: `fb_capture_info` gained `scroll_left`, set
+  by the engines when the loaded level uses `SCROLL_LEFT` (`direction left` or
+  `leftright`). The auto-play bot now walks screen-left in those levels
+  instead of holding Right against the right edge; this unblocks
+  `Crime Buster v2.5` (`piers.txt`) and `Cowboys Unison` (`area1.txt`), whose
+  first enemies only spawn after the level scrolls left.
+* **Backtracking search and world-map navigation**: when no enemy is on screen
+  and the player stops moving for ~1.5 s, auto-play flips direction and keeps
+  sweeping depth with periodic Y/A/B attacks. On interactive world-map stages
+  such as GI JOE's `World_Map` (`data/levels/world.txt`) the bot now reaches
+  and triggers the mission markers instead of stalling at the map edge.
+* **Sustained-fight detection**: capture considers gameplay real only after
+  60 consecutive gameplay-ready frames (one second) with an enemy on screen;
+  the fight counter resets when no enemy is on screen. Transient timer/helper
+  enemies (GI JOE's world-map `delay` model) no longer trigger a false
+  gameplay detection or start the video snap early. Auto-clip gameplay starts
+  only after the same sustained detection.
+* **Verification**: zero-warning rebuilds of `romsetbor.exe`,
+  `romsetbor_full.exe`, both libretro core DLLs and installer copied to
+  `<installed RomsetBOR folder>` after backing up the
+  previous install (`romsetbor_backup_2026-12-21_023607`); 15/15 15-game
+  standalone regression (`Gameplay OK`); real gameplay captures accepted for
+  Crime Buster v2.5 (3711), Cowboys Unison (6391/7735) and GI JOE (8025) and
+  all 27 new games.
+
+## RomsetBOR 1.0 beta 4 - fast-forward button phase (2026-12-20)
+
+* **Standalone fast-forward**: hold `Tab` (default; `--fast-forward-key`,
+  config `fast_forward_key`, or any player's `fast_forward=` gamepad/button
+  binding in `romsetbor_controls.ini`) to run at **2x / 4x / 8x** speed
+  (default 4x). Speed is selected with `--fast-forward-speed <2|4|8>` (alias
+  `--ff-speed`, config `fast_forward_speed`) or cycled live in the F1 options
+  menu (`Fast-forward speed: Nx` with Enter/Left/Right). `--fast-forward-toggle`
+  (alias `--ff-toggle`) toggles on press instead of holding. It works in
+  menus, cutscenes and gameplay, and has no effect when the key/binding is not
+  active. While active, audio is muted, intermediate frames are skipped for
+  presentation, and a top-right double-triangle `>> Nx` indicator is drawn.
+  F1 and rewind turn fast-forward off; rewind/save-state/macro frame paths are
+  unchanged.
+* **Automation/replay guards**: fast-forward is disabled by default during
+  capture (`--auto-capture`, `--auto-clip`), video recording (F9), gameplay
+  tests (`--gameplay-test`), attract/title auto-clip, recorded replay/demo
+  playback (`A_REC_PLAY`) and netplay, plus the `--netplay` / `--attract` /
+  `--replay` (or `ROMSETBOR_NETPLAY` / `ROMSETBOR_ATTRACT` / `ROMSETBOR_REPLAY`)
+  mode guards. `--fast-forward-allow-automation` (aliases
+  `--ff-allow-automation`, `--allow-fast-forward`) explicitly overrides the
+  guards.
+* **Libretro cores**: new core options `openbor_fast_forward`
+  (`disabled` default, `R2`, `L2`, `R3`, `L3`, `Select+Start`),
+  `openbor_fast_forward_mode` (`hold`/`toggle`),
+  `openbor_fast_forward_speed` (`4x`/`2x`/`8x`) and
+  `openbor_fast_forward_allow_automation` (`disabled` default). A selected
+  gamepad button runs 2/4/8 engine ticks per `retro_run()`, outputs silence to
+  the audio callback and sends a UTF-8 `▶▶ Nx` message. The core respects the
+  frontend's own fast-forward via `RETRO_ENVIRONMENT_GET_FASTFORWARDING`
+  (RetroArch's Tab/hotkey): when the frontend is fast-forwarding the core
+  runs exactly one tick per call and never multiplies on top of it. Core-side
+  fast-forward is disabled in netplay (`GET_NETPLAY_CLIENT_INDEX`), capture
+  mode and engine replay playback unless automation is explicitly enabled.
+  Default core options leave normal play unchanged.
+* **Feature checks (hidden window, `SDL_AUDIODRIVER=dummy`, keep-awake, S:
+  read-only)**: clean zero-warning rebuild of all four Windows targets
+  (`romsetbor.exe`, `romsetbor_full.exe`, `romsetbor_libretro.dll`,
+  `romsetbor_full_libretro.dll`, plus updater); 15/15 standalone/libretro
+  feature tests (CLI alias, toggle, netplay/attract/replay/gameplay-test/
+  capture guards, allow-automation override, libretro default unchanged,
+  core-side 4x/8x/toggle, muted audio RMS 0 during active calls, `▶▶ Nx`
+  message, frontend fast-forward respected without double speed, netplay
+  block/allow); 15/15 15-game gameplay regression (`Gameplay OK`, all 7 main
+  engines); save states on 7 games across the 7 main engines including
+  8025_webm (same-process + restart hash match, host clock format v2) 7/7;
+  rewind hold/restore roundtrip hash matched the earlier frame; macro smoke
+  18 recognised specials; real-gameplay capture smoke accepted `gameplay.png`
+  + 2 s clip with reasons.
+* **Measured frame advance rate** (standalone, `--skip-intro --auto-start`,
+  120-frame baseline then 240-frame segments at each speed; engine frames per
+  host frame was exactly **4.0x / 2.0x / 8.0x** in every game, wall-clock
+  measured x in parentheses):
+  * 3711 Balance Of Power: baseline 1.0x, 4x 4.0x (4.18), 2x 2.0x (2.00), 8x 8.0x (8.00)
+  * 4153 Golden Axe Myth: baseline 1.0x, 4x 4.0x (4.15), 2x 2.0x (2.00), 8x 8.0x (8.02)
+  * 6391 Batman Vs TMNT: baseline 1.0x, 4x 4.0x (4.24), 2x 2.0x (2.00), 8x 8.0x (7.99)
+  * 7555 Beast And Blanka: baseline 1.0x, 4x 4.0x (4.22), 2x 2.0x (2.00), 8x 8.0x (7.98)
+  * 7735 Alien Vs Predator: baseline 1.0x, 4x 4.0x (4.06), 2x 2.0x (2.00), 8x 8.0x (8.00)
+  * 8025 Openfall: baseline 1.0x, 4x 4.0x (4.23), 2x 2.0x (2.01), 8x 8.0x (7.99)
+  * 8025_webm Power Rangers: baseline 1.0x, 4x 4.0x (4.15), 2x 2.0x (2.00), 8x 8.0x (8.01)
+  Installed to `<installed RomsetBOR folder>` after
+  backing up the previous installation. Logs, scripts and JSON summaries are
+  under `<work dir>`. Docs updated:
+  `docs/ROMSETBOR_OPTIONS.md`, `CHANGES.md`, `README.md` (controls/options),
+  `QUICKSTART.txt`.
+
+
+## RomsetBOR 1.0 beta 4 — save-state reliability sweep (2026-12-20)
+
+* **Broad save/load test (ROMSETBOR_STATE_TEST, hidden window, dummy audio,
+  keep-awake)**: 51 jobs covering 40 distinct main-engine paks (3711: 6,
+  4153: 6, 6391: 6, 7555: 6, 7735: 5, 8025: 5, 8025_webm: 6), 4 supported 6330
+  paks including Final Fight LNS Ultimate V04.3 (2.7 GiB) and Napalm Hack
+  (1.9 GiB), 4 read-only folder/ZIP cases (Balance of Power folder and
+  pak-in-ZIP on 3711, Openfall folder on 8025, Pafman wrapper ZIP on 7735), and
+  3 unsupported extra-engine cases (4453/4432/7530). Each case saves slot 1,
+  hashes the frame/state/entities, loads in the same process, hashes again,
+  restarts the process, loads/hashes again and keeps running to catch stale
+  handles; S: paks/exes were never modified. Baseline pass rate: **33/48
+  supported** (3711 5/8, 4153 4/6, 6391 6/6, 7555 5/6, 7735 4/6, 8025 2/6,
+  8025_webm 5/6, 6330 2/4; 29/40 distinct main-engine paks), with 3/3
+  unsupported engines already reporting refusal. After: **48/48 supported**
+  (40/40 main + 4/4 6330 + 4/4 folder/ZIP) and **3/3 unsupported** clear
+  on-screen refusals (51/51 total).
+* **Root cause 1 — host virtual frame clock was not snapshotted**: the engine
+  timer reads `libretro_virtual_usec()`. After loading at a different host
+  frame, the first timer interval jumped and was clamped, skipping game ticks
+  for one frame; restored states were self-consistent (same-process load and
+  restart load matched each other) but differed from normal continuation
+  (15 supported failures). State format **version 2** now records the host
+  virtual frame clock and restores it on load and rewind, so the first
+  post-load frame matches exactly. Version 1 states are refused cleanly as an
+  unsupported format (also protects old heap/packfile-handle layouts).
+* **Root cause 2 — DIRECT packfile file descriptors were stale after restart**:
+  3711/4153/6330/6391/7555/7735 fixed handle arrays and 8025's dynamic handle
+  table now record each handle's reopened path (and data offset), preserve the
+  live process's descriptors for log/pak caches, reopen all active DIRECT
+  handles at the saved read offset after a restore and close the previous
+  session's descriptors. Music/Vorbis streams, script file reads and pak
+  readers therefore continue across process restarts instead of reading stale
+  handles (8025 handle records gained a path field; state format v2).
+* **Root cause 3 — libc `rand()` state in 3711/4153**: the two old AI grab
+  checks used the C runtime RNG whose state lives outside the engine arena.
+  Replaced with an engine-local snapshot-covered LCG that matches the Windows
+  CRT default-seed sequence (first value 41), so AI randomness is restored
+  deterministically without altering macro/gameplay outcomes (macro smoke
+  still reports the same 18 recognised specials). Other engines already used
+  snapshot-covered `rand32()`.
+* **Active WebM playback is now explicitly not supported**: 8025_webm checks
+  for active movie channels, pending requests, live decoder workers or retired
+  threads and refuses F5/F7/rewind with the on-screen/stderr message
+  `Save states are not supported during active WebM video playback` before
+  capturing or overwriting bytes. Verified with SORX V36 intro video (6
+  refusals, no state file/crash) and Power Rangers (2 refusals during intro,
+  then successful saves after playback). Extra engines without state hooks now
+  report `Save states are not supported for engine <id>` on screen, stderr and
+  trace.
+* **Builds / verification**: clean zero-warning rebuild of main/full standalone
+  (`romsetbor.exe`, `romsetbor_full.exe`, updater) and main/full libretro DLLs;
+  51/51 save-state sweep after rebuild; 15/15 15-game gameplay regression
+  (`Gameplay OK`, all 7 main engines); rewind hold/restore hash roundtrip;
+  real-gameplay capture smoke accepted `gameplay.png` + clip with reasons;
+  macro smoke 18 specials. Logs/summaries are under
+  `<work dir>`. Installed to
+  `<installed RomsetBOR folder>` after backing up the
+  previous installation. S: library paks/exes stayed read-only; because
+  `_Data` currently holds only sidecar art/docs (no playable loose trees or
+  game ZIPs), the folder/ZIP cases were unpacked/zipped under the log workspace
+  from read-only copies of S: paks. SORX V36's pre-existing auto-start script
+  exception is unrelated to save states; its active-video refusal path was
+  verified directly. Docs updated: `docs/savestates.md`,
+  `docs/ROMSETBOR_OPTIONS.md`, `CHANGES.md`.
+
+## RomsetBOR 1.0 beta 4 — real gameplay capture (2026-12-20)
+
+* **Real gameplay detection (all 7 main engines + 6330)**: a frame only counts
+  as gameplay when a normal/bonus level (`level->type` 0/1) is loaded with no
+  scene or textbox active, a live controllable player entity and HUD/life bar
+  are present, and at least one live enemy is on screen. Added
+  `fb_engine_get_capture_info` (`common/fb_state.h`, `common/fb_state_impl.h`,
+  glue hooks) and host support in `standalone/main.c`.
+* **Auto-play until the fight**: Start/Attack skip logos, intros, text scenes,
+  titles and menus; select picks the first character; normal levels walk
+  forward and attack until an enemy is on screen. No fixed play time while
+  progressing; `--capture-max-seconds <n>` (default 180, config
+  `capture_max_seconds`) is the hard cap. Explicit `--capture-timeout` keeps
+  its old total/game-over timeout behaviour.
+* **Gameplay screenshot and video snap**: the screenshot is chosen ~1-2 s
+  after the fight starts (best stable frame, several entities, rejects
+  black/uniform/fade); `--auto-clip-gameplay` starts recording only in real
+  gameplay, continues auto-play for N seconds, and stops before any game-over
+  frame. `--capture-force-gameover` waits for the video snap to finish.
+* **Capture-only god mode and no saves**: capture runs enable infinite
+  lives/credits/health and suppress the engines' game, high-score, script and
+  settings writes (`fb_capture_mode`); normal play and save states are
+  unchanged.
+* **`capture.json` reasons**: accepted slots record `reason`/`accepted_reason`
+  with enemy count and level name (plus `enemies`/`enemies_onscreen` and
+  `level`/`level_name` for gameplay); requested slots that fail are written
+  with `accepted:false`, `status:"rejected"` and a detailed `reason` /
+  `failure_reason`.
+* **Docs**: new [docs/real-gameplay-capture.md](docs/real-gameplay-capture.md)
+  and updated `docs/ROMSETBOR_OPTIONS.md`/README.
+* **Verification**: zero-warning main/full standalone and DLL builds; 20/20
+  real-gameplay capture runs across all 7 main engines (each produced an
+  accepted `gameplay.png` with enemy count/level reason plus a 4 s H.264/AAC
+  clip, and no Saves files were written); 15/15 gameplay regression; timeout,
+  max-cap failure reasons, full five-slot capture, force-gameover on
+  3711/4153/7735/8025/8025_webm, macros (18 recognised specials) and
+  save-state round-trip hash match all pass. Screenshots, logs and JSON are
+  under `<work dir>`.
+
+## RomsetBOR 1.0 beta 4 — AnyBOR-inspired build routing and regression (2026-12-20)
+
+* **AnyBOR-style build routing**: complete 3–5 digit `Build N` tags in logs,
+  nearby executables and file/folder names are parsed even when that exact
+  build is not in this core (including 5-digit builds and builds such as
+  `Build 5926`). Declared builds are routed with the AnyBOR compatibility
+  ranges and engine aliases where "nearest newer" would pick the wrong era:
+  builds `6391–6412` → `6391` (the `6392`/`6412` test profiles are not
+  bundled), `7531–7533` → `7530` (`7533` shares its sources), `7556` → `7555`
+  (separate 7556 profile not bundled), aliases `4699/4701` → `4696`,
+  `6203` → `6212`, `6240/6245` → `6238`, `6390` → `6391`, and builds newer
+  than the newest bundled engine fall back to the newest available engine
+  (`8025`, with the WebM variant when the pak has WebM/FAB content).
+  `--auto-legacy` keeps the old rules.
+* **Rule source**: AnyBOR-libretro was studied for build-number→profile
+  routing, Auto detection, newest-anchor fallback and historical-profile
+  compatibility ideas; no AnyBOR engine code (and nothing from engine 3400)
+  was copied into RomsetBOR. The route table is local to `common/detect.c`
+  and covered by `test/detect_route_test.c`.
+* **Verification**: clean zero-warning builds of both standalones and both
+  libretro DLLs; `detect_route_test` passes; detection regression on the
+  library and the 20-game gameplay regression pass.
+
+## RomsetBOR 1.0 beta 4 — startup/regression fixes (2026-12-20)
+
+* **Lazy content hashing**: a `.pak` is no longer read end-to-end at startup
+  just to compute the save-state identity; the FNV-1a content hash/size is
+  computed only when a save state is saved or loaded (or rewind is enabled),
+  and unpacked folders are hashed lazily the same way. Existing `.pak` save
+  states keep the same hash and remain compatible.
+* **Fast pak preparation**: valid `PACK`, `SPAK` and Streets of Rage X magic
+  paks without a `<game.pak>.ini` transform/repair request return immediately
+  after reading the 4-byte magic instead of loading and copying the whole file
+  into memory. This fixes the 1.5 GiB preparation cap that rejected 1.9/2.7 GiB
+  Final Fight LNS paks and removes the copy cost for every normal pak.
+  Damaged-PACK repair and configured header/range/word-swap transforms still
+  read, transform and cache as before.
+* **64-bit file metadata**: Windows file size/mtime checks use `_stat64` in
+  content resolution and detection, so paks over 2 GiB are found correctly.
+* **Unicode Windows paths**: the standalone program recovers the real Unicode
+  command line with `GetCommandLineW` and uses the 8.3 short path for existing
+  non-ANSI paths, fixing launches when a game name contains characters outside
+  the active ANSI code page (e.g. `Arcaders - The Beat´em Up` on CP1253).
+* **Flattened SORX pak self-check**: engine glue now lets Streets of Rage X's
+  `Paks/SORX.pak` header self-check find the active renamed/root-level pak.
+* **Verification**: clean zero-warning builds of both standalones and both
+  libretro DLLs; all 7 reported games reach gameplay; 20-game regression
+  (including 1.1/1.4/1.9/2.7 GiB paks) passes 20/20; save-state save/load and
+  pak repair/transforms still pass.
+
 ## RomsetBOR 1.0 beta 4 (2026-12-20)
 
 * **Loose folders and single-game ZIPs**: unpacked game folders (containing
@@ -160,7 +781,8 @@ group.
 
 FartsBOR's first release was 2026-12-07; RomsetBOR's release labels are
 **1.0 beta** (2026-12-14), **1.0 beta 2** (2026-12-19),
-**1.0 beta 3** (2026-12-19) and **1.0 beta 4** (2026-12-20). The bundled
+**1.0 beta 3** (2026-12-19), **1.0 beta 4** (2026-12-20) and
+**1.0 beta 6** (2026-12-22; 1.0 beta 5 was skipped). The bundled
 OpenBOR engines keep their own upstream build numbers.
 
 ## RomsetBOR 1.0 beta 3 (2026-12-19)

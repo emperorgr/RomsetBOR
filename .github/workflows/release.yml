@@ -1,4 +1,4 @@
-# RomsetBOR 1.0 beta 4 release builds for Linux (x64/ARM64), macOS (arm64/x64)
+# RomsetBOR 1.0 beta 6 release builds for Linux (x64/ARM64), macOS (arm64/x64)
 # and libretro cores (Linux x64/ARM64, macOS arm64/x64, Android arm64) (BETA).
 #
 # Triggers:
@@ -58,11 +58,11 @@ jobs:
       - name: Package
         run: |
           set -euo pipefail
-          PKG="romsetbor-1.0-beta4-linux-x64"
+          PKG="romsetbor-1.0-beta6-linux-x64"
           rm -rf "dist/$PKG"
           mkdir -p "dist/$PKG/docs" "dist/$PKG/shaders"
           cp romsetbor README.md LICENSE LICENSES.txt CREDITS.md CHANGES.md QUICKSTART.txt \
-             README-OpenBOR.md RELEASE-NOTES-1.0-beta4.md standalone/gamecontrollerdb.txt \
+             README-OpenBOR.md RELEASE-NOTES-1.0-beta6.md standalone/gamecontrollerdb.txt \
              "dist/$PKG/"
           cp docs/ROMSETBOR_OPTIONS.md docs/TESTED-GAMES.md docs/savestates.md docs/macros.md \
              docs/BETA-PLATFORMS.md "dist/$PKG/docs/"
@@ -74,7 +74,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: romsetbor-linux-x64
-          path: dist/romsetbor-1.0-beta4-linux-x64.tar.gz
+          path: dist/romsetbor-1.0-beta6-linux-x64.tar.gz
           if-no-files-found: error
 
   linux-arm64:
@@ -99,11 +99,11 @@ jobs:
       - name: Package
         run: |
           set -euo pipefail
-          PKG="romsetbor-1.0-beta4-linux-arm64"
+          PKG="romsetbor-1.0-beta6-linux-arm64"
           rm -rf "dist/$PKG"
           mkdir -p "dist/$PKG/docs" "dist/$PKG/shaders"
           cp romsetbor README.md LICENSE LICENSES.txt CREDITS.md CHANGES.md QUICKSTART.txt \
-             README-OpenBOR.md RELEASE-NOTES-1.0-beta4.md standalone/gamecontrollerdb.txt \
+             README-OpenBOR.md RELEASE-NOTES-1.0-beta6.md standalone/gamecontrollerdb.txt \
              "dist/$PKG/"
           cp docs/ROMSETBOR_OPTIONS.md docs/TESTED-GAMES.md docs/savestates.md docs/macros.md \
              docs/BETA-PLATFORMS.md "dist/$PKG/docs/"
@@ -115,7 +115,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: romsetbor-linux-arm64
-          path: dist/romsetbor-1.0-beta4-linux-arm64.tar.gz
+          path: dist/romsetbor-1.0-beta6-linux-arm64.tar.gz
           if-no-files-found: error
 
   macos:
@@ -125,10 +125,10 @@ jobs:
         include:
           - arch: arm64
             runner: macos-latest
-            package: romsetbor-1.0-beta4-macos-arm64
+            package: romsetbor-1.0-beta6-macos-arm64
           - arch: x64
             runner: macos-15-intel
-            package: romsetbor-1.0-beta4-macos-x64
+            package: romsetbor-1.0-beta6-macos-x64
     runs-on: ${{ matrix.runner }}
     # x64 is best-effort ("+x64 if built"); arm64 is required.
     continue-on-error: ${{ matrix.arch == 'x64' }}
@@ -284,7 +284,7 @@ jobs:
           rm -rf "dist/$PKG"
           mkdir -p "dist/$PKG/docs" "dist/$PKG/shaders"
           cp romsetbor README.md LICENSE LICENSES.txt CREDITS.md CHANGES.md QUICKSTART.txt \
-             README-OpenBOR.md RELEASE-NOTES-1.0-beta4.md standalone/gamecontrollerdb.txt \
+             README-OpenBOR.md RELEASE-NOTES-1.0-beta6.md standalone/gamecontrollerdb.txt \
              "dist/$PKG/"
           cp docs/ROMSETBOR_OPTIONS.md docs/TESTED-GAMES.md docs/savestates.md docs/macros.md \
              docs/BETA-PLATFORMS.md "dist/$PKG/docs/"
@@ -344,11 +344,10 @@ jobs:
       - name: Package libretro core
         run: |
           set -euo pipefail
-          PKG="romsetbor-1.0-beta4-libretro-${{ matrix.platform }}"
+          PKG="romsetbor-1.0-beta6-libretro-${{ matrix.platform }}"
           rm -rf "dist/$PKG"
           mkdir -p "dist/$PKG"
-          cp "${{ matrix.core }}" "dist/$PKG/"
-          cp romsetbor_libretro.info README.md LICENSE LICENSES.txt CREDITS.md \
+          cp "${{ matrix.core }}" romsetbor_libretro.info README.md LICENSE LICENSES.txt CREDITS.md \
              docs/BETA-PLATFORMS.md "dist/$PKG/"
           (cd "dist/$PKG" && zip -9 -r "../$PKG.zip" .)
           ls -lh "dist/$PKG.zip"
@@ -356,7 +355,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: libretro-${{ matrix.platform }}
-          path: dist/romsetbor-1.0-beta4-libretro-${{ matrix.platform }}.zip
+          path: dist/romsetbor-1.0-beta6-libretro-${{ matrix.platform }}.zip
           if-no-files-found: error
 
   android-arm64:
@@ -389,7 +388,7 @@ jobs:
       - name: Package Android libretro core
         run: |
           set -euo pipefail
-          PKG="romsetbor-1.0-beta4-libretro-android-arm64"
+          PKG="romsetbor-1.0-beta6-libretro-android-arm64"
           rm -rf "dist/$PKG"
           mkdir -p "dist/$PKG"
           cp romsetbor_libretro_android.so romsetbor_libretro.info \
@@ -401,7 +400,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: libretro-android-arm64
-          path: dist/romsetbor-1.0-beta4-libretro-android-arm64.zip
+          path: dist/romsetbor-1.0-beta6-libretro-android-arm64.zip
           if-no-files-found: error
 
   publish-checksums:
@@ -430,15 +429,15 @@ jobs:
           fi
           mkdir -p upload existing
           count=0
-          for f in artifacts/romsetbor-1.0-beta4-linux-x64.tar.gz \
-                   artifacts/romsetbor-1.0-beta4-linux-arm64.tar.gz \
-                   artifacts/romsetbor-1.0-beta4-macos-arm64.zip \
-                   artifacts/romsetbor-1.0-beta4-macos-x64.zip \
-                   artifacts/romsetbor-1.0-beta4-libretro-linux-x64.zip \
-                   artifacts/romsetbor-1.0-beta4-libretro-linux-arm64.zip \
-                   artifacts/romsetbor-1.0-beta4-libretro-macos-arm64.zip \
-                   artifacts/romsetbor-1.0-beta4-libretro-macos-x64.zip \
-                   artifacts/romsetbor-1.0-beta4-libretro-android-arm64.zip; do
+          for f in artifacts/romsetbor-1.0-beta6-linux-x64.tar.gz \
+                   artifacts/romsetbor-1.0-beta6-linux-arm64.tar.gz \
+                   artifacts/romsetbor-1.0-beta6-macos-arm64.zip \
+                   artifacts/romsetbor-1.0-beta6-macos-x64.zip \
+                   artifacts/romsetbor-1.0-beta6-libretro-linux-x64.zip \
+                   artifacts/romsetbor-1.0-beta6-libretro-linux-arm64.zip \
+                   artifacts/romsetbor-1.0-beta6-libretro-macos-arm64.zip \
+                   artifacts/romsetbor-1.0-beta6-libretro-macos-x64.zip \
+                   artifacts/romsetbor-1.0-beta6-libretro-android-arm64.zip; do
             if [ -f "$f" ]; then
               cp "$f" upload/
               echo "Found artifact: $(basename "$f")"
@@ -464,7 +463,7 @@ jobs:
             awk -v name="$name" '$2 != name' SHA256SUMS.txt > SHA256SUMS.new
             mv SHA256SUMS.new SHA256SUMS.txt
           done
-          (cd upload && sha256sum romsetbor-1.0-beta4-*) >> SHA256SUMS.txt
+          (cd upload && sha256sum romsetbor-1.0-beta6-*) >> SHA256SUMS.txt
           cat SHA256SUMS.txt
           gh release upload "$TAG" upload/* SHA256SUMS.txt \
             --repo "$REPO" --clobber

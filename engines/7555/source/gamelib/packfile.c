@@ -33,6 +33,7 @@
 #include "openbor.h"
 #include <fcntl.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "utils.h"
 #include "borendian.h"
@@ -94,6 +95,25 @@ static int packhandle[MAXPACKHANDLES] = { -1, -1, -1, -1, -1, -1, -1, -1 };
 // Own file pointers and sizes
 static unsigned int packfilepointer[MAXPACKHANDLES];
 static unsigned int packfilesize[MAXPACKHANDLES];
+
+/* RomsetBOR save states: reopen DIRECT packfile handles after a restore. */
+static char fb_packhandle_path[MAXPACKHANDLES][1024];
+static long long fb_packhandle_base[MAXPACKHANDLES];
+
+static void fb_packhandle_setpath(int h, const char *path, long long base)
+{
+    if (h < 0 || h >= MAXPACKHANDLES)
+        return;
+    fb_packhandle_base[h] = base;
+    if (!path) {
+        fb_packhandle_path[h][0] = 0;
+        return;
+    }
+#ifdef WIN
+    if (!_fullpath(fb_packhandle_path[h], path, sizeof(fb_packhandle_path[h])))
+#endif
+        snprintf(fb_packhandle_path[h], sizeof(fb_packhandle_path[h]), "%s", path);
+}
 //char packfile[128] <- defined in sdl/sdlport.c... hmmm
 List *filenamelist = NULL;
 
@@ -531,6 +551,7 @@ int openPackfile(const char *filename, const char *packfilename)
             return -1;
         }
         packhandle[h] = handle;
+        fb_packhandle_setpath(h, filename, 0);
         return h;
     }
 
@@ -551,6 +572,7 @@ int openPackfile(const char *filename, const char *packfilename)
 				return -1;
 			}
 			packhandle[h] = handle;
+			fb_packhandle_setpath(h, fb_loose, 0);
 			return h;
 		}
 	}
@@ -579,6 +601,7 @@ int openPackfile(const char *filename, const char *packfilename)
                 return -1;
             }
             packhandle[h] = handle;
+            fb_packhandle_setpath(h, fspath, 0);
             return h;
         }
     }
@@ -679,6 +702,7 @@ int openPackfile(const char *filename, const char *packfilename)
             packhandle[h] = handle;
             packfilesize[h] = pn.filesize;
             lseek(handle, (long)(pn.filestart - fb_pack_shift), SEEK_SET);
+            fb_packhandle_setpath(h, packfilename, (long long)(pn.filestart - fb_pack_shift));
             return h;
         }
         p += pn.pns_len;
@@ -1612,20 +1636,69 @@ int packfile_music_play(struct fileliststruct *filelist, FILE *bgmFile, int bgmL
 
 
 
-/* RomsetBOR save states: restore live process descriptors after a restore. */
+/* RomsetBOR save states: restore live process descriptors after a restore.
+ * DIRECT packfile handles carry process-local file descriptors; reopen them
+ * from their saved paths and restore the asset read offset so music streams,
+ * scripts and pak readers continue after a restart. */
 void fb_packfile_state_preserve(fb_engine_live_ctx *ctx)
 {
+    int i;
+
     if (!ctx)
         return;
     ctx->pak_fd = pakfd;
     ctx->real_pak_fd = fb_filecache_state_get_fd();
+    ctx->old_handle_count = 0;
+    for (i = 0; i < MAXPACKHANDLES; i++)
+        if (packhandle[i] >= 0 && ctx->old_handle_count < FB_STATE_LIVE_FD_MAX)
+            ctx->old_handles[ctx->old_handle_count++] = packhandle[i];
 }
 
 int fb_packfile_state_fixup(fb_engine_live_ctx *ctx)
 {
+    int i, j;
+    int newfds[MAXPACKHANDLES];
+
     if (!ctx)
         return 0;
     pakfd = ctx->pak_fd;
     fb_filecache_state_set_fd(ctx->real_pak_fd);
+    for (i = 0; i < MAXPACKHANDLES; i++)
+        newfds[i] = -1;
+    for (i = 0; i < MAXPACKHANDLES; i++)
+    {
+        int fd;
+        long long off;
+
+        if (packhandle[i] < 0)
+            continue;
+        if (!fb_packhandle_path[i][0])
+            goto fail;
+        fd = open(fb_packhandle_path[i], O_RDONLY | O_BINARY, 777);
+        if (fd < 0)
+            goto fail;
+        off = fb_packhandle_base[i] + (long long)packfilepointer[i];
+        if (lseek(fd, off, SEEK_SET) < 0)
+        {
+            close(fd);
+            goto fail;
+        }
+        newfds[i] = fd;
+    }
+    for (i = 0; i < ctx->old_handle_count; i++)
+    {
+        int old = ctx->old_handles[i];
+        if (old >= 0 && old != ctx->pak_fd && old != ctx->real_pak_fd)
+            close(old);
+    }
+    for (i = 0; i < MAXPACKHANDLES; i++)
+        if (packhandle[i] >= 0)
+            packhandle[i] = newfds[i];
     return 1;
+
+fail:
+    for (j = 0; j < MAXPACKHANDLES; j++)
+        if (newfds[j] >= 0)
+            close(newfds[j]);
+    return 0;
 }

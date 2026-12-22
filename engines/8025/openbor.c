@@ -2953,6 +2953,7 @@ void clearsettings()
 
 void savesettings()
 {
+    if (fb_capture_mode) return;
     FILE *handle = NULL;
     char path[MAX_BUFFER_LEN] = {""};
     char tmpname[MAX_BUFFER_LEN] = {""};
@@ -2970,6 +2971,7 @@ void savesettings()
 
 void saveasdefault()
 {
+    if (fb_capture_mode) return;
     FILE *handle = NULL;
     char path[MAX_BUFFER_LEN] = {""};
     getBasePath(path, "Saves", 0);
@@ -3202,6 +3204,7 @@ void clearHighScore()
 
 int saveGameFile()
 {
+    if (fb_capture_mode) return 0;
     size_t i;
     FILE *handle = NULL;
     char path[MAX_BUFFER_LEN] = {""};
@@ -3301,6 +3304,7 @@ int loadGameFile()
 
 int saveHighScoreFile()
 {
+    if (fb_capture_mode) return 0;
     FILE *handle = NULL;
     char path[MAX_BUFFER_LEN] = {""};
     char tmpname[MAX_BUFFER_LEN] = {""};
@@ -3392,6 +3396,7 @@ static void vardump(ScriptVariant *var, char buffer[])
 
 int saveScriptFile()
 {
+    if (fb_capture_mode) return 0;
 #define _writestr(v) fwrite(v, strlen(v), 1, handle);
 #define _writetmp  _writestr(tmpvalue)
 #define _writeconst(s) strcpy(tmpvalue,s);_writetmp

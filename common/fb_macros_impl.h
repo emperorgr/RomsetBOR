@@ -23,6 +23,8 @@
 #include <stdint.h>
 #include <ctype.h>
 #include "ob_api.h"
+#include "move_input.h"
+#include "gameinfo.h"
 
 #ifndef OB_ENGINE_NUM
 #define OB_ENGINE_NUM 0
@@ -898,47 +900,24 @@ static int fb_macro_parse_trigger(const char *text, fb_macro_trigger *t)
     return (t->pad_mask != 0 || t->key_count > 0);
 }
 
+#include "../common/move_input.h"
+
 static int fb_macro_step_token_part(const char *raw, uint32_t *dir_sem, uint64_t *flags)
 {
-    char tok[32];
-    size_t i;
-    fb_macro_copy_trim(raw, tok, sizeof(tok));
-    if (!tok[0])
+    unsigned d = 0;
+    uint64_t b = 0;
+    if (!mi_parse_token_part(raw, &d, &b))
         return 0;
-    for (i = 0; tok[i]; i++)
-        tok[i] = (char)toupper((unsigned char)tok[i]);
-    if (strcmp(tok, "-") == 0 || strcmp(tok, "NONE") == 0 ||
-        strcmp(tok, "NEUTRAL") == 0 || strcmp(tok, "N") == 0)
-        return 1;
-    if (strcmp(tok, "U") == 0 || strcmp(tok, "UP") == 0) { *dir_sem |= FB_MD_UP; return 1; }
-    if (strcmp(tok, "D") == 0 || strcmp(tok, "DOWN") == 0) { *dir_sem |= FB_MD_DOWN; return 1; }
-    if (strcmp(tok, "F") == 0 || strcmp(tok, "FORWARD") == 0) { *dir_sem |= FB_MD_FWD; return 1; }
-    if (strcmp(tok, "B") == 0 || strcmp(tok, "BACK") == 0 || strcmp(tok, "BACKWARD") == 0) { *dir_sem |= FB_MD_BACK; return 1; }
-    if (strcmp(tok, "L") == 0 || strcmp(tok, "LEFT") == 0) { *dir_sem |= FB_MD_LEFT; return 1; }
-    if (strcmp(tok, "R") == 0 || strcmp(tok, "RIGHT") == 0) { *dir_sem |= FB_MD_RIGHT; return 1; }
-    if (strcmp(tok, "UF") == 0 || strcmp(tok, "UPF") == 0 || strcmp(tok, "UPFWD") == 0) { *dir_sem |= FB_MD_UP | FB_MD_FWD; return 1; }
-    if (strcmp(tok, "UB") == 0 || strcmp(tok, "UPB") == 0 || strcmp(tok, "UPBACK") == 0) { *dir_sem |= FB_MD_UP | FB_MD_BACK; return 1; }
-    if (strcmp(tok, "DF") == 0 || strcmp(tok, "DOWNF") == 0 || strcmp(tok, "DOWNFWD") == 0) { *dir_sem |= FB_MD_DOWN | FB_MD_FWD; return 1; }
-    if (strcmp(tok, "DB") == 0 || strcmp(tok, "DOWNB") == 0 || strcmp(tok, "DOWNBACK") == 0) { *dir_sem |= FB_MD_DOWN | FB_MD_BACK; return 1; }
-    if (strcmp(tok, "UL") == 0) { *dir_sem |= FB_MD_UP | FB_MD_LEFT; return 1; }
-    if (strcmp(tok, "UR") == 0) { *dir_sem |= FB_MD_UP | FB_MD_RIGHT; return 1; }
-    if (strcmp(tok, "DL") == 0) { *dir_sem |= FB_MD_DOWN | FB_MD_LEFT; return 1; }
-    if (strcmp(tok, "DR") == 0) { *dir_sem |= FB_MD_DOWN | FB_MD_RIGHT; return 1; }
-    if (strcmp(tok, "A") == 0 || strcmp(tok, "A1") == 0 || strcmp(tok, "ATTACK") == 0)
-    { *flags |= (uint64_t)FLAG_ATTACK; return 1; }
-    if (strcmp(tok, "A2") == 0 || strcmp(tok, "ATTACK2") == 0)
-    { *flags |= (uint64_t)FLAG_ATTACK2; return 1; }
-    if (strcmp(tok, "A3") == 0 || strcmp(tok, "ATTACK3") == 0)
-    { *flags |= (uint64_t)FLAG_ATTACK3; return 1; }
-    if (strcmp(tok, "A4") == 0 || strcmp(tok, "ATTACK4") == 0)
-    { *flags |= (uint64_t)FLAG_ATTACK4; return 1; }
-    if (strcmp(tok, "J") == 0 || strcmp(tok, "JUMP") == 0)
-    { *flags |= (uint64_t)FLAG_JUMP; return 1; }
-    if (strcmp(tok, "S") == 0 || strcmp(tok, "SP") == 0 || strcmp(tok, "SPECIAL") == 0 || strcmp(tok, "K") == 0)
-    { *flags |= (uint64_t)FLAG_SPECIAL; return 1; }
-    if (strcmp(tok, "ST") == 0 || strcmp(tok, "START") == 0)
-    { *flags |= (uint64_t)FLAG_START; return 1; }
-    return 0;
+    if (d)
+        *dir_sem |= (uint32_t)d;
+    if (b & MI_BTN_A) *flags |= (uint64_t)FLAG_ATTACK;
+    if (b & MI_BTN_A2) *flags |= (uint64_t)FLAG_ATTACK2;
+    if (b & MI_BTN_A3) *flags |= (uint64_t)FLAG_ATTACK3;
+    if (b & MI_BTN_A4) *flags |= (uint64_t)FLAG_ATTACK4;
+    if (b & MI_BTN_J) *flags |= (uint64_t)FLAG_JUMP;
+    if (b & MI_BTN_S) *flags |= (uint64_t)FLAG_SPECIAL;
+    if (b & MI_BTN_START) *flags |= (uint64_t)FLAG_START;
+    return 1;
 }
 
 static int fb_macro_parse_step_string(const char *text, fb_macro_step *step,
@@ -1321,6 +1300,29 @@ static int fb_macro_add_entry(fb_mj *obj, int entry_no)
             e->steps[i].delay = 0;
             e->steps[i].hold = 1;
         }
+    }
+
+    /* No explicit name: use the game-info move name (user.json overrides
+     * info.json) that matches this character + input sequence. */
+    if (!e->name[0])
+    {
+        char seqtext[512];
+        char label[160];
+        size_t used = 0;
+        for (i = 0; i < e->step_count; i++)
+        {
+            const char *tok = e->steps[i].token;
+            if (!tok || !tok[0] || !strcmp(tok, "-") || !strcmp(tok, "NONE") ||
+                !strcmp(tok, "NEUTRAL") || !strcmp(tok, "N"))
+                continue;
+            if (used + strlen(tok) + 2 >= sizeof(seqtext))
+                break;
+            if (used) seqtext[used++] = ' ';
+            used += (size_t)snprintf(seqtext + used, sizeof(seqtext) - used, "%s", tok);
+        }
+        seqtext[used] = 0;
+        if (seqtext[0] && gi_lookup_move_label(e->character, seqtext, label, sizeof(label)))
+            snprintf(e->name, sizeof(e->name), "%s", label);
     }
 
     e->used = 1;

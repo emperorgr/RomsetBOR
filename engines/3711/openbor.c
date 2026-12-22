@@ -18,6 +18,16 @@
 #include "fb_engine.h"
 #include "../../common/fb_cheats_impl.h"
 
+/* Snapshot-covered C-runtime-compatible LCG for the old AI rand() checks.
+ * Matches the Windows CRT default-seed sequence (first value 41), while the
+ * seed lives in the engine .bss and is captured/restored with save states. */
+static unsigned int fb_engine_rand_seed = 1;
+static int fb_engine_rand(void)
+{
+    fb_engine_rand_seed = fb_engine_rand_seed * 214013u + 2531011u;
+    return (int)((fb_engine_rand_seed >> 16) & 0x7fff);
+}
+
 #define GET_ARG(z) (arglist.count > z ? arglist.args[z] : "")
 #define GET_ARG_LEN(z) (arglist.count > z ? arglist.arglen[z] : 0)
 #define GET_ARGP(z) (arglist->count > z ? arglist->args[z] : "")
@@ -2282,6 +2292,7 @@ void clearsettings()
 
 
 void savesettings(){
+    if (fb_capture_mode) return;
 #ifndef DC
 	FILE *handle = NULL;
 	char path[OB_PATHBUF128] = {""};
@@ -2297,6 +2308,7 @@ void savesettings(){
 }
 
 void saveasdefault(){
+    if (fb_capture_mode) return;
 #ifndef DC
 	FILE *handle = NULL;
 	char path[OB_PATHBUF128] = {""};
@@ -2372,6 +2384,7 @@ void clearHighScore(){
 
 
 int saveGameFile(){
+    if (fb_capture_mode) return 0;
 #ifndef DC
 	FILE *handle = NULL;
 	char path[OB_PATHBUF256] = {""};
@@ -2416,6 +2429,7 @@ int loadGameFile(){
 
 
 int saveHighScoreFile(){
+    if (fb_capture_mode) return 0;
 #ifndef DC
 	FILE *handle = NULL;
 	char path[OB_PATHBUF256] = {""};
@@ -2504,6 +2518,7 @@ static void vardump(ScriptVariant *var, char buffer[])
 
 int saveScriptFile()
 {
+    if (fb_capture_mode) return 0;
 #ifndef DC
 	#define _writestr(v) fwrite(v, strlen(v), 1, handle);
 	#define _writetmp  _writestr(tmpvalue)
@@ -15288,7 +15303,7 @@ int common_try_jumpattack(entity* target)
 int common_try_grab(entity* other)
 {
 	int trygrab(entity* t);
-	if( (rand()&7)==0 &&
+	if( (fb_engine_rand()&7)==0 &&
 		(validanim(self,ANI_THROW) ||
 		 validanim(self,ANI_GRAB)) && self->idling &&
 		(other || (other = find_ent_here(self,self->x, self->z, self->modeldata.hostile, NULL)))&&
@@ -15649,7 +15664,7 @@ int common_trymove(float xdir, float zdir)
 
 	//------------------ grab/throw checking------------------
 	if(self->modeldata.type==TYPE_PLAYER &&
-		(rand()&7)==0 &&
+		(fb_engine_rand()&7)==0 &&
 		(validanim(self,ANI_THROW) ||
 		 validanim(self,ANI_GRAB)) && self->idling &&
 		(other = find_ent_here(self, self->x, self->z, self->modeldata.hostile, NULL)))

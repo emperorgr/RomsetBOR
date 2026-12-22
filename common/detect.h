@@ -79,6 +79,13 @@ int ob_detect_analyze_hints(const char *path, const char *hint_path,
  * when a game folder stores its pak in Paks/). */
 void ob_detect_collect_hints(const char *path, const char *hint_path, ob_detect_hints *out);
 
+/* Routes a declared build hint (log / executable / file-name Build tag)
+ * through the engine aliases and AnyBOR-style ranges (6391..6412 -> 6391,
+ * 7531..7533 -> 7530, 7556 -> 7555, newer-than-newest -> newest available).
+ * Returns the engine build to try, or 0 when the ordinary exact / nearest
+ * rules apply. */
+int ob_detect_route_build(int build, const int *ids, int count);
+
 /* Oldest-engine-on-tie rule for --auto-legacy (detect.c global, applies to
  * the next calls). The default is the newest engine on a tie. */
 void ob_detect_set_legacy(int legacy);

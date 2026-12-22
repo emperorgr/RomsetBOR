@@ -24,10 +24,11 @@ typedef struct s_packfile_handle
     e_packfile_handle_type type;
     int next_free;
     int file_descriptor;
-    uint64_t data_start;
+    uint64_t data_start;           /* file offset of asset data (DIRECT) or pak offset (CACHED) */
     uint64_t size;
     uint64_t position;
     int readahead_size;
+    char path[1024];               /* reopen path for save-state handle repair */
 } s_packfile_handle;
 
 typedef struct s_packfile_handle_table

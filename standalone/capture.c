@@ -29,12 +29,20 @@ typedef struct
     /* Consecutive usable frames whose picture barely changed. A title shot is only
      * kept after about one second of a stable, drawn background. */
     int stable_frames;
+    int enemies_onscreen;
+    char level_name[128];
+    char reason[256];
 } cap_shot;
 
 static char g_dir[1024];
 static char g_engine[64] = "-";
 static int g_post_shader;
+static unsigned g_request_mask;
+static char g_failure[6][256];
 static cap_shot g_shot[6];
+static int g_first_fight_ms = -1;
+static int g_tutorial_seen;
+static int g_training_only;
 
 static const char *state_name(int state)
 {
@@ -92,6 +100,28 @@ int capture_init(const char *dir, int post_shader)
 void capture_set_engine(const char *engine_id)
 {
     snprintf(g_engine, sizeof(g_engine), "%s", engine_id ? engine_id : "-");
+}
+
+void capture_set_request_mask(unsigned mask)
+{
+    g_request_mask = mask;
+}
+
+void capture_record_failure(int state, const char *reason)
+{
+    if (state < 0 || state >= 6)
+        return;
+    if (g_failure[state][0])
+        return;
+    snprintf(g_failure[state], sizeof(g_failure[state]), "%s",
+             reason && reason[0] ? reason : "not captured");
+}
+
+void capture_set_gameplay_stats(int first_fight_ms, int tutorial_seen, int training_only)
+{
+    g_first_fight_ms = first_fight_ms;
+    g_tutorial_seen = tutorial_seen ? 1 : 0;
+    g_training_only = training_only ? 1 : 0;
 }
 
 const char *capture_dir(void)
@@ -178,8 +208,9 @@ static double diff_against_last(cap_shot *s, const uint32_t *argb, int w, int h)
     return count ? diff / count : 0.0;
 }
 
-int capture_consider(int state, const uint32_t *argb, int width, int height,
-                     int frame_no, int entity_count)
+int capture_consider_meta(int state, const uint32_t *argb, int width, int height,
+                          int frame_no, int entity_count, int enemies_onscreen,
+                          const char *level_name)
 {
     double variance, mean, diff, near_black;
     int unique;
@@ -214,18 +245,23 @@ int capture_consider(int state, const uint32_t *argb, int width, int height,
         return 0;
     }
     diff = diff_against_last(s, argb, width, height);
-    /* The background must have stopped changing for roughly a second. Offers arrive
-     * every 12 frames (10 for gameplay), so 5 or 6 good frames are about 1 s; short
-     * stage/mode menu screens can last only ~60 frames, so they need 3. */
-    if (diff <= 12.0)
-        s->stable_frames++;
-    else
-        s->stable_frames = 0;
-    needed = state == CAP_STATE_GAMEPLAY ? 6 :
-             (state == CAP_STATE_STAGE ? 3 : 5);
-    if (s->stable_frames < needed)
-        return 0;
+    /* Non-gameplay screens must have stopped changing for roughly a second
+     * (offers arrive every 12 frames, so 5 good frames are ~1 s; short stage
+     * menus need 3). Gameplay is dynamic: its window + score pick the best
+     * stable-looking frame and frame_stats rejects fades/blank/one-colour. */
+    if (state != CAP_STATE_GAMEPLAY)
+    {
+        if (diff <= 12.0)
+            s->stable_frames++;
+        else
+            s->stable_frames = 0;
+        needed = state == CAP_STATE_STAGE ? 3 : 5;
+        if (s->stable_frames < needed)
+            return 0;
+    }
     score = variance + unique * 12.0 + entity_count * 45.0;
+    if (enemies_onscreen > 0)
+        score += enemies_onscreen * 80.0;
     if (diff > 0.5)
         score += diff > 40.0 ? 20.0 : diff;
     if (s->present && score <= s->score)
@@ -243,9 +279,26 @@ int capture_consider(int state, const uint32_t *argb, int width, int height,
     s->score = score;
     s->frame_no = frame_no;
     s->entities = entity_count;
+    s->enemies_onscreen = enemies_onscreen;
+    snprintf(s->level_name, sizeof(s->level_name), "%s", level_name ? level_name : "");
+    if (state == CAP_STATE_GAMEPLAY)
+        snprintf(s->reason, sizeof(s->reason), "%d enem%s on screen (%d entities), level '%s'",
+                 enemies_onscreen > 0 ? enemies_onscreen : 0,
+                 enemies_onscreen == 1 ? "y" : "ies", entity_count,
+                 level_name && level_name[0] ? level_name : "unknown");
+    else
+        snprintf(s->reason, sizeof(s->reason), "%s screen stable frame (%d entities)",
+                 state_name(state), entity_count);
     s->present = 1;
     s->last_diff = diff;
     return 1;
+}
+
+int capture_consider(int state, const uint32_t *argb, int width, int height,
+                     int frame_no, int entity_count)
+{
+    return capture_consider_meta(state, argb, width, height, frame_no,
+                                entity_count, entity_count > 1 ? entity_count - 1 : 0, "");
 }
 
 int capture_has(int state)
@@ -308,6 +361,32 @@ static void json_string(FILE *f, const char *s)
     fputc('"', f);
 }
 
+int capture_save_rejected(const uint32_t *argb, int width, int height)
+{
+    char path[1200];
+    unsigned char *rgba;
+    size_t n, i;
+    int ok;
+    if (!argb || width <= 0 || height <= 0)
+        return 0;
+    n = (size_t)width * height;
+    rgba = (unsigned char *)malloc(n * 4);
+    if (!rgba)
+        return 0;
+    for (i = 0; i < n; i++)
+    {
+        uint32_t p = argb[i];
+        rgba[i * 4 + 0] = (unsigned char)((p >> 16) & 0xFF);
+        rgba[i * 4 + 1] = (unsigned char)((p >> 8) & 0xFF);
+        rgba[i * 4 + 2] = (unsigned char)(p & 0xFF);
+        rgba[i * 4 + 3] = 255;
+    }
+    snprintf(path, sizeof(path), "%s/gameplay_rejected.png", g_dir);
+    ok = fb_save_png_rgba(path, rgba, width, height);
+    free(rgba);
+    return ok;
+}
+
 int capture_save_all(void)
 {
     char path[1200];
@@ -324,23 +403,53 @@ int capture_save_all(void)
     for (i = 0; i < 6; i++)
     {
         cap_shot *s = &g_shot[i];
-        if (!s->present)
+        int requested = (g_request_mask & (1u << i)) != 0;
+        if (!s->present && !requested && !g_failure[i][0])
             continue;
         if (!first)
             fprintf(f, ",\n");
         first = 0;
         fprintf(f, "  {\"state\":");
         json_string(f, state_name(i));
-        fprintf(f, ",\"file\":");
+        if (s->present)
         {
             char file[128];
+            fprintf(f, ",\"file\":");
             snprintf(file, sizeof(file), "%s.png", state_name(i));
             json_string(f, file);
+            fprintf(f, ",\"frame\":%d,\"score\":%.1f,\"entities\":%d,\"width\":%d,\"height\":%d,\"engine\":",
+                    s->frame_no, s->score, s->entities, s->w, s->h);
+            json_string(f, g_engine);
+            fprintf(f, ",\"accepted\":true,\"status\":\"accepted\",\"reason\":");
+            json_string(f, s->reason);
+            fprintf(f, ",\"accepted_reason\":");
+            json_string(f, s->reason);
+            if (i == CAP_STATE_GAMEPLAY)
+            {
+                fprintf(f, ",\"enemies\":%d,\"enemies_onscreen\":%d,\"level\":",
+                        s->enemies_onscreen, s->enemies_onscreen);
+                json_string(f, s->level_name);
+                fprintf(f, ",\"level_name\":");
+                json_string(f, s->level_name);
+                fprintf(f, ",\"time_to_first_fight_ms\":%d,\"tutorial_seen\":%s,\"training_only\":%s",
+                        g_first_fight_ms, g_tutorial_seen ? "true" : "false",
+                        g_training_only ? "true" : "false");
+            }
+            fprintf(f, "}");
         }
-        fprintf(f, ",\"frame\":%d,\"score\":%.1f,\"entities\":%d,\"width\":%d,\"height\":%d,\"engine\":",
-                s->frame_no, s->score, s->entities, s->w, s->h);
-        json_string(f, g_engine);
-        fprintf(f, "}");
+        else
+        {
+            const char *why = g_failure[i][0] ? g_failure[i] : "not captured (timed out)";
+            fprintf(f, ",\"file\":null,\"engine\":");
+            json_string(f, g_engine);
+            fprintf(f, ",\"accepted\":false,\"status\":\"rejected\",\"reason\":");
+            json_string(f, why);
+            fprintf(f, ",\"failure_reason\":");
+            json_string(f, why);
+            fprintf(f, ",\"failure\":");
+            json_string(f, why);
+            fprintf(f, "}");
+        }
     }
     fprintf(f, "\n]\n");
     fclose(f);

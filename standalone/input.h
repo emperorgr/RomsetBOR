@@ -34,6 +34,14 @@ void ob_input_shutdown(void);
 void ob_input_handle_event(const SDL_Event *event);
 void ob_input_poll(void);
 
+/* Open handles of a device (for the gamepad shortcuts); 0 if none. */
+int ob_input_device_handles(int index, SDL_GameController **gc, SDL_Joystick **joy);
+/* Picks up plugged and unplugged pads; ob_input_poll() does it too. */
+void ob_input_refresh(void);
+/* 1 if the game, or the controls file, uses this control of this pad.
+ * type, index, dir as in hotkeys.h. */
+int ob_input_control_used_by_game(SDL_JoystickID id, int type, int index, int dir);
+
 /* RetroPad buttons for one player (bit = RETRO_DEVICE_ID_JOYPAD_*). */
 uint16_t ob_input_buttons(int port);
 /* Left analog stick, already gated by the player's analog settings. */

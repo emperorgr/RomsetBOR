@@ -4,7 +4,7 @@
 # with tools/attach-release-asset.sh (see docs/BETA-PLATFORMS.md).
 #
 #   ./tools/build-libretro-windows-release.sh
-#   -> dist/romsetbor-1.0-beta4-libretro-windows-x64.zip
+#   -> dist/romsetbor-1.0-beta6-libretro-windows-x64.zip
 set -e
 export PATH=/ucrt64/bin:/usr/bin:$PATH
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -18,7 +18,7 @@ make -j"$JOBS" platform=win \
      TARGET_NAME=romsetbor
 ENGINES_EXTRA=all make -j"$JOBS" platform=win TARGET_NAME=romsetbor_full
 
-PKG="romsetbor-1.0-beta4-libretro-windows-x64"
+PKG="romsetbor-1.0-beta6-libretro-windows-x64"
 rm -rf "dist/$PKG"
 mkdir -p "dist/$PKG"
 cp romsetbor_libretro.dll romsetbor_libretro.info \

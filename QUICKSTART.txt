@@ -1,4 +1,4 @@
-RomsetBOR 1.0 beta 4 - quick start (Windows x64; Linux/macOS BETA)
+RomsetBOR 1.0 beta 6 - quick start (Windows x64; Linux/macOS BETA)
 ==================================================================
 
 1. Unzip this folder anywhere. Keep the .exe, .dll, .info,
@@ -17,6 +17,11 @@ RomsetBOR 1.0 beta 4 - quick start (Windows x64; Linux/macOS BETA)
 
 4. Keyboard (player 1): arrows move, A attack, S attack 2, Q/W attack 3/4,
    Z jump, X special, Enter start, Right Shift select, Esc quit.
+   Hold Tab (or a fast_forward= gamepad binding) to fast-forward 2x/4x/8x
+   (--fast-forward-speed, or cycle it in the F1 menu; --fast-forward-toggle
+   toggles); audio is muted and a >> Nx indicator shows. Fast-forward is off
+   by default in capture, recording, gameplay-test, attract, replay and
+   netplay modes unless --fast-forward-allow-automation is passed.
    F1 opens the options/move-list menu (pauses), F2 shows the input strip.
    In the F1 menu: Check for updates, Check at startup (off by default), and
    Rollback last update. Updates ask Yes/No, verify SHA-256 and swap after
@@ -24,8 +29,9 @@ RomsetBOR 1.0 beta 4 - quick start (Windows x64; Linux/macOS BETA)
    hidden when the game is started by Romset Studio.
 
 5. Quick exit: with --quick-exit (or quick_exit=on in romsetbor.ini), hold
-   Select+Start on a pad for 2 seconds, or press the quick-exit key (default
-   Esc), to save settings and close without the quit menu/outro. Without
+   Back+Start on a pad for 1.5 seconds (the default Quit shortcut), or press the
+   quick-exit key (default Esc), to save settings and close without the quit
+   menu/outro. Without
    --quick-exit, Esc closes the window normally.
 
 6. Settings, saves and logs go to OpenBOR\<engine>\ next to the executable.
@@ -38,7 +44,7 @@ RomsetBOR 1.0 beta 4 - quick start (Windows x64; Linux/macOS BETA)
        --unlock-secrets --start-as NAME   character selection helpers
        --fullscreen --scale 3             video
        --controls my-controls.ini         remap pads/keys
-       --gameplay-test result.json        headless-style gameplay check
+       --gameplay-test result.json        strict real-fight gameplay check
        --auto-capture gameplay --capture-exit   save a gameplay PNG
        --list-pads                        connected pad report
 
@@ -47,9 +53,12 @@ RomsetBOR 1.0 beta 4 - quick start (Windows x64; Linux/macOS BETA)
    Live pad test:
        romsetbor.exe --pad-test
 
-9. Libretro: put romsetbor_libretro.dll (or the _full core) next to its .info
-   file in the frontend's cores folder, then load a .pak as content. Save data
-   goes to <save directory>\OpenBOR\<engine>\.
+9. Libretro: put romsetbor_libretro.dll (or the _full core) in RetroArch's
+   cores folder and its .info file in RetroArch's info folder, then load a
+   .pak as content. Save data goes to <save directory>\OpenBOR\<engine>\.
+   RetroArch save states work on Windows x64 and Linux x64 only (core in the
+   cores folder, .info in the info folder); no rewind, run-ahead or netplay.
+   Real RetroArch was tested on Linux x64 only; please report problems.
 
 10. Video recording/auto-clip needs ffmpeg. Put ffmpeg.exe in tools\ffmpeg\
     next to the exe, or pass --ffmpeg "C:\path\ffmpeg.exe". It is not bundled.
@@ -58,8 +67,16 @@ Linux x64 and macOS (arm64/x64) packages are BETA builds; see README.md for
 dependencies, the unsigned macOS Right-click -> Open / xattr instructions and
 the Windows-only self-update note. Self-update does not exist on Linux/macOS.
 
-More options: README.md, RELEASE-NOTES-1.0-beta4.md and docs/ROMSETBOR_OPTIONS.md.
-Save states: F5 save, F6 next slot, F7 load (10 slots; docs/savestates.md).
+More options: README.md, RELEASE-NOTES-1.0-beta6.md and docs/ROMSETBOR_OPTIONS.md.
+Save states: F5 save, F6 next slot, F7 load (10 slots per game; all 43 builds;
+docs/savestates.md). In the standalone program .pak slots follow pak content (a
+renamed or moved .pak keeps its slots); unpacked folders and ZIP games use
+their path (a moved folder starts empty). In RetroArch a state requires the
+same core build, game path and save folder. Save states from older versions do
+not load; in-game saves and high scores are kept. Old shared slots are copied,
+never deleted.
+Gamepad shortcuts: hold Back (Select) and press a button; remap in F1 >
+Gamepad shortcuts. Known games are recognised even when renamed.
 Tested games: docs/TESTED-GAMES.md.
 Licence and credits: LICENSE and CREDITS.md.
 Changes since FartsBOR: CHANGES.md.

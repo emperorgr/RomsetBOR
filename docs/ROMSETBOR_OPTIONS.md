@@ -33,14 +33,17 @@ options with system SDL2/OpenGL; self-update and its options are Windows-only.
 | `--list-characters <pak\|dir\|zip>` | Print playable characters as JSON and exit (no game launch). |
 | `--skip-intro` | Skip the startup logo and the mod's intro scene(s). |
 | `--auto-start` | Drive title, mode/character select and level-based custom menus with Start/movement/confirm input until gameplay starts; picks the first playable game mode. |
-| `--fast-forward-key <key>` | Key for fast-forward (default `Tab`, SDL key name, `none` disables). |
-| `--ff-speed <2-8>` | Fast-forward multiplier (default `4`). |
-| `--ff-toggle` | Fast-forward is a toggle instead of hold. |
-| `--quick-exit` | Enable quick exit: configured key or Select+Start held 2 s saves settings and closes, skipping quit/outro. |
+| `--fast-forward-key <key>` | Key for fast-forward (default `Tab`, SDL key name, `none` disables; alias `--ff-key`). |
+| `--fast-forward-speed <2\|4\|8>` | Fast-forward multiplier (default `4`; alias `--ff-speed`, config `fast_forward_speed`). |
+| `--fast-forward-toggle` | Fast-forward is a toggle instead of hold (alias `--ff-toggle`). |
+| `--fast-forward-allow-automation` | Allow fast-forward in capture, recording, gameplay-test, attract, replay and netplay modes (aliases `--ff-allow-automation`, `--allow-fast-forward`). |
+| `--netplay`, `--attract`, `--replay` | Non-interactive mode guards (diagnostic): fast-forward is disabled while active. |
+| `--quick-exit` | Enable quick exit: configured key or the gamepad "Quit" shortcut (default Back+Start held 1.5 s) saves settings and closes, skipping quit/outro. |
 | `--quick-exit-key <key>` | Quick-exit key (default `Esc`). |
 | `--rewind` | Enable in-memory rewind history (default **OFF**; see [savestates.md](savestates.md)). |
 | `--rewind-key <key>` | Hold to rewind while enabled (default `Backspace`, SDL key name). |
 | `--state-slot <1-10>` | Active save-state slot for F5/F7 and the F1 menu (default `1`). |
+| `--save-state-question <ask\|always\|never>` | Ask before loading when only another engine has save states (default `ask`; config `save_state_question`; see [save-question.md](save-question.md)). |
 | `--skip-outro` | Skip the quit/credits outro where the engine has one. |
 | `--skip-endings` | Skip trailing ending cut scenes, final Hall of Fame and credits. Off by default. |
 | `--check-updates-at-startup` | Windows-only: check release metadata once at startup (config key `check_updates_at_startup`, OFF by default). Only metadata is read; nothing is downloaded automatically. |
@@ -61,19 +64,29 @@ options with system SDL2/OpenGL; self-update and its options are Windows-only.
 | `--render-preview <in.png> <preset> <out.png> [W H]` | Run the preset offline on an image and save a PNG (no game launched). |
 | `--capture-dir <dir>` | PNG screenshot/capture directory (default `<save dir>/captures`). |
 | `--auto-capture <states>` | Auto-capture comma-separated `title,select,gameplay,gameover,stage`. |
-| `--capture-play-seconds <n>` | Auto-play/capture time for gameplay (default 20). |
-| `--capture-timeout <sec>` | Auto-capture timeout in seconds (default 90 overall, 30 game-over wait; when set, both use this value). |
-| `--capture-force-gameover` | End the gameplay level as a game over once the gameplay candidate is collected (or gameplay capture time elapses), for `gameover.png` capture. |
+| `--capture-play-seconds <n>` | Compatibility auto-play/game-over timing (default 20). |
+| `--capture-timeout <sec>` | Explicit total auto-capture timeout in seconds (also sets the game-over wait); default follows `--capture-max-seconds`. |
+| `--capture-max-seconds <n>` | Hard cap for auto-play/capture until the fight (default 180). |
+| `--capture-force-gameover` | End the gameplay level as a game over once the gameplay candidate is collected (or the game-over-only play time elapses), for `gameover.png` capture. |
 | `--capture-exit` | Exit after auto-capture/auto-clip finishes. |
+| `--gameplay-test <json>` | Run the strict real-fight gameplay test and write one JSON result (loads/reaches level/real fight/time_to_first_fight_ms/training flags). |
+| `--gameplay-seconds <n>` | Gameplay test maximum length (default 60). |
+| `--gameplay-exit` | Exit when the gameplay test finishes. |
+| `--gameplay-stop-after-fight <sec>` | Finish early once a real fight has lasted this many seconds total (0 = as soon as the sustained fight is confirmed). |
 | `--capture-shader` | Capture post-shader output where available. |
 | `--ffmpeg <path>` | ffmpeg executable for F9/auto-clip. |
 | `--auto-clip <seconds>` | Automatically record a clip (title/attract). |
 | `--auto-clip-gameplay` | Start the auto-clip after auto-play reaches gameplay. |
 | `--record-shader` | Record post-shader output instead of native frames. |
 | `--extract-assets <pak\|dir\|zip> <outdir>` | Export images + `assets.json` from a pak, unpacked game or single-game zip. |
+| `--extract-info <pak\|dir> --out <dir> [--data-dir <dir>] [--force]` | Write `<cache_key>.info.json` (characters, pak `com` moves, text/OCR names, controls, notes, images) without launching an engine; reads `<cache_key>.user.json` overrides but never writes it. See [gameinfo.md](gameinfo.md). |
+| `--extract-info-all --library <OpenBor root> --out <dir> [--force]` | Extract every root `.pak` in a library (with its `_Data\<Game>` folder); prints `{"done":n,"total":m,"game":"..."}` progress lines on stdout. |
+| `--stats-csv <file>` | Optional per-game summary CSV for `--extract-info` / `--extract-info-all` (including failures). |
+| `--gameinfo-dir <dir>` | Directory with `<cache_key>.info.json` / `.user.json` for the F1 Move list page and macro labels (env `ROMSETBOR_GAMEINFO_DIR`, config `gameinfo_dir`). |
 | `--detect-build <pak\|dir\|zip>` | Analyse the mod against every engine's own command/script vocabulary and print JSON (no game launched). |
 | `--detect-build-batch <dir> <out.json>` | Scan loose `.pak`, `.zip` files and game folders below a folder, one JSON report (read-only for games). |
 | `--auto-legacy` | `--engine auto`: restore the old fewest-unknowns / oldest-on-a-tie rule (and main engines only). |
+| `--no-known-games` | `--engine auto`: do not use the [known-game table](known-games.md), only detect. Config key `known_games=off`. |
 | `--fullscreen` | Start fullscreen. `F11` or `Alt+Enter` toggles. |
 | `--scale <n>` | Window size is `n` times the game resolution (default `2`). |
 | `--gamma <n>` | OpenBOR gamma, `-255` ... `255` (default `0`). |
@@ -97,8 +110,10 @@ allow_cheats=on
 skip_intro=on
 auto_start=on
 fast_forward_key=Tab
+fast_forward_speed=4
 ff_speed=4
 ff_toggle=off
+fast_forward_allow_automation=off
 quick_exit=on
 quick_exit_key=Esc
 skip_outro=on
@@ -108,21 +123,26 @@ controls=romsetbor_controls.ini
 translation=translation.ini
 dump_text=displayed-text.txt
 save_dir=.
+save_state_question=ask
 ```
 
 Recognised keys: `engine`, `fullscreen`, `scale`, `gamma`, `analog`, `rumble`,
 `save_dir`, `controls`, `allow_cheats`, `cheat_lives`, `cheat_credits`,
 `cheat_health`, `cheat_onehit`, `unlock_secrets`, `start_as`, `cheat_status`,
-`macros` (`macro_file`/`macros_file`), `macro_test`,
+`macros` (`macro_file`/`macros_file`), `macro_test`, `gameinfo_dir`,
 `skip_intro`, `auto_start`,
-`fast_forward_key` (`ff_key`), `ff_speed`, `ff_toggle`, `quick_exit`,
+`fast_forward_key` (`ff_key`), `fast_forward_speed` (`ff_speed`,
+`fastforward_speed`), `fast_forward_toggle` (`ff_toggle`),
+`fast_forward_allow_automation` (`allow_fast_forward`, `ff_allow_automation`),
+`netplay`, `attract`, `replay`, `quick_exit`,
 `quick_exit_key`, `rewind`, `rewind_key`, `state_slot` (`savestate_slot`),
 `skip_outro`, `skip_endings`, `check_updates_at_startup`
 (`check_updates`), `translation` /
 `translation_file`, `dump_text` / `dump_text_file`, `video_driver`, `shader`,
 `shader_preset`, `shader_auto`, `scale_mode`, `aspect`, `capture_dir`,
 `auto_capture`, `capture_play_seconds`, `capture_timeout`,
-`capture_force_gameover`, `capture_exit`, `capture_shader`,
+`capture_max_seconds`, `capture_force_gameover`, `capture_exit`,
+`capture_shader`,
 `ffmpeg`, `auto_clip`, `auto_clip_gameplay`, `record_shader`, `auto_legacy`,
 `detect_build`, `detect_build_batch`, `detect_out`.
 
@@ -187,30 +207,49 @@ Default keyboard (player 1), unchanged from earlier builds:
 | `Enter` | Start |
 | `Right Shift` | Select (engine menus) |
 | `Esc` | Quit |
-| `F1` | Options/move list (pauses; save/load/slot/rewind entries and player 1-4 move list) |
+| `F1` | Options/move list (pauses; save/load/slot/rewind/fast-forward speed entries and player 1-4 move list) |
 | `F5` | Save game state to the active slot |
 | `F6` | Select the next save-state slot (1-10) |
 | `F7` | Load the active slot |
+| Hold `Tab` | Fast-forward hold (default; `--fast-forward-key`, or toggle with `--fast-forward-toggle`) |
 | Hold `Backspace` | Rewind while rewind is enabled (`--rewind`, `rewind=on` or F1 option) |
+
+Every function key also has a gamepad shortcut (hold Back and press another
+button), changeable in F1 > `Gamepad shortcuts` or with the `pad_*` keys of
+`romsetbor.ini`. See [gamepad-shortcuts.md](gamepad-shortcuts.md). The libretro
+cores have none; use RetroArch's hotkeys.
 
 ## Save states and rewind
 
 `romsetbor.exe` has 10 per-engine save-state slots in
-`<save dir>/OpenBOR/<engine>/Saves/state_slot_NN.rbst`, with F5 save, F6 next
+`<save dir>/OpenBOR/<engine>/Saves/states/<game>/state_slot_NN.rbst`, with F5 save, F6 next
 slot, F7 load and F1 menu entries. Loading checks the engine id, original pak
 hash/size and format version and refuses mismatches with an on-screen message.
 Rewind is **OFF by default**; enable it with `--rewind` / `rewind=on` or the F1
 option, hold `Backspace` (or `--rewind-key`) to step back about 3 seconds, and
 release to resume.
 
-Save states cover the seven main engines (`3711`, `4153`, `6391`, `7555`,
-`7735`, `8025`, `8025_webm`) and full-build extra `6330`; other extra engines
-report save states unavailable with no change to gameplay. The standalone
-executable disables ASLR so states also work after restarting the program with
-the same build and pak. Unpacked folders and ZIP games are supported too:
-their state identity is a 64-bit hash of all loose files (or of the zip
-archive), validated like the pak hash/size, and state files stay under the
-normal writable `Saves/` directory.
+Save states cover all 43 builds: the seven main engines (`3711`, `4153`, `6391`,
+`7555`, `7735`, `8025`, `8025_webm`), full-build extra `6330` and the other 35
+full-build extras (see [savestates.md](savestates.md)).
+On `8025_webm`, save and load also work while a WebM video is playing: the
+decoder is stopped for the state and restarted at the saved position, so
+picture and sound resume from the nearest earlier key frame. Rewind history is
+not recorded while a looping video plays.
+
+Limits: a state loads only with the same build (states do not survive an
+update). In the standalone program `.pak` slots are keyed by pak content, so a
+renamed or moved `.pak` keeps its slots; unpacked folders and ZIP games are
+keyed by path (a moved folder starts with empty slots), and changing
+`--save-dir` uses another save folder's slots. In the libretro cores a state is
+also tied to the game's full path and save folder; libretro save states work on
+Windows x64 and Linux x86_64 only, with no rewind, run-ahead or netplay.
+The standalone executable disables ASLR so states also work after restarting
+the program with the same build and pak. Unpacked folders and ZIP games are
+supported too: their state identity is a 64-bit hash of all loose files (or of
+the zip archive), validated like the pak hash/size, and state files stay under
+the normal writable `Saves/` directory. Save-state files use format version 2
+(version 1 files are refused with an unsupported-format message).
 
 A deliberately damaged PACK signature is repaired in memory when the directory
 validates (version 0, contiguous exhaustive table, two verified GIF/PNG image
@@ -219,6 +258,14 @@ original file stays untouched. An optional per-game `<game.pak>.ini` supports
 `header_size`, `byte_range`, `word_swap`, `repair`, and `engine`/`build`
 detection hints; sibling `<stem>.anybor` `[overrides] engine=` hints are also
 recognised. See [savestates.md](savestates.md) for formats and limits.
+
+When the engine about to be used has no save states and another suitable one
+has, the program asks before loading (F1: `Save-state question`, `Reset
+save-state choices`). All 43 shipped engines support save states today, so the
+question normally does not appear. See [save-question.md](save-question.md). libretro cores
+have the core option `openbor_prefer_save_states` (`disabled` by default).
+RetroArch save states are described in the "libretro cores" part of
+[savestates.md](savestates.md).
 
 ## Controller database
 
@@ -422,6 +469,11 @@ Studio and the hidden tests read these lines.
 
 Per-game one-button specials use a read-only `<game>.macros.json` next to the
 pak, or `--macros <file>` (`macros=<file>` in `romsetbor.ini`) to override it.
+When an entry has no explicit `name`, the label shown in `--macro-test` logs
+is resolved from `<gameinfo-dir>/<cache_key>.user.json` > `.info.json` for
+the matching character + input sequence (falling back to the `auto_label`).
+The same `com`/`freespecial` input hook is unchanged by the game-info
+extractor.
 Entries select a physical trigger (gamepad button/combo or `key:<name>`),
 player 1-4, optional character model (case-insensitive) and a sequence of
 OpenBOR tokens with optional frame delays; `F`/`B` resolve against the
@@ -463,16 +515,60 @@ for quick automated/diagnostic runs. Normal play is unchanged.
 
 ### Fast-forward
 
-Hold `--fast-forward-key` (default `Tab`) to run the engine at `--ff-speed`
-times normal speed (2-8, default 4). With `--ff-toggle` a press toggles it.
-Audio is skipped while fast-forwarding. A pad/button binding can be added to a
-player section:
+Hold `--fast-forward-key` (default `Tab`, config `fast_forward_key`, or any
+player's `fast_forward=` binding in `romsetbor_controls.ini`) to run the
+engine at 2x, 4x or 8x normal speed. The multiplier defaults to `4` and is set
+with `--fast-forward-speed <2|4|8>` (or `--ff-speed` / config
+`fast_forward_speed`) or cycled live in the F1 options menu
+(`Fast-forward speed: 4x`, Enter or Left/Right). With
+`--fast-forward-toggle` (or `--ff-toggle` / `fast_forward_toggle=on`) a press
+toggles fast-forward on/off instead of holding. Fast-forward works in menus,
+cutscenes and gameplay, and does nothing when the key/binding is not active.
+
+While active, audio is muted (the host skips queued speakers and recording
+audio, and the libretro core outputs silence), a `>> 2x`/`>> 4x`/`>> 8x`
+double-triangle indicator is drawn in the top-right corner (the libretro core
+shows a `▶▶ 4x` message), and intermediate frames are not presented so the
+requested multiplier is reached. F1 pauses the game and turns fast-forward
+off until resumed. Rewind, save-state slot metadata and macros keep working
+through the normal engine frame path while fast-forwarding.
+
+Fast-forward is disabled by default in non-interactive/automated modes:
+capture (`--auto-capture`, `--auto-clip`), recording (F9), gameplay tests
+(`--gameplay-test`), attract mode, recorded replay/demo playback
+(`A_REC_PLAY`), netplay, and the diagnostic `--netplay` / `--attract` /
+`--replay` (or `ROMSETBOR_NETPLAY` / `ROMSETBOR_ATTRACT` / `ROMSETBOR_REPLAY`)
+guards. Pass `--fast-forward-allow-automation` (`fast_forward_allow_automation=on`)
+to allow fast-forward in those modes when explicitly requested.
+
+A pad/button binding can be added to a player section:
 
 ```ini
 [player1]
 fast_forward=gc:back
 # or: fast_forward=button:8 / key:f
 ```
+
+**Libretro cores:** the frontend's own fast-forward (for example RetroArch's
+Tab hotkey and gamepad hotkey setting) is respected: when
+`RETRO_ENVIRONMENT_GET_FASTFORWARDING` reports that the frontend is
+fast-forwarding, the core runs exactly one engine frame per `retro_run()` call
+and does not multiply on top of it. Independent of the frontend, the core also
+offers these core options:
+
+* `openbor_fast_forward` — `disabled` (default), `R2`, `L2`, `R3`, `L3` or
+  `Select+Start` (gamepad button/combo for core-side fast-forward).
+* `openbor_fast_forward_mode` — `hold` (default) or `toggle`.
+* `openbor_fast_forward_speed` — `4x` (default), `2x` or `8x`.
+* `openbor_fast_forward_allow_automation` — `disabled` (default) or `enabled`:
+  allow core fast-forward during capture mode, netplay and replay playback.
+
+With a button selected, the core runs 2/4/8 engine ticks per `retro_run()`,
+mutes the audio callback, and sends a `▶▶ Nx` message; without a selected
+button (default) normal play is unchanged and the frontend's own fast-forward
+controls speed. The core disables its own fast-forward during netplay
+(`RETRO_ENVIRONMENT_GET_NETPLAY_CLIENT_INDEX`), capture mode and engine
+replay playback unless automation is explicitly enabled.
 
 ### Quick exit
 
@@ -628,23 +724,58 @@ writes one best candidate per requested state:
   `height`, `engine`
 
 Candidates are scored by luma variance, histogram spread, frame difference and
-entity count; black/near-uniform/fading/loading frames are rejected. Gameplay
-starts with an auto-play phase (`--capture-play-seconds`, default 20), selecting
-the first character, walking right and attacking. `--capture-exit` closes the
-game when all requested states are done or the timeout/grace period expires.
+entity count; black/near-uniform/fading/loading frames are rejected.
 
-`--capture-timeout <sec>` overrides the auto-capture timeout. The defaults are
-90 s total and a 30 s game-over wait after auto-play; when the option is given,
-both the total timeout and the game-over wait use that value. Timeouts save the
-states collected so far and log `capture: timeout ...` or
-`capture: gameover did not occur within ...`.
+Real gameplay capture counts a frame only when a real playable level is loaded
+(not a text/cutscene level and not a title/menu/select/intro/world-map/tutorial
+level, including menus built as ordinary levels), no scene or textbox is
+active, a controllable player has actually responded to input, the HUD/life bar
+is visible, and at least one live enemy with a drawable sprite is on screen.
+Invisible timer/helper enemies (`frame none`, scripted `killme` actors) do not
+count, and tutorial/training stages are reported separately as training-only.
+The auto-play bot skips logos, intros, text scenes, title and stage menus, picks
+the first character, then walks forward (with a small depth sweep around
+obstacles) and attacks until a visible enemy is on screen and the fight starts;
+there is no fixed time limit while progressing. `--capture-max-seconds <n>`
+(default 180) is the optional hard cap while waiting for/capturing the fight.
+`--capture-exit` closes the game when all requested states and any video snap
+are done or the cap/timeout expires. A rejected gameplay capture writes a
+diagnostic `gameplay_rejected.png` in the capture directory.
+
+The gameplay screenshot is taken about 1-2 seconds after the fight starts,
+picking the best frame in that window (several entities, no fade, not mostly
+black/one colour). Full details, JSON fields and examples are in
+[docs/real-gameplay-capture.md](real-gameplay-capture.md).
+
+During an automated capture (including `--auto-clip-gameplay`) god mode /
+infinite lives, credits and health are enabled, and the engines suppress
+game-progress, high-score, script/filestream and settings writes; normal play
+is unchanged and save states still use their own files.
+
+`--capture-timeout <sec>` remains supported as an explicit total timeout (and
+sets the game-over wait to the same value). Without it, `--capture-max-seconds`
+(default 180) is the hard cap. Timeouts save the states collected so far and
+log `capture: timeout ...` or `capture: gameover did not occur within ...`.
+
+`capture.json` has one entry per requested slot. Accepted entries keep the
+existing `state`, `file`, `frame`, `score`, `entities`, `width`, `height`,
+`engine` fields and add `accepted`, `status`, `reason`/`accepted_reason`, plus
+`enemies`/`enemies_onscreen` and `level`/`level_name` for gameplay; accepted
+gameplay entries also carry optional `time_to_first_fight_ms`,
+`tutorial_seen` and `training_only` fields. Failed slots are written with
+`accepted: false`, `file: null`, `reason`, `failure_reason` and `failure` (for
+example a timeout or the missing gameplay condition, including
+menu/intro/world-map/tutorial levels and players that did not respond to
+input).
 
 `--capture-force-gameover` makes `gameover.png` reachable without relying on
 the auto-play bot dying: once the gameplay candidate is collected (or the
 gameplay capture time elapses when gameplay is not requested), the engine is
 asked to end the current level as a game over (lives/credits cleared, player
 entities killed; newer engines use their native force-gameover path). The
-capture state/stability window is reset for the game-over screen. During
+capture state/stability window is reset for the game-over screen. If a video
+snap is active, the forced game over waits until the clip has finished so the
+snap stops before game over. During
 `stage` and `gameover` capture the synthetic Start/confirm/A presses are held
 back until the state picture has been collected (short stage/mode screens can
 last only about 60 frames and game over closes on any button). Stage/mode menu
@@ -654,13 +785,19 @@ screens need 3 stable offers instead of 5 so short menus are captured. Dark
 game-over screens (for example a dark background with bright text) are accepted
 when they have real contrast; blank/fade frames are still rejected.
 
-State detection is implemented for engines 3711, 4153, 6391, 7555, 7735,
-8025/8025_webm; other engines do not auto-capture.
+State and real-gameplay detection are implemented for engines 3711, 4153,
+6391, 7555, 7735, 8025/8025_webm (plus 6330 in the full build); engines without
+the detailed capture hook fall back to the legacy state heuristic.
 
 ### Video recording
 
 `F9` starts/stops recording. `--auto-clip <seconds>` starts automatically from
-the title/attract; `--auto-clip-gameplay` waits for gameplay after auto-play.
+the title/attract; `--auto-clip-gameplay` waits until real gameplay is detected
+(the same level/player/HUD/enemy condition above) and starts recording only
+then, while auto-play keeps fighting for the clip. Recording stops after N
+seconds and is stopped before any game-over frame is written; a video-only
+run also obeys `--capture-max-seconds` / `--capture-timeout` while waiting for
+gameplay.
 The MP4 is written to the capture directory. Frames are sent as raw RGB24 and
 audio as interleaved s16 PCM to ffmpeg (Windows: video on stdin, audio through
 a named pipe). Native frames are recorded by default; `--record-shader` records
@@ -668,8 +805,11 @@ the GL post-shader output.
 
 The recorder prefers `libx264` (H.264, veryfast, CRF 20) and falls back to the
 LGPL `libopenh264` encoder with a target bitrate when the installed ffmpeg has
-no x264. AAC audio is used in both cases. Fast-forward pauses recording.
-If ffmpeg is missing, F9/auto-clip log an error and the game continues.
+no x264. AAC audio is used in both cases. Fast-forward is disabled while
+recording unless `--fast-forward-allow-automation` is given; if it is enabled
+in that mode, recording is paused while fast-forward is active so the clip is
+not sped up or truncated. If ffmpeg is missing, F9/auto-clip log an error and
+the game continues.
 
 `--ffmpeg <path>` can point at an `ffmpeg.exe`. Without it RomsetBOR searches
 `tools/ffmpeg/ffmpeg.exe` (repo layout), next to the executable under
@@ -689,6 +829,14 @@ images under `data/bgs` and `data/scenes`, images whose names contain
 TGA/PSD inputs are decoded and re-encoded as PNG with `stb_image`. A JSON
 manifest (`assets.json`) lists `type`, `source`, `output`, `width`, `height`
 and `bytes`. Folders are scanned recursively; pak contents are never modified.
+
+## Known-game table (engine `auto`)
+
+A `.pak` that was already tested is recognised by its content and started with
+the tested engine, unless you chose an engine yourself (`--engine`, `engine=`,
+`<game>.pak.ini`, the libretro option or a file-name tag). Off:
+`--no-known-games` or `known_games=off`. Extra or changed entries:
+`known_games.txt` next to the program. Details: [known-games.md](known-games.md).
 
 ## Designed-build detection (`--detect-build`)
 
@@ -740,9 +888,13 @@ version strings, and `[obNNNN]`/`build NNNN` in the pak or folder name.
 Recommendation rule:
 
 1. A strong log/exe/name hint wins when that engine is present and has no
-   fatal risk and at most 5 unknown items. If the exact hinted build is not in
-   this executable (main vs full build), the nearest newer available engine
-   that still accepts the mod is used, then the nearest older one.
+   fatal risk and at most 5 unknown items. Exact builds win first. If the
+   hinted build is not in this executable, AnyBOR-style ranges and aliases
+   are applied (`6391–6412` → `6391`, `7531–7533` → `7530`, `7556` → `7555`,
+   aliases `4699/4701` → `4696`, `6203` → `6212`, `6240/6245` → `6238`,
+   `6390` → `6391`); builds newer than the newest engine fall back to the
+   newest available engine. Otherwise the nearest newer available engine that
+   still accepts the mod is used, then the nearest older one.
 2. Otherwise the engine with the fewest fatal-risk unknowns wins, then the
    fewest unknown items.
 3. On a tie the **newest** engine is chosen (the one whose feature set covers
@@ -770,16 +922,19 @@ OpenBOR `PACK` format is supported.
 
 | Key | Helper |
 |---|---|
-| `F1` | Pause and show the RomsetBOR options menu and the current player's character move list. Press again to resume. |
-| `Up` / `Down`, `Enter` | In the F1 options menu: select and activate Check for updates, Check at startup or Rollback last update. |
+| `F1` | Options/move list (pauses; save/load/slot/rewind/fast-forward speed entries, **Move list** page, player 1-4 move list) |
+| `Up` / `Down`/`PageUp`/`PageDown`/`Home`/`End` | On the F1 **Move list** page: scroll characters/moves (Left/Right switch character). |
 | `1`...`4` | While the F1 overlay is open, select the player whose move list is shown. |
 | `F2` | Toggle the last-input strip (last 12 inputs per player). |
 
-The F1 move list reads the loaded character model's `com` / `freespecial`
-definitions (`com` input sequences and target animation), plus the
-animation's `cancel` flags, through a small per-engine getter. Implemented for
-engines 3711, 4153, 6391, 7555, 7735 and 8025 (including 8025_webm). Other
-engine builds show "Move list not available for engine <id>".
+The F1 options menu has a **Move list** entry that opens a scrollable page
+showing every character and move from `<gameinfo-dir>/<cache_key>.info.json`;
+`<cache_key>.user.json` (written by Romset Studio) overrides names/inputs and
+is only read. With no info file the page falls back to the loaded model's
+`com` / `freespecial` definitions (pak-only) through the per-engine getter.
+Implemented for engines 3711, 4153, 6391, 7555, 7735 and 8025 (including
+8025_webm); other engine builds show "Move list not available for engine
+<id>".
 
 The helper overlays use a built-in 5x7 font; no SDL_ttf or external font is
 required.

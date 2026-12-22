@@ -11,6 +11,7 @@
 #define OB_API_H
 
 #include <stdint.h>
+#include "fb_state.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -28,14 +29,6 @@ extern "C" {
 #define OB_FEATURE_DIRECT_CHEATS (1u << 6)
 #define OB_FEATURE_UNLOCK_SECRETS (1u << 7)
 #define OB_FEATURE_START_AS      (1u << 8)
-
-/* Engine screen states for the capture/auto-play helpers. */
-#define FB_STATE_NONE      0
-#define FB_STATE_TITLE     1
-#define FB_STATE_SELECT    2
-#define FB_STATE_GAMEPLAY  3
-#define FB_STATE_GAMEOVER  4
-#define FB_STATE_STAGE     5
 
 /* log levels (same values as enum retro_log_level) */
 #define OB_LOG_DEBUG 0
@@ -95,6 +88,7 @@ typedef struct ob_engine_settings
     char cheat_status[1024];    /* append JSON state lines here for tests/Romset Studio ("" = off) */
     int compat_profile;         /* OB_PROFILE_* from common/fb_profile.h (0 = normal) */
     int *force_gameover;        /* host sets to 1 to force game over (NULL = off) */
+    int capture_mode;           /* capture run: god mode, no score/save writes */
 } ob_engine_settings;
 
 /* What an engine build provides. */
@@ -157,6 +151,18 @@ typedef struct ob_engine
     /* Save/repair process-owned handles (FILE*, pack fds) around a restore. */
     void (*state_preserve)(void *ctx, int ctx_size);
     int (*state_fixup)(void *ctx);
+    /* Detailed real-gameplay detection (level/player/HUD/enemies). May be NULL. */
+    int (*get_capture_info)(fb_capture_info *info);
+    /* Optional: non-NULL reason when save/load must be refused right now
+     * (for example active WebM decoding threads). May be NULL. */
+    const char *(*state_block_reason)(void);
+    /* Optional. state_suspend stops whatever cannot be part of a state (video
+     * decoder threads) before memory is copied or replaced; it restarts by
+     * itself. With it, saving and loading work while state_block_reason is set,
+     * and only rewind history is not recorded then. */
+    void (*state_suspend)(void);
+    /* Optional: non-zero while a video that never ends is playing. */
+    int (*state_looping_video)(void);
 } ob_engine;
 
 const ob_engine *ob_engine_3711(void);

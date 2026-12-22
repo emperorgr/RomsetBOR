@@ -45,6 +45,10 @@ typedef struct fb_content_result
 int fb_content_resolve(const char *input, const char *openbor_root,
                        fb_content_result *out);
 
+/* Lazily compute the save-state identity (hash/size) for resolved content. */
+int fb_content_hash_path(const char *input, const char *resolved, int is_folder,
+                         int from_zip, uint64_t *hash, uint64_t *size);
+
 #ifdef __cplusplus
 }
 #endif

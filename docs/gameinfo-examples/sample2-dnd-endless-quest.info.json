@@ -1,0 +1,1546 @@
+{
+  "schema": 1,
+  "game": "Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 Build 4086]",
+  "pak_sha256": "f80c0f34ed817ded13d3fbb0e690f4bdf7cd9e9575d0d50873b3493b7c463a1c",
+  "generated": "2026-12-21T20:23:54Z",
+  "description": "",
+  "controls": [
+    {"button": "A", "action": "Attack"},
+    {"button": "A2", "action": "Attack 2"},
+    {"button": "A3", "action": "Attack 3"},
+    {"button": "A4", "action": "Attack 4"},
+    {"button": "J", "action": "Jump"},
+    {"button": "S", "action": "Special"},
+    {"button": "START", "action": "Start"}
+  ],
+  "characters": [
+    {
+      "id": "fighter",
+      "name": "Fighter",
+      "model_path": "data/chars/fighter/fighter.txt",
+      "moves": [
+        {
+          "id": "freespecial30",
+          "name": null,
+          "auto_label": "Special 30 (A2)",
+          "input": "A2",
+          "input_display": "A2",
+          "source": "pak",
+          "source_file": "data/chars/fighter/fighter.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial2",
+          "name": null,
+          "auto_label": "Special 2 (→→A)",
+          "input": "F F A",
+          "input_display": "→→A",
+          "source": "pak",
+          "source_file": "data/chars/fighter/fighter.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial3",
+          "name": null,
+          "auto_label": "Special 3 (↓→A)",
+          "input": "D F A",
+          "input_display": "↓→A",
+          "source": "pak",
+          "source_file": "data/chars/fighter/fighter.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial4",
+          "name": null,
+          "auto_label": "Special 4 (↓↑A)",
+          "input": "D U A",
+          "input_display": "↓↑A",
+          "source": "pak",
+          "source_file": "data/chars/fighter/fighter.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial5",
+          "name": null,
+          "auto_label": "Special 5 (→↑A)",
+          "input": "F U A",
+          "input_display": "→↑A",
+          "source": "pak",
+          "source_file": "data/chars/fighter/fighter.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "doc:1",
+          "name": "Oil Flask",
+          "auto_label": "Doc:1 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:2",
+          "name": "Running Charge",
+          "auto_label": "Doc:2 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:3",
+          "name": "Fire Sword Slash",
+          "auto_label": "Doc:3 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        }
+      ]
+    },
+    {
+      "id": "wizard",
+      "name": "Wizard",
+      "model_path": "data/chars/wizard/wizard.txt",
+      "moves": [
+        {
+          "id": "freespecial30",
+          "name": null,
+          "auto_label": "Special 30 (A2)",
+          "input": "A2",
+          "input_display": "A2",
+          "source": "pak",
+          "source_file": "data/chars/wizard/wizard.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial2",
+          "name": null,
+          "auto_label": "Special 2 (→→A)",
+          "input": "F F A",
+          "input_display": "→→A",
+          "source": "pak",
+          "source_file": "data/chars/wizard/wizard.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial3",
+          "name": null,
+          "auto_label": "Special 3 (↓→A)",
+          "input": "D F A",
+          "input_display": "↓→A",
+          "source": "pak",
+          "source_file": "data/chars/wizard/wizard.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial4",
+          "name": null,
+          "auto_label": "Special 4 (↓↑A)",
+          "input": "D U A",
+          "input_display": "↓↑A",
+          "source": "pak",
+          "source_file": "data/chars/wizard/wizard.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial5",
+          "name": null,
+          "auto_label": "Special 5 (↑↑A)",
+          "input": "U U A",
+          "input_display": "↑↑A",
+          "source": "pak",
+          "source_file": "data/chars/wizard/wizard.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial6",
+          "name": null,
+          "auto_label": "Special 6 (↓↑↓↑A)",
+          "input": "D U D U A",
+          "input_display": "↓↑↓↑A",
+          "source": "pak",
+          "source_file": "data/chars/wizard/wizard.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "doc:11",
+          "name": "Fire Ball",
+          "auto_label": "Doc:11 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:12",
+          "name": "Lightning Balt",
+          "auto_label": "Doc:12 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:13",
+          "name": "Reverse Gravity",
+          "auto_label": "Doc:13 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:14",
+          "name": "Blizzard",
+          "auto_label": "Doc:14 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:15",
+          "name": "Aeteor Storm",
+          "auto_label": "Doc:15 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        }
+      ]
+    },
+    {
+      "id": "cleric",
+      "name": "Cleric",
+      "model_path": "data/chars/cleric/cleric.txt",
+      "moves": [
+        {
+          "id": "freespecial30",
+          "name": null,
+          "auto_label": "Special 30 (A2)",
+          "input": "A2",
+          "input_display": "A2",
+          "source": "pak",
+          "source_file": "data/chars/cleric/cleric.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial2",
+          "name": null,
+          "auto_label": "Special 2 (↓↓A)",
+          "input": "D D A",
+          "input_display": "↓↓A",
+          "source": "pak",
+          "source_file": "data/chars/cleric/cleric.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial3",
+          "name": null,
+          "auto_label": "Special 3 (→→A)",
+          "input": "F F A",
+          "input_display": "→→A",
+          "source": "pak",
+          "source_file": "data/chars/cleric/cleric.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial4",
+          "name": null,
+          "auto_label": "Special 4 (↓→A)",
+          "input": "D F A",
+          "input_display": "↓→A",
+          "source": "pak",
+          "source_file": "data/chars/cleric/cleric.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial5",
+          "name": null,
+          "auto_label": "Special 5 (↑→A)",
+          "input": "U F A",
+          "input_display": "↑→A",
+          "source": "pak",
+          "source_file": "data/chars/cleric/cleric.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "doc:4",
+          "name": "Cure Serious Wounds (himself)",
+          "auto_label": "Doc:4 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:5",
+          "name": "Cure Serious Wounds fothers)",
+          "auto_label": "Doc:5 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:6",
+          "name": "Earthquake",
+          "auto_label": "Doc:6 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:7",
+          "name": "Running charge",
+          "auto_label": "Doc:7 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:8",
+          "name": "Throwing Axe",
+          "auto_label": "Doc:8 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:9",
+          "name": "Tee Ame Roll",
+          "auto_label": "Doc:9 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:10",
+          "name": "Stone Quake",
+          "auto_label": "Doc:10 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        }
+      ]
+    },
+    {
+      "id": "thief",
+      "name": "Thief",
+      "model_path": "data/chars/thief/thief.txt",
+      "moves": [
+        {
+          "id": "freespecial30",
+          "name": null,
+          "auto_label": "Special 30 (A2)",
+          "input": "A2",
+          "input_display": "A2",
+          "source": "pak",
+          "source_file": "data/chars/thief/thief.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial2",
+          "name": null,
+          "auto_label": "Special 2 (↓↓A)",
+          "input": "D D A",
+          "input_display": "↓↓A",
+          "source": "pak",
+          "source_file": "data/chars/thief/thief.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial3",
+          "name": null,
+          "auto_label": "Special 3 (→→A)",
+          "input": "F F A",
+          "input_display": "→→A",
+          "source": "pak",
+          "source_file": "data/chars/thief/thief.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial4",
+          "name": null,
+          "auto_label": "Special 4 (↓→A)",
+          "input": "D F A",
+          "input_display": "↓→A",
+          "source": "pak",
+          "source_file": "data/chars/thief/thief.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial5",
+          "name": null,
+          "auto_label": "Special 5 (↓↑A)",
+          "input": "D U A",
+          "input_display": "↓↑A",
+          "source": "pak",
+          "source_file": "data/chars/thief/thief.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "doc:16",
+          "name": "Spark b",
+          "auto_label": "Doc:16 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:17",
+          "name": "Hide in shadows",
+          "auto_label": "Doc:17 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:18",
+          "name": "Backstab attack",
+          "auto_label": "Doc:18 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        }
+      ]
+    },
+    {
+      "id": "paladin",
+      "name": "Paladin",
+      "model_path": "data/chars/paladin/paladin.txt",
+      "moves": [
+        {
+          "id": "freespecial30",
+          "name": null,
+          "auto_label": "Special 30 (A2)",
+          "input": "A2",
+          "input_display": "A2",
+          "source": "pak",
+          "source_file": "data/chars/paladin/paladin.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial2",
+          "name": null,
+          "auto_label": "Special 2 (→→A)",
+          "input": "F F A",
+          "input_display": "→→A",
+          "source": "pak",
+          "source_file": "data/chars/paladin/paladin.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial3",
+          "name": null,
+          "auto_label": "Special 3 (↓↓A)",
+          "input": "D D A",
+          "input_display": "↓↓A",
+          "source": "pak",
+          "source_file": "data/chars/paladin/paladin.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial4",
+          "name": null,
+          "auto_label": "Special 4 (↓→A)",
+          "input": "D F A",
+          "input_display": "↓→A",
+          "source": "pak",
+          "source_file": "data/chars/paladin/paladin.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial5",
+          "name": null,
+          "auto_label": "Special 5 (→↑A)",
+          "input": "F U A",
+          "input_display": "→↑A",
+          "source": "pak",
+          "source_file": "data/chars/paladin/paladin.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        }
+      ]
+    },
+    {
+      "id": "barbarian",
+      "name": "Barbarian",
+      "model_path": "data/chars/barbar/barbar.txt",
+      "moves": [
+        {
+          "id": "freespecial30",
+          "name": null,
+          "auto_label": "Special 30 (A2)",
+          "input": "A2",
+          "input_display": "A2",
+          "source": "pak",
+          "source_file": "data/chars/barbar/barbar.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial2",
+          "name": null,
+          "auto_label": "Special 2 (↓→A)",
+          "input": "D F A",
+          "input_display": "↓→A",
+          "source": "pak",
+          "source_file": "data/chars/barbar/barbar.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial3",
+          "name": null,
+          "auto_label": "Special 3 (↓↓A)",
+          "input": "D D A",
+          "input_display": "↓↓A",
+          "source": "pak",
+          "source_file": "data/chars/barbar/barbar.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial4",
+          "name": null,
+          "auto_label": "Special 4 (↓↑A)",
+          "input": "D U A",
+          "input_display": "↓↑A",
+          "source": "pak",
+          "source_file": "data/chars/barbar/barbar.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial5",
+          "name": null,
+          "auto_label": "Special 5 (→→A)",
+          "input": "F F A",
+          "input_display": "→→A",
+          "source": "pak",
+          "source_file": "data/chars/barbar/barbar.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "doc:36",
+          "name": "Whirlwind Slash",
+          "auto_label": "Doc:36 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:37",
+          "name": "Barbarie Smash",
+          "auto_label": "Doc:37 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:38",
+          "name": "Berserker Rage",
+          "auto_label": "Doc:38 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        }
+      ]
+    },
+    {
+      "id": "bard",
+      "name": "Bard",
+      "model_path": "data/chars/bard/bard.txt",
+      "moves": [
+        {
+          "id": "freespecial30",
+          "name": null,
+          "auto_label": "Special 30 (A2)",
+          "input": "A2",
+          "input_display": "A2",
+          "source": "pak",
+          "source_file": "data/chars/bard/bard.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial2",
+          "name": null,
+          "auto_label": "Special 2 (↓↑A)",
+          "input": "D U A",
+          "input_display": "↓↑A",
+          "source": "pak",
+          "source_file": "data/chars/bard/bard.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial3",
+          "name": null,
+          "auto_label": "Special 3 (↓→A)",
+          "input": "D F A",
+          "input_display": "↓→A",
+          "source": "pak",
+          "source_file": "data/chars/bard/bard.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial4",
+          "name": null,
+          "auto_label": "Special 4 (→→A)",
+          "input": "F F A",
+          "input_display": "→→A",
+          "source": "pak",
+          "source_file": "data/chars/bard/bard.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial5",
+          "name": null,
+          "auto_label": "Special 5 (↓↓A)",
+          "input": "D D A",
+          "input_display": "↓↓A",
+          "source": "pak",
+          "source_file": "data/chars/bard/bard.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "doc:27",
+          "name": "Sanie Burst",
+          "auto_label": "Doc:27 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:28",
+          "name": "Invisibility",
+          "auto_label": "Doc:28 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:29",
+          "name": "Cure Serious Wounds fothers)",
+          "auto_label": "Doc:29 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:30",
+          "name": "Cure Serious Wounds (himself)",
+          "auto_label": "Doc:30 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:31",
+          "name": "Round Slash",
+          "auto_label": "Doc:31 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:32",
+          "name": "Sormersault Swing",
+          "auto_label": "Doc:32 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        }
+      ]
+    },
+    {
+      "id": "dwarf",
+      "name": "Dwarf",
+      "model_path": "data/chars/dwarf/dwarf.txt",
+      "moves": [
+        {
+          "id": "freespecial30",
+          "name": null,
+          "auto_label": "Special 30 (A2)",
+          "input": "A2",
+          "input_display": "A2",
+          "source": "pak",
+          "source_file": "data/chars/dwarf/dwarf.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial2",
+          "name": null,
+          "auto_label": "Special 2 (→→A)",
+          "input": "F F A",
+          "input_display": "→→A",
+          "source": "pak",
+          "source_file": "data/chars/dwarf/dwarf.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial3",
+          "name": null,
+          "auto_label": "Special 3 (↓→A)",
+          "input": "D F A",
+          "input_display": "↓→A",
+          "source": "pak",
+          "source_file": "data/chars/dwarf/dwarf.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial4",
+          "name": null,
+          "auto_label": "Special 4 (↓↑A)",
+          "input": "D U A",
+          "input_display": "↓↑A",
+          "source": "pak",
+          "source_file": "data/chars/dwarf/dwarf.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial5",
+          "name": null,
+          "auto_label": "Special 5 (↑↓A)",
+          "input": "U D A",
+          "input_display": "↑↓A",
+          "source": "pak",
+          "source_file": "data/chars/dwarf/dwarf.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        }
+      ]
+    },
+    {
+      "id": "elf",
+      "name": "Elf",
+      "model_path": "data/chars/elf/elf.txt",
+      "moves": [
+        {
+          "id": "freespecial30",
+          "name": null,
+          "auto_label": "Special 30 (A2)",
+          "input": "A2",
+          "input_display": "A2",
+          "source": "pak",
+          "source_file": "data/chars/elf/elf.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial2",
+          "name": null,
+          "auto_label": "Special 2 (→→A)",
+          "input": "F F A",
+          "input_display": "→→A",
+          "source": "pak",
+          "source_file": "data/chars/elf/elf.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial3",
+          "name": null,
+          "auto_label": "Special 3 (↑↑A)",
+          "input": "U U A",
+          "input_display": "↑↑A",
+          "source": "pak",
+          "source_file": "data/chars/elf/elf.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial4",
+          "name": null,
+          "auto_label": "Special 4 (↓↓A)",
+          "input": "D D A",
+          "input_display": "↓↓A",
+          "source": "pak",
+          "source_file": "data/chars/elf/elf.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial5",
+          "name": null,
+          "auto_label": "Special 5 (↓→A)",
+          "input": "D F A",
+          "input_display": "↓→A",
+          "source": "pak",
+          "source_file": "data/chars/elf/elf.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "doc:19",
+          "name": "Akagic Missile",
+          "auto_label": "Doc:19 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:20",
+          "name": "Polirnorph Others",
+          "auto_label": "Doc:20 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:21",
+          "name": "Projected Image",
+          "auto_label": "Doc:21 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:22",
+          "name": "Lightning Balt",
+          "auto_label": "Doc:22 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        }
+      ]
+    },
+    {
+      "id": "arthur",
+      "name": "Arthur",
+      "model_path": "data/chars/arthur/arthur.txt",
+      "moves": [
+        {
+          "id": "freespecial30",
+          "name": null,
+          "auto_label": "Special 30 (A2)",
+          "input": "A2",
+          "input_display": "A2",
+          "source": "pak",
+          "source_file": "data/chars/arthur/arthur.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial2",
+          "name": null,
+          "auto_label": "Special 2 (→→A)",
+          "input": "F F A",
+          "input_display": "→→A",
+          "source": "pak",
+          "source_file": "data/chars/arthur/arthur.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial3",
+          "name": null,
+          "auto_label": "Special 3 (↓→A)",
+          "input": "D F A",
+          "input_display": "↓→A",
+          "source": "pak",
+          "source_file": "data/chars/arthur/arthur.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial4",
+          "name": null,
+          "auto_label": "Special 4 (↓↓A)",
+          "input": "D D A",
+          "input_display": "↓↓A",
+          "source": "pak",
+          "source_file": "data/chars/arthur/arthur.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "doc:39",
+          "name": "Foree Slash",
+          "auto_label": "Doc:39 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:40",
+          "name": "Running Slash",
+          "auto_label": "Doc:40 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        }
+      ]
+    },
+    {
+      "id": "lancelot",
+      "name": "Lancelot",
+      "model_path": "data/chars/lancelot/lancelot.txt",
+      "moves": [
+        {
+          "id": "freespecial30",
+          "name": null,
+          "auto_label": "Special 30 (A2)",
+          "input": "A2",
+          "input_display": "A2",
+          "source": "pak",
+          "source_file": "data/chars/lancelot/lancelot.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial2",
+          "name": null,
+          "auto_label": "Special 2 (↓↑A)",
+          "input": "D U A",
+          "input_display": "↓↑A",
+          "source": "pak",
+          "source_file": "data/chars/lancelot/lancelot.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial3",
+          "name": null,
+          "auto_label": "Special 3 (↓→A)",
+          "input": "D F A",
+          "input_display": "↓→A",
+          "source": "pak",
+          "source_file": "data/chars/lancelot/lancelot.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial4",
+          "name": null,
+          "auto_label": "Special 4 (↓↓A)",
+          "input": "D D A",
+          "input_display": "↓↓A",
+          "source": "pak",
+          "source_file": "data/chars/lancelot/lancelot.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        }
+      ]
+    },
+    {
+      "id": "perceval",
+      "name": "Perceval",
+      "model_path": "data/chars/perceval/perceval.txt",
+      "moves": [
+        {
+          "id": "freespecial30",
+          "name": null,
+          "auto_label": "Special 30 (A2)",
+          "input": "A2",
+          "input_display": "A2",
+          "source": "pak",
+          "source_file": "data/chars/perceval/perceval.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial2",
+          "name": null,
+          "auto_label": "Special 2 (→→A)",
+          "input": "F F A",
+          "input_display": "→→A",
+          "source": "pak",
+          "source_file": "data/chars/perceval/perceval.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial3",
+          "name": null,
+          "auto_label": "Special 3 (↓→A)",
+          "input": "D F A",
+          "input_display": "↓→A",
+          "source": "pak",
+          "source_file": "data/chars/perceval/perceval.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial4",
+          "name": null,
+          "auto_label": "Special 4 (↓↓A)",
+          "input": "D D A",
+          "input_display": "↓↓A",
+          "source": "pak",
+          "source_file": "data/chars/perceval/perceval.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "doc:41",
+          "name": "Ground Vrave",
+          "auto_label": "Doc:41 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:42",
+          "name": "Running Slash",
+          "auto_label": "Doc:42 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        }
+      ]
+    },
+    {
+      "id": "mordred",
+      "name": "Mordred",
+      "model_path": "data/chars/mordred/mordred.txt",
+      "moves": [
+        {
+          "id": "freespecial30",
+          "name": null,
+          "auto_label": "Special 30 (A2)",
+          "input": "A2",
+          "input_display": "A2",
+          "source": "pak",
+          "source_file": "data/chars/mordred/mordred.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial2",
+          "name": null,
+          "auto_label": "Special 2 (↓→A)",
+          "input": "D F A",
+          "input_display": "↓→A",
+          "source": "pak",
+          "source_file": "data/chars/mordred/mordred.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial3",
+          "name": null,
+          "auto_label": "Special 3 (↓↑A)",
+          "input": "D U A",
+          "input_display": "↓↑A",
+          "source": "pak",
+          "source_file": "data/chars/mordred/mordred.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial4",
+          "name": null,
+          "auto_label": "Special 4 (→→A)",
+          "input": "F F A",
+          "input_display": "→→A",
+          "source": "pak",
+          "source_file": "data/chars/mordred/mordred.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "doc:33",
+          "name": "Rolling Slash",
+          "auto_label": "Doc:33 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:34",
+          "name": "Force Viton",
+          "auto_label": "Doc:34 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:35",
+          "name": "Whirlwind charge",
+          "auto_label": "Doc:35 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        }
+      ]
+    },
+    {
+      "id": "knight",
+      "name": "Knight",
+      "model_path": "data/chars/knight/knight.txt",
+      "moves": [
+        {
+          "id": "freespecial30",
+          "name": null,
+          "auto_label": "Special 30 (A2)",
+          "input": "A2",
+          "input_display": "A2",
+          "source": "pak",
+          "source_file": "data/chars/knight/knight.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial2",
+          "name": null,
+          "auto_label": "Special 2 (→→A)",
+          "input": "F F A",
+          "input_display": "→→A",
+          "source": "pak",
+          "source_file": "data/chars/knight/knight.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial3",
+          "name": null,
+          "auto_label": "Special 3 (↓→A)",
+          "input": "D F A",
+          "input_display": "↓→A",
+          "source": "pak",
+          "source_file": "data/chars/knight/knight.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial4",
+          "name": null,
+          "auto_label": "Special 4 (↓↑A)",
+          "input": "D U A",
+          "input_display": "↓↑A",
+          "source": "pak",
+          "source_file": "data/chars/knight/knight.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "doc:43",
+          "name": "Heavy Strike",
+          "auto_label": "Doc:43 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:44",
+          "name": "Force Swing",
+          "auto_label": "Doc:44 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:45",
+          "name": "Aerial Slash",
+          "auto_label": "Doc:45 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        }
+      ]
+    },
+    {
+      "id": "figh2",
+      "name": "figh2",
+      "model_path": "data/chars/fighter/figh2.txt",
+      "moves": []
+    },
+    {
+      "id": "wiza2",
+      "name": "Wiza2",
+      "model_path": "data/chars/wizard/wiza2.txt",
+      "moves": []
+    },
+    {
+      "id": "cler2",
+      "name": "Cler2",
+      "model_path": "data/chars/cleric/cler2.txt",
+      "moves": []
+    },
+    {
+      "id": "thie2",
+      "name": "Thie2",
+      "model_path": "data/chars/thief/thie2.txt",
+      "moves": []
+    },
+    {
+      "id": "pala2",
+      "name": "Pala2",
+      "model_path": "data/chars/paladin/pala2.txt",
+      "moves": []
+    },
+    {
+      "id": "barb2",
+      "name": "Barb2",
+      "model_path": "data/chars/barbar/barb2.txt",
+      "moves": []
+    },
+    {
+      "id": "bard2",
+      "name": "Bard2",
+      "model_path": "data/chars/bard/bard2.txt",
+      "moves": []
+    },
+    {
+      "id": "dwar2",
+      "name": "dwar2",
+      "model_path": "data/chars/dwarf/dwar2.txt",
+      "moves": []
+    },
+    {
+      "id": "elf3",
+      "name": "Elf3",
+      "model_path": "data/chars/elf/elf3.txt",
+      "moves": []
+    },
+    {
+      "id": "arth2",
+      "name": "Arth2",
+      "model_path": "data/chars/arthur/arth2.txt",
+      "moves": []
+    },
+    {
+      "id": "lanc2",
+      "name": "Lanc2",
+      "model_path": "data/chars/lancelot/lanc2.txt",
+      "moves": []
+    },
+    {
+      "id": "perc2",
+      "name": "Perc2",
+      "model_path": "data/chars/perceval/perc2.txt",
+      "moves": []
+    },
+    {
+      "id": "mord2",
+      "name": "Mord2",
+      "model_path": "data/chars/mordred/mord2.txt",
+      "moves": []
+    },
+    {
+      "id": "knig2",
+      "name": "Knig2",
+      "model_path": "data/chars/knight/knig2.txt",
+      "moves": []
+    },
+    {
+      "id": "speedup",
+      "name": "speedup",
+      "model_path": "data/chars/barbar/speedup.txt",
+      "moves": [
+        {
+          "id": "freespecial30",
+          "name": null,
+          "auto_label": "Special 30 (A2)",
+          "input": "A2",
+          "input_display": "A2",
+          "source": "pak",
+          "source_file": "data/chars/barbar/speedup.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial4",
+          "name": null,
+          "auto_label": "Special 4 (↓↑A)",
+          "input": "D U A",
+          "input_display": "↓↑A",
+          "source": "pak",
+          "source_file": "data/chars/barbar/speedup.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        }
+      ]
+    },
+    {
+      "id": "invi",
+      "name": "invi",
+      "model_path": "data/chars/bard/invi.txt",
+      "moves": [
+        {
+          "id": "freespecial30",
+          "name": null,
+          "auto_label": "Special 30 (A2)",
+          "input": "A2",
+          "input_display": "A2",
+          "source": "pak",
+          "source_file": "data/chars/bard/invi.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial3",
+          "name": null,
+          "auto_label": "Special 3 (↓→A)",
+          "input": "D F A",
+          "input_display": "↓→A",
+          "source": "pak",
+          "source_file": "data/chars/bard/invi.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial4",
+          "name": null,
+          "auto_label": "Special 4 (↓↓A)",
+          "input": "D D A",
+          "input_display": "↓↓A",
+          "source": "pak",
+          "source_file": "data/chars/bard/invi.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        }
+      ]
+    },
+    {
+      "id": "tnvi",
+      "name": "tnvi",
+      "model_path": "data/chars/thief/tnvi.txt",
+      "moves": [
+        {
+          "id": "freespecial30",
+          "name": null,
+          "auto_label": "Special 30 (A2)",
+          "input": "A2",
+          "input_display": "A2",
+          "source": "pak",
+          "source_file": "data/chars/thief/tnvi.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial3",
+          "name": null,
+          "auto_label": "Special 3 (↓→A)",
+          "input": "D F A",
+          "input_display": "↓→A",
+          "source": "pak",
+          "source_file": "data/chars/thief/tnvi.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        },
+        {
+          "id": "freespecial4",
+          "name": null,
+          "auto_label": "Special 4 (↓↓A)",
+          "input": "D D A",
+          "input_display": "↓↓A",
+          "source": "pak",
+          "source_file": "data/chars/thief/tnvi.txt",
+          "confidence": 1.00,
+          "needs_check": false
+        }
+      ]
+    },
+    {
+      "id": "general",
+      "name": "General",
+      "model_path": "",
+      "moves": [
+        {
+          "id": "doc:23",
+          "name": "Striking",
+          "auto_label": "Doc:23 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:24",
+          "name": "Cure Serious Wounds fothers)",
+          "auto_label": "Doc:24 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:25",
+          "name": "Cure Serious Wounds (himself)",
+          "auto_label": "Doc:25 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        },
+        {
+          "id": "doc:26",
+          "name": "Surman Lightnin",
+          "auto_label": "Doc:26 (A)",
+          "input": "A",
+          "input_display": "A",
+          "source": "image",
+          "source_file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg",
+          "confidence": 0.35,
+          "needs_check": true
+        }
+      ]
+    }
+  ],
+  "images": [
+    {"file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/01-FRONT.jpg", "kind": "cover"},
+    {"file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/02-BACK.jpg", "kind": "other"},
+    {"file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg", "kind": "movelist"},
+    {"file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg", "kind": "movelist"}
+  ],
+  "notes": [
+    {"file": "_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/UPDATES.txt", "lang": "en", "excerpt": "UPDATE 3.3 - fixed the thief invisibility special move, now it correctly cost 55 mp. - fixed the initial stage of arcade modes, now the magic staffs spawned will be equal to the initial number of players. - fixed some mistakes in the moveset lists. - fixed enemies magic missiles, now it last 1 secon"}
+  ]
+}

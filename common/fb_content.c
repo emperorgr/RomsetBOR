@@ -33,6 +33,14 @@
 
 #include "fb_content.h"
 
+#ifdef _WIN32
+typedef struct _stat64 fb_c_stat_t;
+static int fb_c_stat(const char *path, fb_c_stat_t *st) { return _stat64(path, st) == 0; }
+#else
+typedef struct stat fb_c_stat_t;
+static int fb_c_stat(const char *path, fb_c_stat_t *st) { return stat(path, st) == 0; }
+#endif
+
 static int fb_c_is_sep(char c) { return c == '/' || c == '\\'; }
 
 static void fb_c_slash(char *s)
@@ -103,14 +111,14 @@ static int fb_c_exists(const char *path)
 
 static int fb_c_is_dir(const char *path)
 {
-    struct stat st;
-    return path && stat(path, &st) == 0 && (st.st_mode & S_IFMT) == S_IFDIR;
+    fb_c_stat_t st;
+    return path && fb_c_stat(path, &st) && (st.st_mode & S_IFMT) == S_IFDIR;
 }
 
 static int fb_c_file_size(const char *path, uint64_t *size)
 {
-    struct stat st;
-    if (!path || stat(path, &st) != 0 || (st.st_mode & S_IFMT) == S_IFDIR)
+    fb_c_stat_t st;
+    if (!path || !fb_c_stat(path, &st) || (st.st_mode & S_IFMT) == S_IFDIR)
         return 0;
     if (size) *size = (uint64_t)(st.st_size > 0 ? st.st_size : 0);
     return 1;
@@ -178,12 +186,12 @@ static int fb_c_remove_tree(const char *path)
 {
     DIR *d;
     struct dirent *e;
-    struct stat st;
+    fb_c_stat_t st;
     char full[FB_CONTENT_PATH_LEN * 2];
 
     if (!path || !path[0])
         return 0;
-    if (stat(path, &st) != 0)
+    if (!fb_c_stat(path, &st))
         return 1;
     if ((st.st_mode & S_IFMT) != S_IFDIR)
     {
@@ -300,7 +308,7 @@ static int fb_collect_files(const char *root, const char *rel, fb_strlist *list,
     while ((e = readdir(d)) != NULL)
     {
         char child[2048], full[FB_CONTENT_PATH_LEN * 2];
-        struct stat st;
+        fb_c_stat_t st;
         if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, ".."))
             continue;
         if (snprintf(child, sizeof(child), "%s%s%s", rel, rel[0] ? "/" : "",
@@ -309,7 +317,7 @@ static int fb_collect_files(const char *root, const char *rel, fb_strlist *list,
         if (snprintf(full, sizeof(full), "%s/%s", root, child) >=
             (int)sizeof(full))
             continue;
-        if (stat(full, &st) != 0)
+        if (!fb_c_stat(full, &st))
             continue;
         if ((st.st_mode & S_IFMT) == S_IFDIR)
         {
@@ -847,13 +855,13 @@ static uint64_t fb_dir_size(const char *path, unsigned depth)
     while ((e = readdir(d)) != NULL)
     {
         char full[FB_CONTENT_PATH_LEN * 2];
-        struct stat st;
+        fb_c_stat_t st;
         if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, ".."))
             continue;
         if (snprintf(full, sizeof(full), "%s/%s", path, e->d_name) >=
             (int)sizeof(full))
             continue;
-        if (stat(full, &st) != 0) continue;
+        if (!fb_c_stat(full, &st)) continue;
         if ((st.st_mode & S_IFMT) == S_IFDIR)
             total += fb_dir_size(full, depth + 1);
         else if (st.st_size > 0)
@@ -892,13 +900,13 @@ static void fb_cleanup_zipcache(const char *cache_root, const char *keep)
     while ((e = readdir(d)) != NULL)
     {
         char full[FB_CONTENT_PATH_LEN * 2];
-        struct stat st;
+        fb_c_stat_t st;
         if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, ".."))
             continue;
         if (snprintf(full, sizeof(full), "%s/%s", cache_root, e->d_name) >=
             (int)sizeof(full))
             continue;
-        if (stat(full, &st) != 0) continue;
+        if (!fb_c_stat(full, &st)) continue;
         if ((st.st_mode & S_IFMT) != S_IFDIR)
             continue;
         if (strstr(e->d_name, ".partial-"))
@@ -1222,7 +1230,7 @@ int fb_content_resolve(const char *input, const char *openbor_root,
                        fb_content_result *out)
 {
     char path[FB_CONTENT_PATH_LEN];
-    struct stat st;
+    fb_c_stat_t st;
 
     if (!out) return 0;
     memset(out, 0, sizeof(*out));
@@ -1238,7 +1246,7 @@ int fb_content_resolve(const char *input, const char *openbor_root,
     }
     snprintf(path, sizeof(path), "%s", input);
     fb_c_strip_trailing(path);
-    if (stat(path, &st) != 0)
+    if (!fb_c_stat(path, &st))
     {
         snprintf(out->error, sizeof(out->error), "game content not found: %s", input);
         return 0;
@@ -1289,11 +1297,10 @@ int fb_content_resolve(const char *input, const char *openbor_root,
             (int)sizeof(out->pak_path))
             snprintf(out->pak_path, sizeof(out->pak_path), "%s.pak", base);
         out->is_folder = 1;
-        if (!fb_folder_hash(root, &out->hash, &out->size))
-        {
-            snprintf(out->error, sizeof(out->error), "cannot read game folder: %s", input);
-            return 0;
-        }
+        /* The content identity is hashed lazily, only when a save state is
+         * actually saved/loaded or rewind is enabled. */
+        out->hash = 0;
+        out->size = 0;
         return 1;
     }
     if (fb_zip_ext(path) || fb_zip_magic(path))
@@ -1302,19 +1309,51 @@ int fb_content_resolve(const char *input, const char *openbor_root,
     /* Plain .pak (or other packed OpenBOR content) */
     {
         char dir[FB_CONTENT_PATH_LEN];
+        uint64_t size = 0;
         fb_c_dirname_of(path, dir, sizeof(dir));
+        if (!fb_c_file_size(path, &size))
+        {
+            snprintf(out->error, sizeof(out->error), "cannot read game file: %s", input);
+            return 0;
+        }
         snprintf(out->path, sizeof(out->path), "%s", path);
         snprintf(out->pak_path, sizeof(out->pak_path), "%s", path);
         snprintf(out->paks_dir, sizeof(out->paks_dir), "%s", dir);
         snprintf(out->hint_path, sizeof(out->hint_path), "%s", path);
         snprintf(out->content_hint, sizeof(out->content_hint), "%s", dir);
         out->is_folder = 0;
-        out->hash = fb_c_file_hash(path, &out->size);
-        if (!out->hash)
-        {
-            snprintf(out->error, sizeof(out->error), "cannot read game file: %s", input);
-            return 0;
-        }
+        out->hash = 0;
+        out->size = size;
         return 1;
     }
+}
+
+/* Computes the stable save-state identity for content resolved by
+ * fb_content_resolve(). Kept lazy because hashing a multi-gigabyte .pak or
+ * an unpacked tree on every launch is pure startup cost. */
+int fb_content_hash_path(const char *input, const char *resolved, int is_folder,
+                         int from_zip, uint64_t *hash, uint64_t *size)
+{
+    uint64_t sz = 0;
+    uint64_t h;
+    if (!hash)
+        return 0;
+    *hash = 0;
+    if (size) *size = 0;
+    if (is_folder)
+    {
+        const char *root = (resolved && resolved[0]) ? resolved : input;
+        if (!fb_folder_hash(root, &h, &sz))
+            return 0;
+    }
+    else
+    {
+        const char *path = from_zip ? input : ((resolved && resolved[0]) ? resolved : input);
+        h = fb_c_file_hash(path, &sz);
+        if (!h)
+            return 0;
+    }
+    *hash = h;
+    if (size) *size = sz;
+    return 1;
 }

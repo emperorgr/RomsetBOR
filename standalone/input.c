@@ -14,6 +14,7 @@
 #include "controls_ini.h"
 #include "overlay.h"
 #include "input.h"
+#include "hotkeys.h"
 
 #define MAX_DEVICES 32
 #define MAX_PLAYERS 4
@@ -412,7 +413,42 @@ static int key_down(SDL_Keycode kc)
     return keys[sc] != 0;
 }
 
-static int binding_active(const ob_binding *b, int dev_idx, int deadzone)
+/* Who is asking: the game, the host's fast_forward= binding, or the Exit game
+ * combination (which keeps reading the pad as it is). */
+enum { FOR_GAME, FOR_HOST, FOR_EXIT };
+
+static int filtered(const device_t *d, int type, int index, int dir, int raw, int who)
+{
+    if (who == FOR_EXIT)
+        return raw;
+    return hk_filter(d->instance, type, index, dir, raw, who == FOR_GAME);
+}
+
+static int gc_button(const device_t *d, SDL_GameControllerButton b)
+{
+    return filtered(d, HK_GC_BUTTON, (int)b, 1, SDL_GameControllerGetButton(d->gc, b), FOR_GAME);
+}
+
+static int gc_trigger(const device_t *d, SDL_GameControllerAxis a)
+{
+    return filtered(d, HK_GC_AXIS, (int)a, 1,
+                    SDL_GameControllerGetAxis(d->gc, a) > TRIGGER_THRESHOLD, FOR_GAME);
+}
+
+static int binding_raw(const ob_binding *b, int dev_idx, int deadzone);
+
+static int binding_active(const ob_binding *b, int dev_idx, int deadzone, int who)
+{
+    static const int kind[] = { 0, HK_GC_BUTTON, HK_GC_AXIS, HK_JS_BUTTON, HK_JS_AXIS, HK_JS_HAT };
+    int v = binding_raw(b, dev_idx, deadzone);
+
+    if (b->type == OB_BIND_KEY || dev_idx < 0 || dev_idx >= device_count ||
+        b->type <= OB_BIND_NONE || b->type >= OB_BIND_KEY)
+        return v;
+    return filtered(&devices[dev_idx], kind[b->type], b->index, b->dir, v, who);
+}
+
+static int binding_raw(const ob_binding *b, int dev_idx, int deadzone)
 {
     device_t *d = (dev_idx >= 0 && dev_idx < device_count) ? &devices[dev_idx] : NULL;
 
@@ -452,11 +488,11 @@ static int binding_active(const ob_binding *b, int dev_idx, int deadzone)
     }
 }
 
-static int any_binding(const ob_action_binding *ab, int dev_idx, int deadzone)
+static int any_binding(const ob_action_binding *ab, int dev_idx, int deadzone, int who)
 {
     int i;
     for (i = 0; i < ab->count; i++)
-        if (binding_active(&ab->bind[i], dev_idx, deadzone))
+        if (binding_active(&ab->bind[i], dev_idx, deadzone, who))
             return 1;
     return 0;
 }
@@ -467,7 +503,7 @@ static int all_bindings(const ob_action_binding *ab, int dev_idx, int deadzone)
     if (!ab->count)
         return 0;
     for (i = 0; i < ab->count; i++)
-        if (!binding_active(&ab->bind[i], dev_idx, deadzone))
+        if (!binding_active(&ab->bind[i], dev_idx, deadzone, FOR_EXIT))
             return 0;
     return 1;
 }
@@ -501,29 +537,29 @@ static uint32_t legacy_pad_actions(int dev_idx)
 
     if (!d || !d->is_gc || !d->gc)
         return 0;
-    if (SDL_GameControllerGetButton(d->gc, SDL_CONTROLLER_BUTTON_DPAD_UP))
+    if (gc_button(d, SDL_CONTROLLER_BUTTON_DPAD_UP))
         a |= OB_ACTION_BIT(OB_ACTION_UP);
-    if (SDL_GameControllerGetButton(d->gc, SDL_CONTROLLER_BUTTON_DPAD_DOWN))
+    if (gc_button(d, SDL_CONTROLLER_BUTTON_DPAD_DOWN))
         a |= OB_ACTION_BIT(OB_ACTION_DOWN);
-    if (SDL_GameControllerGetButton(d->gc, SDL_CONTROLLER_BUTTON_DPAD_LEFT))
+    if (gc_button(d, SDL_CONTROLLER_BUTTON_DPAD_LEFT))
         a |= OB_ACTION_BIT(OB_ACTION_LEFT);
-    if (SDL_GameControllerGetButton(d->gc, SDL_CONTROLLER_BUTTON_DPAD_RIGHT))
+    if (gc_button(d, SDL_CONTROLLER_BUTTON_DPAD_RIGHT))
         a |= OB_ACTION_BIT(OB_ACTION_RIGHT);
-    if (SDL_GameControllerGetButton(d->gc, SDL_CONTROLLER_BUTTON_X))
+    if (gc_button(d, SDL_CONTROLLER_BUTTON_X))
         a |= OB_ACTION_BIT(OB_ACTION_ATTACK);
-    if (SDL_GameControllerGetButton(d->gc, SDL_CONTROLLER_BUTTON_Y))
+    if (gc_button(d, SDL_CONTROLLER_BUTTON_Y))
         a |= OB_ACTION_BIT(OB_ACTION_ATTACK2);
-    if (SDL_GameControllerGetButton(d->gc, SDL_CONTROLLER_BUTTON_LEFTSHOULDER))
+    if (gc_button(d, SDL_CONTROLLER_BUTTON_LEFTSHOULDER))
         a |= OB_ACTION_BIT(OB_ACTION_ATTACK3);
-    if (SDL_GameControllerGetButton(d->gc, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER))
+    if (gc_button(d, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER))
         a |= OB_ACTION_BIT(OB_ACTION_ATTACK4);
-    if (SDL_GameControllerGetButton(d->gc, SDL_CONTROLLER_BUTTON_A))
+    if (gc_button(d, SDL_CONTROLLER_BUTTON_A))
         a |= OB_ACTION_BIT(OB_ACTION_JUMP);
-    if (SDL_GameControllerGetButton(d->gc, SDL_CONTROLLER_BUTTON_B))
+    if (gc_button(d, SDL_CONTROLLER_BUTTON_B))
         a |= OB_ACTION_BIT(OB_ACTION_SPECIAL);
-    if (SDL_GameControllerGetButton(d->gc, SDL_CONTROLLER_BUTTON_START))
+    if (gc_button(d, SDL_CONTROLLER_BUTTON_START))
         a |= OB_ACTION_BIT(OB_ACTION_START);
-    if (SDL_GameControllerGetButton(d->gc, SDL_CONTROLLER_BUTTON_RIGHTSTICK))
+    if (gc_button(d, SDL_CONTROLLER_BUTTON_RIGHTSTICK))
         a |= OB_ACTION_BIT(OB_ACTION_SCREENSHOT);
     return a;
 }
@@ -533,6 +569,15 @@ static int exit_held[4];
 int ob_input_exit_game(int port)
 {
     return (port >= 0 && port < 4) ? exit_held[port] : 0;
+}
+
+/* The Select+Start default of Exit game. While gamepad shortcuts are on, the
+ * "Quit" shortcut (same buttons unless changed) takes its place. */
+static int default_exit_combo(const device_t *d)
+{
+    return d && d->is_gc && d->gc && !hk_active() &&
+           SDL_GameControllerGetButton(d->gc, SDL_CONTROLLER_BUTTON_BACK) &&
+           SDL_GameControllerGetButton(d->gc, SDL_CONTROLLER_BUTTON_START);
 }
 
 static uint32_t player_actions(int p)
@@ -546,7 +591,7 @@ static uint32_t player_actions(int p)
     if (pc->has_mapping)
     {
         for (i = 0; i < OB_ACTION_COUNT; i++)
-            if (i != OB_ACTION_EXIT && any_binding(&pc->action[i], dev, dz))
+            if (i != OB_ACTION_EXIT && any_binding(&pc->action[i], dev, dz, FOR_GAME))
                 a |= OB_ACTION_BIT(i);
         if (pc->action[OB_ACTION_EXIT].count)
             exit_held[p] = all_bindings(&pc->action[OB_ACTION_EXIT], dev, dz);
@@ -554,18 +599,14 @@ static uint32_t player_actions(int p)
         {
             /* A file that predates the exit action keeps the Select+Start default. */
             device_t *ld = (dev >= 0 && dev < device_count) ? &devices[dev] : NULL;
-            exit_held[p] = (ld && ld->is_gc && ld->gc &&
-                            SDL_GameControllerGetButton(ld->gc, SDL_CONTROLLER_BUTTON_BACK) &&
-                            SDL_GameControllerGetButton(ld->gc, SDL_CONTROLLER_BUTTON_START)) ? 1 : 0;
+            exit_held[p] = default_exit_combo(ld);
         }
     }
     else
     {
         device_t *ld = (dev >= 0 && dev < device_count) ? &devices[dev] : NULL;
         a |= legacy_pad_actions(dev);
-        exit_held[p] = (ld && ld->is_gc && ld->gc &&
-                        SDL_GameControllerGetButton(ld->gc, SDL_CONTROLLER_BUTTON_BACK) &&
-                        SDL_GameControllerGetButton(ld->gc, SDL_CONTROLLER_BUTTON_START)) ? 1 : 0;
+        exit_held[p] = default_exit_combo(ld);
     }
 
     /* Keyboard always drives player 1. A key binding in the player's own
@@ -580,7 +621,7 @@ static uint32_t player_actions(int p)
         int trig;
         if (!m->used || !m->trigger.count || !m->step_count)
             continue;
-        trig = any_binding(&m->trigger, dev, dz);
+        trig = any_binding(&m->trigger, dev, dz, FOR_GAME);
         if (trig && !macro_prev[p][i])
             macro_frame[p][i] = 0;
         macro_prev[p][i] = trig;
@@ -631,13 +672,13 @@ static uint16_t extra_retro(int p)
 
     if (d && d->is_gc && d->gc)
     {
-        if (SDL_GameControllerGetButton(d->gc, SDL_CONTROLLER_BUTTON_BACK))
+        if (gc_button(d, SDL_CONTROLLER_BUTTON_BACK))
             b |= 1u << RETRO_DEVICE_ID_JOYPAD_SELECT;
-        if (SDL_GameControllerGetAxis(d->gc, SDL_CONTROLLER_AXIS_TRIGGERLEFT) > TRIGGER_THRESHOLD)
+        if (gc_trigger(d, SDL_CONTROLLER_AXIS_TRIGGERLEFT))
             b |= 1u << RETRO_DEVICE_ID_JOYPAD_L2;
-        if (SDL_GameControllerGetAxis(d->gc, SDL_CONTROLLER_AXIS_TRIGGERRIGHT) > TRIGGER_THRESHOLD)
+        if (gc_trigger(d, SDL_CONTROLLER_AXIS_TRIGGERRIGHT))
             b |= 1u << RETRO_DEVICE_ID_JOYPAD_R2;
-        if (SDL_GameControllerGetButton(d->gc, SDL_CONTROLLER_BUTTON_LEFTSTICK))
+        if (gc_button(d, SDL_CONTROLLER_BUTTON_LEFTSTICK))
             b |= 1u << RETRO_DEVICE_ID_JOYPAD_L3;
     }
     if (p == 0)
@@ -669,6 +710,16 @@ static void update_analog(int p)
     {
         analog_value[p][0] = SDL_JoystickGetAxis(d->joy, 0);
         analog_value[p][1] = SDL_JoystickGetAxis(d->joy, 1);
+    }
+    {
+        int a;
+        for (a = 0; a < 2; a++)
+        {
+            int dir = analog_value[p][a] < 0 ? -1 : 1;
+            if (analog_value[p][a] &&
+                !filtered(d, d->is_gc ? HK_GC_AXIS : HK_JS_AXIS, a, dir, 1, FOR_GAME))
+                analog_value[p][a] = 0;
+        }
     }
     /* Respect the player's deadzone before the core's D-pad threshold. */
     if (analog_value[p][0] > -dz && analog_value[p][0] < dz)
@@ -750,6 +801,61 @@ void ob_input_handle_event(const SDL_Event *event)
     }
 }
 
+int ob_input_device_handles(int index, SDL_GameController **gc, SDL_Joystick **joy)
+{
+    if (index < 0 || index >= device_count || !devices[index].joy)
+        return 0;
+    *gc = devices[index].gc;
+    *joy = devices[index].joy;
+    return 1;
+}
+
+void ob_input_refresh(void)
+{
+    if (need_enum)
+        enumerate_devices();
+}
+
+int ob_input_control_used_by_game(SDL_JoystickID id, int type, int index, int dir)
+{
+    static const int kind[] = { 0, HK_GC_BUTTON, HK_GC_AXIS, HK_JS_BUTTON, HK_JS_AXIS, HK_JS_HAT };
+    int d, p, a, b, gc;
+
+    for (d = 0; d < device_count; d++)
+        if (devices[d].instance == id && devices[d].duplicate_of < 0)
+            break;
+    if (d == device_count)
+        return 0;
+    gc = devices[d].is_gc;
+    p = devices[d].player;
+
+    if (p >= 0 && cfg.player[p].has_mapping)
+    {
+        for (a = 0; a < OB_ACTION_COUNT; a++)
+            for (b = 0; a != OB_ACTION_EXIT && b < cfg.player[p].action[a].count; b++)
+            {
+                const ob_binding *bd = &cfg.player[p].action[a].bind[b];
+                if (bd->type > OB_BIND_NONE && bd->type < OB_BIND_KEY && kind[bd->type] == type &&
+                    bd->index == index &&
+                    (type == HK_GC_BUTTON || type == HK_JS_BUTTON || bd->dir == dir))
+                    return 1;
+            }
+    }
+    if (!gc)
+        return (type == HK_JS_AXIS && index < 2 && p >= 0);
+    /* what every game controller sends without a controls file */
+    if (type == HK_GC_AXIS)
+        return index != SDL_CONTROLLER_AXIS_RIGHTX && index != SDL_CONTROLLER_AXIS_RIGHTY;
+    if (type != HK_GC_BUTTON)
+        return 0;
+    if (index == SDL_CONTROLLER_BUTTON_BACK || index == SDL_CONTROLLER_BUTTON_LEFTSTICK)
+        return 1;
+    if (p >= 0 && cfg.player[p].has_mapping)
+        return 0;
+    return index <= SDL_CONTROLLER_BUTTON_Y || index == SDL_CONTROLLER_BUTTON_START ||
+           (index >= SDL_CONTROLLER_BUTTON_RIGHTSTICK && index <= SDL_CONTROLLER_BUTTON_DPAD_RIGHT);
+}
+
 void ob_input_poll(void)
 {
     int p, a;
@@ -766,10 +872,13 @@ void ob_input_poll(void)
 
         raw_actions[p] = acts = player_actions(p);
         bits = actions_to_retro(acts) | extra_retro(p);
+        /* diagnostics (and tests): what the game is given, when it changes */
+        if (bits != retro_buttons[p] && getenv("ROMSETBOR_INPUT_LOG"))
+            fprintf(stderr, "input: P%d buttons %04x\n", p + 1, bits);
         retro_buttons[p] = bits;
 
         if (cfg.player[p].fast_forward.count &&
-            any_binding(&cfg.player[p].fast_forward, player_device[p], dz))
+            any_binding(&cfg.player[p].fast_forward, player_device[p], dz, FOR_HOST))
             fast_forward_pressed = 1;
 
         for (a = 0; a < OB_ACTION_COUNT; a++)

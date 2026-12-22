@@ -94,6 +94,9 @@ bool movie_playback_get_snapshot(
     s_movie_playback *snapshot
 );
 uint64_t movie_playback_get_active_mask(void);
+int movie_playback_state_blocked(void);
+void movie_playback_state_suspend(void);
+int movie_playback_state_looping(void);
 void movie_playback_update(int interrupt_requested);
 bool movie_playback_draw_to_screen(s_screen *screen, int channel);
 bool movie_playback_draw_to_yuv(int channel);

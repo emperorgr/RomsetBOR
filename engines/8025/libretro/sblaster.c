@@ -56,6 +56,15 @@ void SB_unlock_audio_direct(void)
 
 void SB_lock_audio(void) { SB_lock_audio_direct(); }
 void SB_unlock_audio(void) { SB_unlock_audio_direct(); }
+
+/* For save states, with no decoder thread running: a lock must not be copied
+ * into a state. The next SB_lock_audio() creates a new one. */
+void SB_release_audio_lock(void)
+{
+    if (audio_mutex)
+        mutex_destroy(audio_mutex);
+    audio_mutex = NULL;
+}
 #else
 /* The mixer runs on the frontend thread while the engine is suspended, so
  * no locking is needed. */

@@ -32,6 +32,8 @@ extern char fb_start_as[64];
 extern char fb_cheat_status[1024];
 /* Pointer to the host's force-game-over request flag (NULL before settings). */
 extern int *fb_force_gameover_ptr;
+/* Non-zero during an automated capture run (god mode, no game/hiscore saves). */
+extern int fb_capture_mode;
 
 /* Translate one displayed string and record it for --dump-text.
  * Returns the original pointer when no translation matched. */

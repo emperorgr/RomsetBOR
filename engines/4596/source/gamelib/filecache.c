@@ -705,3 +705,6 @@ void filecache_wait_for_prebuffer(int vfd, int nblocks)
 }
 
 /////////////////////////////////////////////////////////////////////////////
+
+/* RomsetBOR save states */
+#include "../../../../common/fb_state_extra_filecache.h"

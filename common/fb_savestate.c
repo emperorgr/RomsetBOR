@@ -31,7 +31,11 @@
 #include <zlib.h>
 
 #include "fb_savestate.h"
+#include "fb_content.h"
 #include "fb_engine_state.h"
+#include "fb_state_dirs.h"
+#include "fb_module_id.h"
+#include "fb_trace.h"
 
 /* ------------------------------------------------------------------------ */
 /* Fixed arena allocator                                                    */
@@ -99,7 +103,7 @@ static void  fb_real_free(void *p);
 
 void fb_state_arena_init(void)
 {
-    if (fb_arena_state)
+    if (fb_arena_state == 1 || fb_arena_state == -1)
         return;
     fb_arena_state = -1;
 #if defined(_WIN32)
@@ -116,11 +120,27 @@ void fb_state_arena_init(void)
     }
 #else
     {
+#ifdef __linux__
+        /* Never map over an arena that is already there (a second copy of the
+         * core in the same process, as RetroArch's second-instance run-ahead
+         * makes): that would wipe the running game. */
+#ifndef MAP_FIXED_NOREPLACE
+#define MAP_FIXED_NOREPLACE 0x100000
+#endif
+        const int how = MAP_FIXED_NOREPLACE;
+#else
+        const int how = MAP_FIXED;
+#endif
         void *p = mmap(FB_ARENA_BASE, FB_ARENA_MAX, PROT_READ | PROT_WRITE,
-                       MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_FIXED,
+                       MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | how,
                        -1, 0);
         if (p != (void *)FB_ARENA_BASE)
+        {
+            /* an older kernel takes the address as a mere hint */
+            if (p != MAP_FAILED)
+                munmap(p, FB_ARENA_MAX);
             return;
+        }
         fb_arena_committed = FB_ARENA_BASE + FB_STACK_RESERVE;
     }
 #endif
@@ -133,6 +153,26 @@ void fb_state_arena_init(void)
     fb_stack_allocated = 0;
     fb_stack_pending = 0;
     fb_arena_state = 1;
+}
+
+void fb_state_arena_release(void)
+{
+    if (fb_arena_state != 1 || !fb_module_is_library())
+        return;
+    fb_arena_state = 2; /* released: allocate from the C library again */
+    fb_engine_active = 0;
+#if defined(_WIN32)
+    VirtualFree(FB_ARENA_BASE, 0, MEM_RELEASE);
+#else
+    munmap(FB_ARENA_BASE, FB_ARENA_MAX);
+#endif
+    fb_arena_brk = fb_arena_committed = NULL;
+    fb_arena_last = NULL;
+    memset(fb_bins, 0, sizeof(fb_bins));
+    fb_stack_base = NULL;
+    fb_stack_total = 0;
+    fb_stack_allocated = 0;
+    fb_stack_pending = 0;
 }
 
 int fb_state_arena_ready(void)
@@ -590,6 +630,7 @@ typedef struct fb_state_meta
     uint64_t stack_sp;
     uint64_t stack_head_len;
     uint64_t stack_live_len;
+    uint64_t host_clock;
     uint32_t region_count;
     uint32_t reserved;
     fb_region_desc regions[FB_STATE_MAX_REGIONS];
@@ -613,6 +654,9 @@ typedef struct fb_state_file_header
 static char     fb_bound_id[16];
 static char     fb_bound_saves_dir[1024];
 static char     fb_bound_pak[1024];
+static char     fb_bound_content[2048];
+static int      fb_bound_content_is_folder;
+static int      fb_bound_content_from_zip;
 static uint64_t fb_bound_pak_hash;
 static uint64_t fb_bound_pak_size;
 static fb_state_region_fn   fb_region_cb;
@@ -620,6 +664,11 @@ static fb_state_preserve_fn fb_preserve_cb;
 static fb_state_fixup_fn    fb_fixup_cb;
 static void    *fb_stack_handle;
 static unsigned fb_bound_stack_total;
+static fb_state_block_reason_fn fb_block_reason_cb;
+static void (*fb_suspend_cb)(void);
+static int (*fb_looping_cb)(void);
+static fb_state_clock_get_fn fb_clock_get_cb;
+static fb_state_clock_set_fn fb_clock_set_cb;
 
 static void fb_set_err(char *err, size_t err_size, const char *msg)
 {
@@ -690,7 +739,10 @@ int fb_state_bind(const char *engine_id, const char *saves_dir,
                   fb_state_region_fn region,
                   fb_state_preserve_fn preserve,
                   fb_state_fixup_fn fixup,
-                  void *stack_handle, unsigned stack_total)
+                  void *stack_handle, unsigned stack_total,
+                  fb_state_block_reason_fn block_reason,
+                  fb_state_clock_get_fn clock_get,
+                  fb_state_clock_set_fn clock_set)
 {
     fb_state_unbind();
     if (!engine_id || !region || !stack_handle)
@@ -704,9 +756,72 @@ int fb_state_bind(const char *engine_id, const char *saves_dir,
     fb_region_cb = region;
     fb_preserve_cb = preserve;
     fb_fixup_cb = fixup;
+    fb_block_reason_cb = block_reason;
+    fb_clock_get_cb = clock_get;
+    fb_clock_set_cb = clock_set;
     fb_stack_handle = stack_handle;
     fb_bound_stack_total = stack_total ? stack_total : fb_stack_total;
     return 1;
+}
+
+static int fb_state_blocked(char *err, size_t err_size)
+{
+    const char *why = fb_block_reason_cb ? fb_block_reason_cb() : NULL;
+    if (!why || !why[0])
+        return 0;
+    fb_set_err(err, err_size, why);
+    return 1;
+}
+
+void fb_state_set_video_hooks(void (*suspend)(void), int (*looping)(void))
+{
+    fb_suspend_cb = suspend;
+    fb_looping_cb = looping;
+}
+
+/* Right before engine memory is copied for a save, or replaced by a load:
+ * stop the video decoder, or refuse if the engine cannot. Returns non-zero
+ * when the state must be refused. */
+static int fb_state_quiesce(char *err, size_t err_size)
+{
+    int was_active;
+
+    if (!fb_suspend_cb)
+        return fb_state_blocked(err, err_size);
+    /* what the engine allocates here belongs to the state */
+    was_active = fb_engine_active;
+    fb_engine_active = 1;
+    fb_suspend_cb();
+    fb_engine_active = was_active;
+    return 0;
+}
+
+void fb_state_set_content_source(const char *input_path, const char *resolved_path,
+                                 int is_folder, int from_zip)
+{
+    snprintf(fb_bound_content, sizeof(fb_bound_content), "%s",
+             resolved_path ? resolved_path : "");
+    snprintf(fb_bound_pak, sizeof(fb_bound_pak), "%s", input_path ? input_path : "");
+    fb_bound_content_is_folder = is_folder ? 1 : 0;
+    fb_bound_content_from_zip = from_zip ? 1 : 0;
+}
+
+static int fb_state_ensure_pak_hash(void)
+{
+    if (fb_bound_pak_hash)
+        return 1;
+    if (!fb_bound_pak[0] && !fb_bound_content[0])
+        return 0;
+    if (!fb_content_hash_path(fb_bound_pak[0] ? fb_bound_pak : fb_bound_content,
+                              fb_bound_content, fb_bound_content_is_folder,
+                              fb_bound_content_from_zip,
+                              &fb_bound_pak_hash, &fb_bound_pak_size))
+    {
+        fb_bound_pak_hash = 0;
+        fb_bound_pak_size = 0;
+        return 0;
+    }
+    return fb_bound_pak_hash != 0;
 }
 
 void fb_state_unbind(void)
@@ -714,11 +829,19 @@ void fb_state_unbind(void)
     fb_bound_id[0] = 0;
     fb_bound_saves_dir[0] = 0;
     fb_bound_pak[0] = 0;
+    fb_bound_content[0] = 0;
+    fb_bound_content_is_folder = 0;
+    fb_bound_content_from_zip = 0;
     fb_bound_pak_hash = 0;
     fb_bound_pak_size = 0;
     fb_region_cb = NULL;
     fb_preserve_cb = NULL;
     fb_fixup_cb = NULL;
+    fb_block_reason_cb = NULL;
+    fb_suspend_cb = NULL;
+    fb_looping_cb = NULL;
+    fb_clock_get_cb = NULL;
+    fb_clock_set_cb = NULL;
     fb_stack_handle = NULL;
     fb_bound_stack_total = 0;
     fb_state_rewind_reset();
@@ -752,6 +875,11 @@ static int fb_collect_regions(fb_state_meta *meta)
 static int fb_fill_meta_dbg(fb_state_meta *meta, const char **why)
 {
     *why = "unknown";
+    if (!fb_state_ensure_pak_hash())
+    {
+        *why = "cannot hash game content";
+        return 0;
+    }
     memset(meta, 0, sizeof(*meta));
     meta->magic = FB_STATE_MAGIC;
     meta->version = FB_STATE_VERSION;
@@ -759,6 +887,7 @@ static int fb_fill_meta_dbg(fb_state_meta *meta, const char **why)
     meta->pak_hash = fb_bound_pak_hash;
     meta->pak_size = fb_bound_pak_size;
     meta->arena_base = (uint64_t)(uintptr_t)FB_ARENA_BASE;
+    meta->host_clock = fb_clock_get_cb ? fb_clock_get_cb() : 0;
     meta->arena_used = (uint64_t)(fb_arena_brk - FB_ARENA_BASE);
     meta->heap_off = FB_STACK_RESERVE;
     if (meta->arena_used < meta->heap_off) { *why = "arena_used < heap_off"; return 0; }
@@ -862,6 +991,11 @@ static int fb_apply_meta(const fb_state_meta *meta, const unsigned char *payload
         fb_set_err(err, err_size, "Unsupported save state format");
         return -1;
     }
+    if (!fb_state_ensure_pak_hash())
+    {
+        fb_set_err(err, err_size, "Cannot read game content for save state identity");
+        return -1;
+    }
     if (strncmp(meta->engine_id, fb_bound_id, sizeof(meta->engine_id)) != 0)
     {
         char m[160];
@@ -961,6 +1095,8 @@ static int fb_apply_meta(const fb_state_meta *meta, const unsigned char *payload
         fb_set_err(err, err_size, "Save state handle repair failed");
         return -1;
     }
+    if (fb_clock_set_cb)
+        fb_clock_set_cb(meta->host_clock);
     return 0;
 }
 
@@ -977,21 +1113,376 @@ static int fb_apply_raw(const unsigned char *raw, size_t len, char *err, size_t 
 }
 
 /* ------------------------------------------------------------------------ */
+/* In-memory states (libretro retro_serialize)                              */
+/* ------------------------------------------------------------------------ */
+
+/* A state holds addresses inside the core (functions, constants, return
+ * addresses), so it needs the core at the same address when it is loaded. The
+ * core is linked for a fixed address on these two platforms; others have not
+ * been made or tried to do that, so they report no save states. */
+#if defined(_WIN64) || (defined(__linux__) && defined(__x86_64__) && !defined(__ANDROID__))
+#define FB_MEM_STATES 1
+#else
+#define FB_MEM_STATES 0
+#endif
+
+#define FB_MEM_MAGIC    0x314C4252u /* "RBL1" */
+#define FB_MEM_VERSION  1u
+#define FB_MEM_HEADROOM (64ULL << 20)
+#define FB_MEM_ROUND    (16ULL << 20)
+
+#pragma pack(push, 1)
+typedef struct fb_state_mem_header
+{
+    uint32_t magic;
+    uint32_t version;
+    uint32_t header_size;
+    uint32_t header_crc;   /* of this header with header_crc = 0 */
+    char     engine_id[16];
+    uint64_t build_id;     /* the core build that saved */
+    uint64_t module_base;  /* where that core was loaded */
+    uint64_t pak_hash;
+    uint64_t pak_size;
+    uint64_t path_hash;    /* content and save folders */
+    uint64_t buffer_size;  /* the size the frontend asked for */
+    uint64_t raw_size;
+    uint64_t comp_size;
+    uint32_t comp_crc;
+    uint32_t reserved;
+} fb_state_mem_header;
+#pragma pack(pop)
+
+static uint64_t fb_mem_path_hash;
+
+void fb_state_mem_set_paths(uint64_t path_hash)
+{
+    fb_mem_path_hash = path_hash;
+}
+
+int fb_state_mem_supported(void)
+{
+    return FB_MEM_STATES && fb_state_supported() && fb_module_base() != 0;
+}
+
+size_t fb_state_mem_size(void)
+{
+    fb_state_meta meta;
+    uint64_t raw = sizeof(meta), sp, total;
+    uint32_t i;
+    if (!fb_state_mem_supported())
+        return 0;
+    memset(&meta, 0, sizeof(meta));
+    if (!fb_collect_regions(&meta))
+        return 0;
+    for (i = 0; i < meta.region_count; i++)
+        raw += meta.regions[i].size;
+    sp = *(uint64_t *)fb_stack_handle;
+    total = (uint64_t)(uintptr_t)fb_stack_base +
+            (fb_bound_stack_total ? fb_bound_stack_total : fb_stack_total);
+    if (sp > total || total - sp > FB_STACK_RESERVE)
+        return 0;
+    raw += FB_STACK_HEAD + (total - sp) + fb_state_arena_heap_used();
+    /* Room for the image as it is now plus 64 MB, before compression. The
+     * image is stored compressed, so the game can grow well beyond that. */
+    raw += FB_MEM_HEADROOM;
+    return (size_t)((raw + FB_MEM_ROUND - 1) / FB_MEM_ROUND * FB_MEM_ROUND);
+}
+
+static int fb_mem_deflate(z_stream *z, const void *p, uint64_t n, int finish)
+{
+    z->next_in = (Bytef *)(uintptr_t)p;
+    z->avail_in = (uInt)n;
+    for (;;)
+    {
+        int rc = deflate(z, finish ? Z_FINISH : Z_NO_FLUSH);
+        if (rc == Z_STREAM_END)
+            return 1;
+        if (rc != Z_OK && rc != Z_BUF_ERROR)
+            return 0;
+        if (!finish && !z->avail_in)
+            return 1;
+        if (!z->avail_out)
+            return 0; /* does not fit */
+    }
+}
+
+int fb_state_mem_save(void *data, size_t size, char *err, size_t err_size)
+{
+    fb_state_mem_header h;
+    fb_state_meta meta;
+    z_stream z;
+    uint64_t raw_size;
+    uint32_t i;
+    int ok;
+
+    if (err && err_size)
+        err[0] = 0;
+    if (data && size >= sizeof(h))
+        memset(data, 0, sizeof(h));
+    if (!fb_state_mem_supported())
+    {
+        fb_set_err(err, err_size, "Save states are not supported here");
+        return 0;
+    }
+    if (!data || size <= sizeof(h))
+    {
+        fb_set_err(err, err_size, "Save state buffer is too small");
+        return 0;
+    }
+    if (fb_state_quiesce(err, err_size))
+        return 0;
+    if (!fb_fill_meta(&meta) || !fb_module_build_id())
+    {
+        fb_set_err(err, err_size, "Could not capture engine state");
+        return 0;
+    }
+    memset(&z, 0, sizeof(z));
+    /* Run-length only: several times faster than ordinary level 1 on large
+     * games, and frontends compress the state file again themselves. */
+    if (deflateInit2(&z, 1, Z_DEFLATED, 15, 8, Z_RLE) != Z_OK)
+    {
+        fb_set_err(err, err_size, "State compression failed");
+        return 0;
+    }
+    z.next_out = (Bytef *)data + sizeof(h);
+    z.avail_out = (uInt)(size - sizeof(h) > 0x7fffffffu ? 0x7fffffffu : size - sizeof(h));
+    raw_size = sizeof(meta) + meta.stack_head_len + meta.stack_live_len + meta.heap_len;
+    /* compressed straight from the engine's memory, no copy in between */
+    ok = fb_mem_deflate(&z, &meta, sizeof(meta), 0);
+    for (i = 0; ok && i < meta.region_count; i++)
+    {
+        ok = fb_mem_deflate(&z, (void *)(uintptr_t)meta.regions[i].addr, meta.regions[i].size, 0);
+        raw_size += meta.regions[i].size;
+    }
+    ok = ok && fb_mem_deflate(&z, (void *)(uintptr_t)meta.stack_base, meta.stack_head_len, 0);
+    ok = ok && fb_mem_deflate(&z, (void *)(uintptr_t)meta.stack_sp, meta.stack_live_len, 0);
+    ok = ok && fb_mem_deflate(&z, FB_HEAP_START, meta.heap_len, 1);
+    memset(&h, 0, sizeof(h));
+    h.comp_size = (uint64_t)z.total_out;
+    deflateEnd(&z);
+    if (!ok)
+    {
+        char m[128];
+        snprintf(m, sizeof(m), "This game state does not fit in the %u MB set aside for it",
+                 (unsigned)(size >> 20));
+        fb_set_err(err, err_size, m);
+        return 0;
+    }
+    h.magic = FB_MEM_MAGIC;
+    h.version = FB_MEM_VERSION;
+    h.header_size = sizeof(h);
+    memcpy(h.engine_id, meta.engine_id, sizeof(h.engine_id));
+    h.build_id = fb_module_build_id();
+    h.module_base = fb_module_base();
+    h.pak_hash = meta.pak_hash;
+    h.pak_size = meta.pak_size;
+    h.path_hash = fb_mem_path_hash;
+    h.buffer_size = size;
+    h.raw_size = raw_size;
+    h.comp_crc = (uint32_t)crc32(0, (Bytef *)data + sizeof(h), (uInt)h.comp_size);
+    h.header_crc = (uint32_t)crc32(0, (const Bytef *)&h, sizeof(h));
+    memcpy(data, &h, sizeof(h));
+    /* the rest is padding: clear it so it takes no room in a compressed file */
+    memset((unsigned char *)data + sizeof(h) + h.comp_size, 0,
+           size - sizeof(h) - (size_t)h.comp_size);
+    return 1;
+}
+
+/* Puts back an image captured a moment ago from this very process, after a
+ * load that failed half way. Every descriptor it names is still open, so no
+ * handle repair is wanted. */
+static void fb_mem_roll_back(const unsigned char *raw)
+{
+    fb_state_meta meta;
+    const unsigned char *p = raw + sizeof(meta);
+    uint32_t i;
+    memcpy(&meta, raw, sizeof(meta));
+    fb_arena_commit_brk(FB_ARENA_BASE + meta.arena_used);
+    for (i = 0; i < meta.region_count; i++)
+    {
+        memcpy((void *)(uintptr_t)meta.regions[i].addr, p, (size_t)meta.regions[i].size);
+        p += meta.regions[i].size;
+    }
+    memcpy((void *)(uintptr_t)meta.stack_base, p, (size_t)meta.stack_head_len);
+    p += meta.stack_head_len;
+    memcpy((void *)(uintptr_t)meta.stack_sp, p, (size_t)meta.stack_live_len);
+    p += meta.stack_live_len;
+    memcpy(FB_HEAP_START, p, (size_t)meta.heap_len);
+    fb_heap_validate(FB_HEAP_START, meta.heap_len, 1);
+    if (fb_clock_set_cb)
+        fb_clock_set_cb(meta.host_clock);
+}
+
+int fb_state_mem_load(const void *data, size_t size, char *err, size_t err_size)
+{
+    fb_state_mem_header h, check;
+    unsigned char *raw, *backup = NULL;
+    size_t backup_len = 0;
+    z_stream z;
+    int rc;
+
+    if (err && err_size)
+        err[0] = 0;
+    if (!fb_state_mem_supported())
+    {
+        fb_set_err(err, err_size, "Save states are not supported here");
+        return 0;
+    }
+    if (!data || size < sizeof(h))
+    {
+        fb_set_err(err, err_size, "Save state is truncated");
+        return 0;
+    }
+    memcpy(&h, data, sizeof(h));
+    if (h.magic != FB_MEM_MAGIC)
+    {
+        fb_set_err(err, err_size, "Not a RomsetBOR core save state, or an empty one");
+        return 0;
+    }
+    check = h;
+    check.header_crc = 0;
+    if (h.version != FB_MEM_VERSION || h.header_size != sizeof(h) ||
+        h.header_crc != (uint32_t)crc32(0, (const Bytef *)&check, sizeof(check)))
+    {
+        fb_set_err(err, err_size, "Save state is corrupt or in an unknown format");
+        return 0;
+    }
+    if (strncmp(h.engine_id, fb_bound_id, sizeof(h.engine_id)) != 0)
+    {
+        char m[160];
+        snprintf(m, sizeof(m), "Save state is for engine %.15s, current engine is %.15s",
+                 h.engine_id, fb_bound_id);
+        fb_set_err(err, err_size, m);
+        return 0;
+    }
+    /* The address first: Windows rewrites the code of a moved DLL, so a moved
+     * core would also look like a different build. */
+    if (h.module_base != fb_module_base())
+    {
+        fb_set_err(err, err_size, "Save state cannot be used: the core is at a different memory "
+                                  "address than when it was saved");
+        return 0;
+    }
+    if (h.build_id != fb_module_build_id())
+    {
+        fb_set_err(err, err_size, "Save state was made by a different build of the core");
+        return 0;
+    }
+    if (!fb_state_ensure_pak_hash())
+    {
+        fb_set_err(err, err_size, "Cannot read game content for save state identity");
+        return 0;
+    }
+    if (h.pak_hash != fb_bound_pak_hash || h.pak_size != fb_bound_pak_size)
+    {
+        fb_set_err(err, err_size, "Save state belongs to a different game");
+        return 0;
+    }
+    if (h.path_hash != fb_mem_path_hash)
+    {
+        fb_set_err(err, err_size, "Save state cannot be used: the game or the save folder has "
+                                  "been moved or renamed");
+        return 0;
+    }
+    if (h.buffer_size != size || h.comp_size > size - sizeof(h) || h.comp_size > 0x7fffffffu)
+    {
+        fb_set_err(err, err_size, "Save state has the wrong size (cut off or damaged)");
+        return 0;
+    }
+    if (h.comp_crc != (uint32_t)crc32(0, (const Bytef *)data + sizeof(h), (uInt)h.comp_size))
+    {
+        fb_set_err(err, err_size, "Save state checksum mismatch");
+        return 0;
+    }
+    if (h.raw_size < sizeof(fb_state_meta) || h.raw_size > FB_ARENA_MAX + (256ULL << 20))
+    {
+        fb_set_err(err, err_size, "Save state is corrupt or in an unknown format");
+        return 0;
+    }
+    raw = (unsigned char *)fb_real_malloc((size_t)h.raw_size);
+    if (!raw)
+    {
+        fb_set_err(err, err_size, "Out of memory loading state");
+        return 0;
+    }
+    memset(&z, 0, sizeof(z));
+    z.next_in = (Bytef *)(uintptr_t)data + sizeof(h);
+    z.avail_in = (uInt)h.comp_size;
+    z.next_out = raw;
+    z.avail_out = (uInt)h.raw_size;
+    rc = inflateInit(&z);
+    if (rc == Z_OK)
+    {
+        rc = inflate(&z, Z_FINISH);
+        inflateEnd(&z);
+    }
+    if (rc != Z_STREAM_END || (uint64_t)z.total_out != h.raw_size)
+    {
+        fb_real_free(raw);
+        fb_set_err(err, err_size, "Save state checksum mismatch");
+        return 0;
+    }
+    /* A file the state needs may turn out to be missing after the memory has
+     * been replaced; keep what is running now to go back to. */
+    if (fb_state_quiesce(err, err_size) || !fb_capture_raw(NULL, &backup, &backup_len))
+    {
+        fb_real_free(raw);
+        if (!err || !err[0])
+            fb_set_err(err, err_size, "Out of memory loading state");
+        return 0;
+    }
+    rc = fb_apply_raw(raw, (size_t)h.raw_size, err, err_size);
+    if (rc != 0)
+        fb_mem_roll_back(backup);
+    fb_real_free(backup);
+    fb_real_free(raw);
+    return rc == 0;
+}
+
+/* ------------------------------------------------------------------------ */
 /* Slot files                                                               */
 /* ------------------------------------------------------------------------ */
 
+/* The loaded game, for the per-game slot folders. Needs the content hash,
+ * which is computed on the first save or load. */
+static int fb_state_game_now(fb_state_game *game)
+{
+    if (!fb_bound_saves_dir[0] || !fb_state_ensure_pak_hash())
+        return 0;
+    game->saves_dir = fb_bound_saves_dir;
+    game->engine_id = fb_bound_id;
+    /* the same file or folder the content hash is made from */
+    game->content = (!fb_bound_content_from_zip && fb_bound_content[0]) ? fb_bound_content
+                                                                      : fb_bound_pak;
+    game->hash = fb_bound_pak_hash;
+    game->size = fb_bound_pak_size;
+    return 1;
+}
+
 int fb_state_slot_path(int slot, char *out, size_t out_size)
 {
-    if (!fb_bound_saves_dir[0] || slot < 1 || slot > FB_STATE_SLOTS)
-        return 0;
-    snprintf(out, out_size, "%sstate_slot_%02d.rbst", fb_bound_saves_dir, slot);
-    return 1;
+    fb_state_game game;
+    return fb_state_game_now(&game) &&
+           fb_state_dirs_slot_path(&game, slot, 0, out, out_size);
+}
+
+/* An empty slot takes a copy of this game's state from an older location. */
+static void fb_state_slot_import(int slot)
+{
+    fb_state_game game;
+    char from[1200];
+    if (fb_state_game_now(&game) && fb_state_dirs_import(&game, slot, from, sizeof(from)))
+    {
+        fprintf(stderr, "[RomsetBOR] state slot %d: copied the earlier save state %s\n", slot, from);
+        fb_trace("state slot %d: copied from %s", slot, from);
+    }
 }
 
 int fb_state_slot_exists(int slot)
 {
     char path[1200];
     FILE *f;
+    fb_state_slot_import(slot);
     if (!fb_state_slot_path(slot, path, sizeof(path)))
         return 0;
     f = fopen(path, "rb");
@@ -1009,15 +1500,16 @@ int fb_state_save_file(const char *path, char *err, size_t err_size)
     uLongf comp_len;
     unsigned char *comp = NULL;
     fb_state_file_header fh;
-    FILE *f;
 
     if (err && err_size)
         err[0] = 0;
     if (!fb_state_supported())
     {
-        fb_set_err(err, err_size, "Save states are not available for this engine");
+        fb_set_err(err, err_size, "Save states are not supported for this engine");
         return 0;
     }
+    if (fb_state_quiesce(err, err_size))
+        return 0;
     if (!fb_capture_raw(&meta, &raw, &raw_len))
     {
         fb_set_err(err, err_size, "Could not capture engine state");
@@ -1048,25 +1540,13 @@ int fb_state_save_file(const char *path, char *err, size_t err_size)
     fh.comp_size = comp_len;
     fh.raw_crc = (uint32_t)crc32(0, raw, (uInt)raw_len);
     fh.comp_crc = (uint32_t)crc32(0, comp, (uInt)comp_len);
-    f = fopen(path, "wb");
-    if (!f)
+    if (!fb_state_dirs_write_file(path, &fh, sizeof(fh), comp, (size_t)comp_len))
     {
-        fb_real_free(comp);
-        fb_real_free(raw);
-        fb_set_err(err, err_size, "Cannot open save state file for writing");
-        return 0;
-    }
-    if (fwrite(&fh, 1, sizeof(fh), f) != sizeof(fh) ||
-        fwrite(comp, 1, (size_t)comp_len, f) != (size_t)comp_len ||
-        fflush(f) != 0)
-    {
-        fclose(f);
         fb_real_free(comp);
         fb_real_free(raw);
         fb_set_err(err, err_size, "Could not write save state file");
         return 0;
     }
-    fclose(f);
     fb_real_free(comp);
     fb_real_free(raw);
     return 1;
@@ -1075,9 +1555,16 @@ int fb_state_save_file(const char *path, char *err, size_t err_size)
 int fb_state_save_slot(int slot, char *err, size_t err_size)
 {
     char path[1200];
-    if (!fb_state_slot_path(slot, path, sizeof(path)))
+    fb_state_game game;
+    if (!fb_state_supported())
     {
-        fb_set_err(err, err_size, "Save states are not available");
+        fb_set_err(err, err_size, "Save states are not supported for this engine");
+        return 0;
+    }
+    if (!fb_state_game_now(&game) ||
+        !fb_state_dirs_slot_path(&game, slot, 1, path, sizeof(path)))
+    {
+        fb_set_err(err, err_size, "Cannot make the save state folder for this game");
         return 0;
     }
     return fb_state_save_file(path, err, err_size);
@@ -1096,7 +1583,7 @@ int fb_state_load_file(const char *path, char *err, size_t err_size)
         err[0] = 0;
     if (!fb_state_supported())
     {
-        fb_set_err(err, err_size, "Save states are not available for this engine");
+        fb_set_err(err, err_size, "Save states are not supported for this engine");
         return 0;
     }
     f = fopen(path, "rb");
@@ -1117,6 +1604,12 @@ int fb_state_load_file(const char *path, char *err, size_t err_size)
     {
         fclose(f);
         fb_set_err(err, err_size, "Unsupported save state format");
+        return 0;
+    }
+    if (!fb_state_ensure_pak_hash())
+    {
+        fclose(f);
+        fb_set_err(err, err_size, "Cannot read game content for save state identity");
         return 0;
     }
     if (strncmp(fh.engine_id, fb_bound_id, sizeof(fh.engine_id)) != 0)
@@ -1179,6 +1672,11 @@ int fb_state_load_file(const char *path, char *err, size_t err_size)
         return 0;
     }
     fb_real_free(comp);
+    if (fb_state_quiesce(err, err_size))
+    {
+        fb_real_free(raw);
+        return 0;
+    }
     rc = fb_apply_raw(raw, (size_t)fh.raw_size, err, err_size);
     fb_real_free(raw);
     return rc == 0;
@@ -1187,9 +1685,15 @@ int fb_state_load_file(const char *path, char *err, size_t err_size)
 int fb_state_load_slot(int slot, char *err, size_t err_size)
 {
     char path[1200];
+    if (!fb_state_supported())
+    {
+        fb_set_err(err, err_size, "Save states are not supported for this engine");
+        return 0;
+    }
+    fb_state_slot_import(slot);
     if (!fb_state_slot_path(slot, path, sizeof(path)))
     {
-        fb_set_err(err, err_size, "Save states are not available");
+        fb_set_err(err, err_size, "Cannot read game content for save state identity");
         return 0;
     }
     return fb_state_load_file(path, err, err_size);
@@ -1308,7 +1812,7 @@ static int fb_rw_capture(void)
     fb_page **prev_pages = NULL;
     uint32_t prev_npages = 0;
 
-    if (!fb_state_supported())
+    if (!fb_state_supported() || fb_state_blocked(NULL, 0))
         return 0;
     if (!fb_fill_meta(&meta))
         return 0;
@@ -1441,6 +1945,11 @@ void fb_state_rewind_tick(void)
     if (++fb_rw_tick < FB_REWIND_INTERVAL)
         return;
     fb_rw_tick = 0;
+    if (fb_looping_cb && fb_looping_cb())
+    {
+        fb_state_rewind_reset();
+        return;
+    }
     if (fb_rw_cursor + 1 < fb_rw_count)
         return; /* while rewinding / just restored; next resume captures anew */
     fb_rw_capture();
@@ -1466,6 +1975,8 @@ int fb_state_rewind_step_back(void)
     unsigned char live_ctx[FB_STATE_CONTEXT_SIZE];
     char err[128];
     if (!fb_rw_enabled || fb_rw_cursor == 0)
+        return 0;
+    if (fb_state_quiesce(NULL, 0))
         return 0;
     s = &fb_rw[fb_rw_cursor - 1];
     meta = &s->meta;
@@ -1511,6 +2022,8 @@ int fb_state_rewind_step_back(void)
             return 0;
         }
     }
+    if (fb_clock_set_cb)
+        fb_clock_set_cb(meta->host_clock);
     fb_rw_cursor--;
     return 1;
 }

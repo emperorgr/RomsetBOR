@@ -241,16 +241,16 @@ def main():
                "on=%r off=%r" % (text(after_on), text(after_off)))
 
         # ---------------------------------------------------------- semver ordering
-        # The installed build is 1.0 beta 4 (tag v1.0-beta4 / semver
-        # 1.0.0-beta.4). It must compare equal to its own tag, treat older
-        # 1.0 beta 3 (v1.0-beta3) as not newer, and accept a newer beta.
+        # The installed build is 1.0 beta 6 (tag v1.0-beta6 / semver
+        # 1.0.0-beta.6). It must compare equal to its own tag, treat older
+        # 1.0 beta 4 (v1.0-beta4) as not newer, and accept a newer beta.
         semver_ok = True
         semver_details = []
         for tag, expected_latest, expect_update in (
+            ("v1.0-beta6", "1.0-beta6", False),
+            ("v1.0.0-beta.6", "1.0.0-beta.6", False),
             ("v1.0-beta4", "1.0-beta4", False),
-            ("v1.0.0-beta.4", "1.0.0-beta.4", False),
-            ("v1.0-beta3", "1.0-beta3", False),
-            ("v1.0-beta5", "1.0-beta5", True),
+            ("v1.0-beta7", "1.0-beta7", True),
         ):
             server.set_release(tag, notes, new_zip,
                                sums_body=("%s  %s\n" % (zip_hash, ASSET_NAME)).encode("utf-8"))
@@ -261,38 +261,38 @@ def main():
             except Exception:
                 pass
             ok_v = (chk_v.returncode == 0 and pv is not None and
-                    pv.get("installed") == "1.0 beta 4" and
+                    pv.get("installed") == "1.0 beta 6" and
                     pv.get("latest") == expected_latest and
                     pv.get("update_available") is expect_update)
             semver_ok = semver_ok and ok_v
             semver_details.append("%s->%r" % (tag, pv))
-        record("semver_beta4_order", semver_ok, " ".join(semver_details))
+        record("semver_beta6_order", semver_ok, " ".join(semver_details))
 
-        # Directly confirm the updater ranks beta 4 newer than beta 3: an
-        # otherwise identical copy reporting installed 1.0 beta 3 must see
-        # v1.0-beta4 as an available update.
-        beta3_bytes = exe_bytes.replace(b"1.0 beta 4", b"1.0 beta 3")
-        beta3_exe = work_root / "installed_beta3.exe"
-        beta3_exe.write_bytes(beta3_bytes)
+        # Directly confirm the updater ranks beta 6 newer than beta 4: an
+        # otherwise identical copy reporting installed 1.0 beta 4 must see
+        # v1.0-beta6 as an available update.
+        beta4_bytes = exe_bytes.replace(b"1.0 beta 6", b"1.0 beta 4")
+        beta4_exe = work_root / "installed_beta4.exe"
+        beta4_exe.write_bytes(beta4_bytes)
         server.set_release(
-            "v1.0-beta4", notes, new_zip,
+            "v1.0-beta6", notes, new_zip,
             sums_body=("%s  %s\n" % (zip_hash, ASSET_NAME)).encode("utf-8"),
         )
-        chk_b3 = run(beta3_exe, ["--check-updates"], env=env_base)
-        pb3 = None
+        chk_b4 = run(beta4_exe, ["--check-updates"], env=env_base)
+        pb4 = None
         try:
-            pb3 = json.loads(text(chk_b3.stdout))
+            pb4 = json.loads(text(chk_b4.stdout))
         except Exception:
             pass
-        ok_b3 = (chk_b3.returncode == 0 and pb3 is not None and
-                 pb3.get("installed") == "1.0 beta 3" and
-                 pb3.get("latest") == "1.0-beta4" and
-                 pb3.get("update_available") is True)
-        record("semver_beta4_newer_than_beta3", ok_b3,
+        ok_b4 = (chk_b4.returncode == 0 and pb4 is not None and
+                 pb4.get("installed") == "1.0 beta 4" and
+                 pb4.get("latest") == "1.0-beta6" and
+                 pb4.get("update_available") is True)
+        record("semver_beta6_newer_than_beta4", ok_b4,
                "installed=%r latest=%r update=%r" % (
-                   pb3.get("installed") if pb3 else None,
-                   pb3.get("latest") if pb3 else None,
-                   pb3.get("update_available") if pb3 else None))
+                   pb4.get("installed") if pb4 else None,
+                   pb4.get("latest") if pb4 else None,
+                   pb4.get("update_available") if pb4 else None))
 
         # ---------------------------------------------------------- happy path
         server.set_release(
@@ -307,7 +307,7 @@ def main():
         except Exception:
             pass
         ok = (chk.returncode == 0 and parsed is not None and
-              parsed.get("installed") == "1.0 beta 4" and
+              parsed.get("installed") == "1.0 beta 6" and
               parsed.get("latest") == "1.1.0-beta" and
               parsed.get("update_available") is True and
               parsed.get("asset") == ASSET_NAME and

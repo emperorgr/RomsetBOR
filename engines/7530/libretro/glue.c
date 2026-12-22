@@ -24,6 +24,8 @@
 #include "utils.h"
 #include "ram.h"
 
+#include "../../../common/fb_state_extra_glue.h"
+
 #ifndef OB_ENGINE_ID
 #error OB_ENGINE_ID must be defined (e.g. -DOB_ENGINE_ID=6391)
 #endif
@@ -198,6 +200,13 @@ static const ob_engine engine = {
     glue_framebuffer,
     video_exit,
     glue_mix_audio,
+    NULL,                       /* get_moves */
+    NULL,                       /* set_settings */
+    0,                          /* features */
+    NULL,                       /* get_state */
+    glue_state_region,
+    glue_state_preserve,
+    glue_state_fixup,
 };
 
 const ob_engine *OB_ENGINE_ACCESSOR(void)

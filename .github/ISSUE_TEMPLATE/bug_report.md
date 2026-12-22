@@ -1,13 +1,13 @@
 ---
 name: Bug report
-about: Report a problem with RomsetBOR 1.0 beta 4 (Windows, Linux BETA, macOS BETA)
+about: Report a problem with RomsetBOR 1.0 beta 6 (Windows, Linux BETA, macOS BETA)
 title: "[Bug] "
 labels: bug
 assignees: ''
 ---
 
 **RomsetBOR version**
-1.0 beta 4
+1.0 beta 6
 
 **Platform**
 - [ ] Windows x64 (supported)
@@ -17,10 +17,10 @@ assignees: ''
 - OS version:
 
 **Package / build**
-- [ ] `RomsetBOR-1.0-beta4-win64.zip` (`romsetbor.exe`, 7 main engines)
-- [ ] `RomsetBOR-1.0-beta4-win64.zip` (`romsetbor_full.exe`, 43 engines)
-- [ ] `romsetbor-1.0-beta4-linux-x64.tar.gz` (BETA)
-- [ ] `romsetbor-1.0-beta4-macos-arm64.zip` / `romsetbor-1.0-beta4-macos-x64.zip` (BETA)
+- [ ] `RomsetBOR-1.0-beta6-win64.zip` (`romsetbor.exe`, 7 main engines)
+- [ ] `RomsetBOR-1.0-beta6-win64.zip` (`romsetbor_full.exe`, 43 engines)
+- [ ] `romsetbor-1.0-beta6-linux-x64.tar.gz` (BETA)
+- [ ] `romsetbor-1.0-beta6-macos-arm64.zip` / `romsetbor-1.0-beta6-macos-x64.zip` (BETA)
 - [ ] Built from source
 
 **Engine and game**

@@ -110,6 +110,8 @@ typedef struct {
     int display_height;
     int playback_paused;
     uint64_t frame_delay;
+    /* frames before this time are decoded but not shown (seek target) */
+    uint64_t skip_until;
     SDL_atomic_t *quit;
 } video_context;
 
@@ -404,19 +406,17 @@ int queue_insert(FixedSizeQueue *queue, void *data)
 {
     mutex_lock(queue->mutex);
     //SPIT("size=%i\n", queue->size);
-    if (queue->size == queue->max_size)
+    /* A wait may end with nothing changed (Windows allows that), so only the
+     * queue itself says whether there is room. */
+    while (queue->size == queue->max_size)
     {
-        while(cond_wait_timed(queue->not_full, queue->mutex, 10) != 0)
+        cond_wait_timed(queue->not_full, queue->mutex, 10);
+        if(queue->size == queue->max_size && webm_stop_is_requested(queue->quit))
         {
-            if(webm_stop_is_requested(queue->quit))
-            {
-                mutex_unlock(queue->mutex);
-                return -1;
-            }
-            else if (queue->size < queue->max_size) break;
+            mutex_unlock(queue->mutex);
+            return -1;
         }
     }
-    assert(queue->size < queue->max_size);
     int index = (queue->start + queue->size) % queue->max_size;
     queue->data[index] = data;
     ++queue->size;
@@ -432,19 +432,15 @@ void *queue_get(FixedSizeQueue *queue)
 {
     mutex_lock(queue->mutex);
     //SPIT("size=%i\n", queue->size);
-    if (queue->size == 0)
+    while (queue->size == 0)
     {
-        while (cond_wait_timed(queue->not_empty, queue->mutex, 10) != 0)
+        cond_wait_timed(queue->not_empty, queue->mutex, 10);
+        if(queue->size == 0 && webm_stop_is_requested(queue->quit))
         {
-            if(webm_stop_is_requested(queue->quit))
-            {
-                mutex_unlock(queue->mutex);
-                return NULL;
-            }
-            else if (queue->size > 0) break;
+            mutex_unlock(queue->mutex);
+            return NULL;
         }
     }
-    assert(queue->size > 0);
     void *data = queue->data[queue->start];
     --queue->size;
     queue->start = (queue->start + 1) % queue->max_size;
@@ -1450,6 +1446,11 @@ static int video_thread(void *data)
                     webm_request_decoder_stop(ctx->quit);
                     break;
                 }
+                if(timestamp < ctx->skip_until &&
+                   frame_delay <= ctx->skip_until - timestamp) {
+                    timestamp += frame_delay;
+                    continue;
+                }
                 yuv_frame *frame = yuv_frame_create(img->d_w, img->d_h);
                 if(!frame) {
                     printf("Error: Unable to allocate a decoded WebM frame\n");
@@ -1955,8 +1956,15 @@ static int webm_open_resources(webm_context *ctx)
            (unsigned int)video_track,
            ctx->seek_timestamp
        ) < 0) {
-        printf("Error: Unable to seek WebM file %s\n", ctx->path);
-        return -1;
+        /* A file without a seek index: read it again from the start. Frames
+         * and sound before the target are decoded and thrown away. */
+        nestegg_destroy(ctx->nestegg_ctx);
+        ctx->nestegg_ctx = NULL;
+        if(webm_io_seek(0, SEEK_SET, &ctx->io_ctx) != 0 ||
+           nestegg_init(&ctx->nestegg_ctx, io, NULL, -1) < 0) {
+            printf("Error: Unable to seek WebM file %s\n", ctx->path);
+            return -1;
+        }
     }
     if(!webm_publish_decoder_state(
         ctx,
@@ -1975,6 +1983,7 @@ static int webm_open_resources(webm_context *ctx)
         return -1;
     }
     ctx->video_initialized = 1;
+    ctx->video_ctx.skip_until = ctx->seek_timestamp;
     ctx->the_video_thread = thread_create(
         video_thread,
         "video",

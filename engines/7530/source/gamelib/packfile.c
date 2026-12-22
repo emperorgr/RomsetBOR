@@ -1610,3 +1610,6 @@ int packfile_music_play(struct fileliststruct *filelist, FILE *bgmFile, int bgmL
 
 
 
+
+/* RomsetBOR save states */
+#include "../../../../common/fb_state_extra_packfile.h"

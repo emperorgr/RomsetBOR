@@ -70,3 +70,6 @@ Desktop.ini
 *.bak
 *.orig
 *.rej
+
+# written by tools/gen_known_games.py
+known_games.generated.txt

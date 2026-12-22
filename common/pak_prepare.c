@@ -393,6 +393,29 @@ int fb_pak_prepare(const char *pak_path, const char *save_root,
         snprintf(out->message, sizeof(out->message), "%s", ini.error);
         return 0;
     }
+
+    /* Fast path: a normal already-valid pak with no transform/repair request
+     * needs no prepared copy and must not be read into memory (a 2+ GiB pak
+     * used to cost a full read/copy and even failed the 1.5 GiB cap). */
+    if (!ini.have_header && !ini.have_range && !ini.word_swap)
+    {
+        unsigned char magic[4];
+        size_t got;
+        FILE *hf = fopen(pak_path, "rb");
+        if (!hf)
+        {
+            snprintf(out->message, sizeof(out->message), "Cannot read pak: %s", pak_path);
+            return 0;
+        }
+        got = fread(magic, 1, sizeof(magic), hf);
+        fclose(hf);
+        if (got < sizeof(magic) ||
+            !memcmp(magic, "PACK", 4) || !memcmp(magic, "SPAK", 4) ||
+            (magic[0] == 0x1D && magic[1] == 0x11 && magic[2] == 0x14 && magic[3] == 0x7F) ||
+            (ini.present && ini.repair == 0))
+            return 1;
+    }
+
     if (!pak_read_all(pak_path, &src, &src_len))
     {
         snprintf(out->message, sizeof(out->message), "Cannot read pak: %s", pak_path);

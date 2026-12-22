@@ -49,7 +49,7 @@ array of entries, or a single entry object.
 | `player` | no (default `1`) | Player number `1`–`4`. Gamepad triggers are read from that player's port. Alias: `port`. |
 | `character` | no | Model name (case-insensitive) from the game's model file, e.g. `"CaptainAmerica"` or `"ryu"`. Omit, use `""` or `"*"` for a global macro that applies to every character. Alias: `model`, `char`. |
 | `sequence` | yes | Array (or whitespace/comma separated string) of steps, see below. Aliases: `steps`, `inputs`. |
-| `name` | no | Optional label shown in `--macro-test` logs. |
+| `name` | no | Optional label shown in `--macro-test` logs. When omitted, RomsetBOR looks up the move name from the game info (`user.json` > `info.json` > `auto_label` in `<gameinfo-dir>/<cache_key>.info.json`, see [gameinfo.md](gameinfo.md)) using the character and input sequence. |
 
 ### Trigger syntax
 
@@ -269,3 +269,6 @@ step where the game supports it):
 - Check `--macro-test` output on a test pak in a temp folder (never write into
   the game library); a `special` line with `recognized:true` confirms the
   engine accepted the move.
+- Omit `name` (or leave it empty) to let RomsetBOR fill the label from the
+  shared game-info `info.json` / `user.json` (`cache_key` = slugified path
+  key; see `docs/gameinfo.md`). An explicit `name` always wins.

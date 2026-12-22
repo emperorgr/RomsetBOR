@@ -840,6 +840,23 @@ int isRawData() {
 #endif
 
 
+/* RomsetBOR save states: remember the on-disk path so a DIRECT packfile
+ * handle can be reopened after restoring a state in a new process. */
+static void fb_packfile_store_path(char *dst, size_t cap, const char *src)
+{
+    if(!dst || cap == 0)  {
+        return;
+    }
+    dst[0] = '\0';
+    if(!src)  {
+        return;
+    }
+#if WIN
+    if(!_fullpath(dst, src, cap))
+#endif
+        snprintf(dst, cap, "%s", src);
+}
+
 /*
 - Caskey, Damon V.
 - 2026-08-19
@@ -917,6 +934,8 @@ static int openPackfileLoose(const char *filename) {
     );
     handle_record->file_descriptor = real_handle;
     handle_record->size = (packfile_size_t)loose_file_size;
+    handle_record->data_start = 0;
+    fb_packfile_store_path(handle_record->path, sizeof(handle_record->path), disk_filename);
     return virtual_handle;
 }
 
@@ -1148,7 +1167,9 @@ int openPackfile(const char *filename, const char *packfilename) {
             return -1;
         }
         handle_record->file_descriptor = real_handle;
+        handle_record->data_start = entry.data_offset;
         handle_record->size = entry.data_size;
+        fb_packfile_store_path(handle_record->path, sizeof(handle_record->path), packfilename);
         return virtual_handle;
     }
 
@@ -1173,7 +1194,9 @@ int openPackfile(const char *filename, const char *packfilename) {
             }
 
             handle_record->file_descriptor = real_handle;
+            handle_record->data_start = entry.data_offset;
             handle_record->size = entry.data_size;
+            fb_packfile_store_path(handle_record->path, sizeof(handle_record->path), packfilename);
             return virtual_handle;
         }
 
@@ -2056,20 +2079,94 @@ int packfile_music_play(struct fileliststruct *filelist, FILE *bgmFile, int bgmL
 
 #endif
 
-/* RomsetBOR save states: restore live process descriptors after a restore. */
+/* RomsetBOR save states: restore live process descriptors after a restore.
+ * DIRECT handles carry process-local file descriptors; reopen them from their
+ * saved paths and restore the exact asset read offset so music streams,
+ * scripts and pak readers continue after a restart. */
 void fb_packfile_state_preserve(fb_engine_live_ctx *ctx)
 {
+    size_t i;
+
     if (!ctx)
         return;
     ctx->pak_fd = pakfd;
     ctx->real_pak_fd = fb_filecache_state_get_fd();
+    ctx->old_handle_count = 0;
+    for (i = 0; i < packfile_handle_table.capacity; i++)
+    {
+        s_packfile_handle *h = packfile_handle_get(&packfile_handle_table, (int)i);
+        if (h && h->type == PACKFILE_HANDLE_DIRECT && h->file_descriptor >= 0 &&
+            ctx->old_handle_count < FB_STATE_LIVE_FD_MAX)
+            ctx->old_handles[ctx->old_handle_count++] = h->file_descriptor;
+    }
 }
 
 int fb_packfile_state_fixup(fb_engine_live_ctx *ctx)
 {
+    size_t i, capacity;
+    int *fds;
+    int count;
+
     if (!ctx)
         return 0;
     pakfd = ctx->pak_fd;
     fb_filecache_state_set_fd(ctx->real_pak_fd);
+
+    capacity = packfile_handle_table.capacity;
+    count = 0;
+    fds = capacity ? (int *)malloc(capacity * sizeof(int)) : NULL;
+    if (capacity && !fds)
+        return 0;
+    for (i = 0; i < capacity; i++)
+    {
+        s_packfile_handle *h;
+        int fd;
+
+        fds[i] = -1;
+        h = packfile_handle_get(&packfile_handle_table, (int)i);
+        if (!h || h->type != PACKFILE_HANDLE_DIRECT || h->file_descriptor < 0)
+            continue;
+        if (!h->path[0])
+            goto fail;
+        fd = open(h->path, O_RDONLY | O_BINARY, 666);
+        if (fd < 0)
+            goto fail;
+        if (packfile_seek_fd_unsigned(fd, h->data_start + h->position, SEEK_SET) < 0)
+        {
+            close(fd);
+            goto fail;
+        }
+        fds[i] = fd;
+        count++;
+    }
+    /* All restored handles reopened: now drop the previous session's live
+     * descriptors (but keep the reused log/pak filecache descriptors). */
+    for (i = 0; i < (size_t)ctx->old_handle_count; i++)
+    {
+        int old = ctx->old_handles[i];
+        if (old >= 0 && old != ctx->pak_fd && old != ctx->real_pak_fd)
+            close(old);
+    }
+    for (i = 0; i < capacity; i++)
+    {
+        if (fds[i] >= 0)
+        {
+            s_packfile_handle *h = packfile_handle_get(&packfile_handle_table, (int)i);
+            if (h)
+                h->file_descriptor = fds[i];
+        }
+    }
+    free(fds);
+    (void)count;
     return 1;
+
+fail:
+    if (fds)
+    {
+        for (i = 0; i < capacity; i++)
+            if (fds[i] >= 0)
+                close(fds[i]);
+        free(fds);
+    }
+    return 0;
 }

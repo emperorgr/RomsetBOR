@@ -28,6 +28,7 @@
 */
 
 #include "config.h"
+#include "fb_engine.h"
 #include "openbor.h"
 #include "soundmix.h"
 #include "globals.h"
@@ -10840,6 +10841,10 @@ HRESULT openbor_createfilestream(ScriptVariant **varlist , ScriptVariant **pretv
 
 HRESULT openbor_savefilestream(ScriptVariant **varlist , ScriptVariant **pretvar, int paramCount)
 {
+    if (fb_capture_mode) {
+        if (pretvar) *pretvar = NULL;
+        return S_OK;
+    }
     int i;
     LONG filestreamindex;
     ScriptVariant *arg = NULL;

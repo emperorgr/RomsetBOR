@@ -16,6 +16,15 @@
 
 #include "detect.h"
 #include "fb_content.h"
+#include "known_games.h"
+
+#ifdef _WIN32
+typedef struct _stat64 db_stat_t;
+static int db_stat(const char *path, db_stat_t *st) { return _stat64(path, st) == 0; }
+#else
+typedef struct stat db_stat_t;
+static int db_stat(const char *path, db_stat_t *st) { return stat(path, st) == 0; }
+#endif
 
 #define MAX_ENGINES 64
 
@@ -46,8 +55,8 @@ static int ci_ends_with(const char *s, const char *suffix)
 
 static int is_dir(const char *path)
 {
-    struct stat st;
-    return stat(path, &st) == 0 && (st.st_mode & S_IFMT) == S_IFDIR;
+    db_stat_t st;
+    return db_stat(path, &st) && (st.st_mode & S_IFMT) == S_IFDIR;
 }
 
 static int has_file(const char *dir, const char *name)
@@ -185,6 +194,30 @@ static void write_engine(FILE *f, const ob_engine_analysis *a, int compact)
     fputc('}', f);
 }
 
+/* The pak and engine list of the report being written. */
+static const char *kg_report_pak;
+static const char *const *kg_report_engines;
+static int kg_report_engine_count;
+
+/* Optional "known_game" member, present only when the table would be used. */
+static void write_known_game(FILE *f)
+{
+    kg_match match;
+    int i, available = 0;
+
+    if (!kg_report_pak || kg_find_for_pak(kg_report_pak, NULL, &match) != KG_MATCH)
+        return;
+    for (i = 0; i < kg_report_engine_count; i++)
+        if (ci_equal(kg_report_engines[i], match.engine))
+            available = 1;
+    fputs(",\"known_game\":{\"engine\":", f);
+    json_string(f, match.engine);
+    fputs(",\"title\":", f);
+    json_string(f, match.title);
+    fprintf(f, ",\"source\":\"%s\",\"available\":%s}",
+            match.from_file ? "file" : "built-in", available ? "true" : "false");
+}
+
 static void write_report(FILE *f, const ob_detect_report *r, const char *kind)
 {
     int i;
@@ -211,6 +244,7 @@ static void write_report(FILE *f, const ob_detect_report *r, const char *kind)
         fputs(",\"error\":", f);
         json_string(f, r->error);
     }
+    write_known_game(f);
     fputc('}', f);
 }
 
@@ -238,6 +272,7 @@ static void write_report_compact(FILE *f, const ob_detect_report *r, const char 
         fputs(",\"error\":", f);
         json_string(f, r->error);
     }
+    write_known_game(f);
     fputc('}', f);
 }
 
@@ -255,12 +290,12 @@ static int find_pak_in(const char *dir, char *out, size_t out_size)
     if (!d) return 0;
     while ((e = readdir(d)) != NULL)
     {
-        struct stat st;
+        db_stat_t st;
         char full[2048];
         long long size;
         if (!ci_ends_with(e->d_name, ".pak")) continue;
         snprintf(full, sizeof(full), "%s/%s", dir, e->d_name);
-        size = stat(full, &st) == 0 ? (long long)st.st_size : 1;
+        size = db_stat(full, &st) ? (long long)st.st_size : 1;
         if (size > best)
         {
             best = size;
@@ -283,11 +318,11 @@ static int find_first_pak(const char *dir, char *out, size_t out_size)
     /* Paks/ or paks/ first, then the game folder itself. */
     while ((e = readdir(d)) != NULL)
     {
-        struct stat st;
+        db_stat_t st;
         char full[2048];
         if (!ci_equal(e->d_name, "Paks")) continue;
         snprintf(full, sizeof(full), "%s/%s", dir, e->d_name);
-        if (stat(full, &st) == 0 && (st.st_mode & S_IFMT) == S_IFDIR)
+        if (db_stat(full, &st) && (st.st_mode & S_IFMT) == S_IFDIR)
         {
             snprintf(paks, sizeof(paks), "%s", full);
             closedir(d);
@@ -378,6 +413,9 @@ int detect_build_run(const char *path, const char *engine_values, int legacy,
     }
     kind = have_content ? (content.from_zip ? "zip" : (content.is_folder ? "folder" : "pak"))
                         : (rep.is_folder ? "folder" : "pak");
+    kg_report_pak = (have_content && content.from_zip) ? NULL : actual;
+    kg_report_engines = nameptrs;
+    kg_report_engine_count = count;
     write_report(stdout, &rep, kind);
     fputc('\n', stdout);
     return 0;
@@ -551,6 +589,9 @@ int detect_build_batch(const char *folder, const char *out_path,
         }
         if (have_content && content.from_zip)
             kind = "zip";
+        kg_report_pak = (have_content && content.from_zip) ? NULL : actual;
+        kg_report_engines = nameptrs;
+        kg_report_engine_count = count;
         write_report_compact(out, &rep, kind);
         dist_add(&dist, rep.recommended_name);
         fprintf(stderr, "detect-build-batch: %s -> %s (%d%%)\n",

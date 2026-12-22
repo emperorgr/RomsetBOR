@@ -46,10 +46,27 @@ LIBS := -lm
 SYM_PREFIX :=
 STANDALONE_LDFLAGS :=
 
+# A libretro save state holds addresses inside the core, so the core is linked
+# for a fixed address (Windows x64 and Linux x86_64). The full core gets its
+# own. A core that is moved anyway refuses older states instead of using them.
+FB_CORE_BASE := 0x2B0000000000
+ifneq ($(findstring full,$(TARGET_NAME)),)
+   FB_CORE_BASE := 0x2B4000000000
+endif
+FB_X86_64 := $(findstring x86_64,$(shell $(CC) -dumpmachine))
+ifneq ($(FB_X86_64),)
+   ifneq ($(filter unix win,$(platform)),)
+      DEFINES += -DFB_CORE_BASE=$(FB_CORE_BASE)ULL
+   endif
+endif
+
 ifeq ($(platform), unix)
    TARGET  := $(TARGET_NAME)_libretro.so
    fpic    := -fPIC
    SHARED  := -shared -Wl,--version-script=$(CORE_DIR)/link.T -Wl,--no-undefined
+   ifneq ($(FB_X86_64),)
+      SHARED += -Wl,-Ttext-segment=$(FB_CORE_BASE)
+   endif
    DEFINES += -DLINUX -DFB_STATE_REGIONS
    FB_WRAP_LDFLAGS := -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=free,--wrap=strdup
 else ifeq ($(platform), osx)
@@ -73,6 +90,9 @@ else ifeq ($(platform), osx)
 else ifeq ($(platform), win)
    TARGET  := $(TARGET_NAME)_libretro.dll
    SHARED  := -shared -static -static-libgcc -Wl,--version-script=$(CORE_DIR)/link.T -Wl,--no-undefined
+   ifneq ($(FB_X86_64),)
+      SHARED += -Wl,--image-base=$(FB_CORE_BASE),--disable-dynamicbase,--disable-high-entropy-va
+   endif
    # Windows 7 and newer (libvpx's threads need Vista; older MinGW
    # toolchains default to XP)
    DEFINES += -DWIN -D_WIN32_WINNT=0x0601 -DFB_STATE_REGIONS
@@ -177,6 +197,9 @@ OBJECTS := $(patsubst %.c,$(OBJDIR)/$(ENGINE_SET)/%.o,$(SOURCES_C))
 # (PE has a 96-section limit; the full build has 43 engines).
 # ---------------------------------------------------------------------------
 FB_STATE_ENGINES := 3711 4153 6330 6391 7555 7735 8025 8025_webm
+# Extra builds with save states. Their .data/.bss are found between two marker
+# objects instead (common/fb_state_mark.c): no more sections are needed.
+FB_STATE_EXTRA_ENGINES := 4432 4453 4456 4574 4580 4583 4596 4624 4626 4642 4665 4682 4696 4742 4750 4905 5134 6119 6175 6187 6196 6212 6223 6238 6258 6271 6276 6291 6297 6315 6325 6384 6385 7142 7530
 # GNU ld's -d forces common symbols into .bss; lld (Android NDK) has no
 # equivalent flag for partial links and does not need it.
 PARTIAL_LD_FLAGS := -Wl,-d
@@ -190,9 +213,23 @@ CFLAGS += -DHAVE_ENGINE_$(1)
 
 $$(ENGINE_$(1)_OBJECTS): $(OBJDIR)/engine_$(1)/%.o: %.c
 	@mkdir -p $$(dir $$@)
-	$$(CC) $$(CFLAGS) $$(ENGINE_$(1)_FLAGS) -DLIBRETRO -DOB_ENGINE_ID=$(1) -DOB_ENGINE_NUM=$$(firstword $$(subst _, ,$(1))) '-DOB_ENGINE_NAME="$$(ENGINE_$(1)_NAME)"' -c -o $$@ $$<
+	$$(CC) $$(CFLAGS) $$(ENGINE_$(1)_FLAGS) $(if $(filter $(1),$(FB_STATE_ENGINES) $(FB_STATE_EXTRA_ENGINES)),-fno-stack-protector) -DLIBRETRO -DOB_ENGINE_ID=$(1) -DOB_ENGINE_NUM=$$(firstword $$(subst _, ,$(1))) '-DOB_ENGINE_NAME="$$(ENGINE_$(1)_NAME)"' -c -o $$@ $$<
 
-$(OBJDIR)/engines/ob_engine_$(1).o: $$(ENGINE_$(1)_OBJECTS)
+ifneq ($(filter $(1),$(FB_STATE_EXTRA_ENGINES)),)
+ENGINE_$(1)_LINK := $(OBJDIR)/engine_$(1)/fb_state_begin.o $$(ENGINE_$(1)_OBJECTS) $(OBJDIR)/engine_$(1)/fb_state_end.o
+
+$(OBJDIR)/engine_$(1)/fb_state_begin.o: $(CORE_DIR)/common/fb_state_mark.c
+	@mkdir -p $$(dir $$@)
+	$$(CC) $$(CFLAGS) -fno-common -c -o $$@ $$<
+
+$(OBJDIR)/engine_$(1)/fb_state_end.o: $(CORE_DIR)/common/fb_state_mark.c
+	@mkdir -p $$(dir $$@)
+	$$(CC) $$(CFLAGS) -fno-common -DFB_STATE_MARK_END -c -o $$@ $$<
+else
+ENGINE_$(1)_LINK := $$(ENGINE_$(1)_OBJECTS)
+endif
+
+$(OBJDIR)/engines/ob_engine_$(1).o: $$(ENGINE_$(1)_LINK)
 	@mkdir -p $$(dir $$@)
 ifeq ($(platform), osx)
 	ld -r $(LDFLAGS) -exported_symbol $(SYM_PREFIX)ob_engine_$(1) -o $$@ $$^
@@ -277,7 +314,11 @@ STANDALONE_OBJECTS := \
 	$(OBJDIR)/$(ENGINE_SET)/standalone/video_record.o \
 	$(OBJDIR)/$(ENGINE_SET)/standalone/asset_extract.o \
 	$(OBJDIR)/$(ENGINE_SET)/standalone/detect_build.o \
+	$(OBJDIR)/$(ENGINE_SET)/standalone/gameinfo_extract.o \
+	$(OBJDIR)/$(ENGINE_SET)/standalone/gameinfo_ocr.o \
 	$(OBJDIR)/$(ENGINE_SET)/standalone/self_update.o \
+	$(OBJDIR)/$(ENGINE_SET)/standalone/save_prompt.o \
+	$(OBJDIR)/$(ENGINE_SET)/standalone/hotkeys.o \
 	$(OBJDIR)/$(ENGINE_SET)/standalone/stb_impl.o
 UPDATER_OBJ := $(OBJDIR)/$(ENGINE_SET)/standalone/updater.o
 

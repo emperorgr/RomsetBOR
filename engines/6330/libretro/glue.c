@@ -203,6 +203,7 @@ static const ob_engine engine = {
     glue_state_region,
     glue_state_preserve,
     glue_state_fixup,
+    glue_get_capture_info,
 };
 
 const ob_engine *OB_ENGINE_ACCESSOR(void)

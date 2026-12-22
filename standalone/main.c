@@ -61,7 +61,14 @@
 #include "capture.h"
 #include "video_record.h"
 #include "asset_extract.h"
+#include "gameinfo.h"
+#include "move_input.h"
+#include "gameinfo_extract.h"
 #include "detect_build.h"
+#include "known_games.h"
+#include "save_choice.h"
+#include "save_prompt.h"
+#include "hotkeys.h"
 #include "detect.h"
 #include "gameplay_test.h"
 #include "self_update.h"
@@ -71,7 +78,7 @@
 
 #define MAX_PORTS 4
 #ifndef ROMSETBOR_VERSION
-#define ROMSETBOR_VERSION "1.0 beta 4"
+#define ROMSETBOR_VERSION "1.0 beta 6"
 #endif
 
 /* Self-update is compiled out of non-Windows builds (Windows only). */
@@ -82,6 +89,8 @@
 #endif
 
 static char opt_engine[64] = "auto";
+static int opt_known_games = 1;
+static int opt_save_question = SC_ASK;  /* save_state_question= */
 static int opt_fullscreen = 0;
 static int opt_scale = 2;
 static char opt_gamma[16] = "0";
@@ -96,6 +105,10 @@ static int opt_auto_start;
 static char opt_ff_key[64] = "Tab";
 static int opt_ff_speed = 4;
 static int opt_ff_toggle;
+static int opt_ff_allow_automation;
+static int opt_netplay;
+static int opt_attract;
+static int opt_replay;
 static int opt_quick_exit;
 static char opt_quick_exit_key[64] = "Esc";
 static int opt_rewind;
@@ -103,12 +116,13 @@ static char opt_rewind_key[64] = "Backspace";
 static int opt_state_slot = 1;
 static int state_slot = 1;
 static int f1_selected;
+static int f1_pad_used;          /* the menu was last driven with a pad */
 
 /* Optional automated state test script (ROMSETBOR_STATE_TEST):
  * "frame:op[:arg];..." where op is save/load/slot/hash/quit/rewind_on/
  * rewind_off/rewind_hold_on/rewind_hold_off. Used by the test suite. */
 typedef struct state_test_step { long frame; char op[24]; int arg; int done; } state_test_step;
-static state_test_step state_test_steps[64];
+static state_test_step state_test_steps[1024];
 static int state_test_count;
 static int state_test_rewind_hold;
 static int opt_skip_outro;
@@ -153,7 +167,9 @@ static char opt_capture_dir[1024];
 static char opt_auto_capture[256];
 static int opt_capture_play_seconds = 20;
 static int opt_capture_timeout = 90;
+static int opt_capture_timeout_set;
 static int opt_capture_gameover_timeout = 30;
+static int opt_capture_max_seconds = 180;
 static int opt_capture_force_gameover;
 static int opt_capture_exit;
 static int opt_capture_shader;
@@ -184,6 +200,23 @@ static int capture_force_gameover_sent;
 static int capture_force_gameover_frames;
 static long engine_frames;
 
+/* Real gameplay detection info for the current frame. */
+static fb_capture_info capture_info;
+static int capture_info_valid;
+static int capture_gameplay_frames;
+static int capture_fight_frames;
+static int capture_gameplay_seen;
+static int capture_auto_start_on;
+static int capture_state_seen_mask;
+static char capture_tracked_level[128];
+static fb_capture_info capture_last_ready;
+static int capture_have_last_ready;
+static Uint32 capture_fight_start_tick;
+static int capture_first_fight_ms = -1;
+static int capture_tutorial_seen;
+static int capture_training_level_seen;
+static int capture_fight_traced;
+
 static int auto_clip_done;
 static int auto_clip_started;
 static int auto_clip_frames;
@@ -195,6 +228,15 @@ static char opt_extract_src[1024];
 static char opt_extract_out[1024];
 static int extract_mode;
 
+static char opt_gameinfo_src[2048];
+static char opt_gameinfo_library[2048];
+static char opt_gameinfo_out[2048];
+static char opt_gameinfo_data[2048];
+static char opt_gameinfo_stats[2048];
+static char opt_gameinfo_dir[2048];
+static int opt_gameinfo_force;
+static int gameinfo_mode;   /* 1 single, 2 all */
+
 static char opt_detect_path[2048];
 static char opt_detect_out[2048];
 static int detect_mode;
@@ -203,14 +245,33 @@ static int opt_auto_legacy;
 static char opt_gameplay_test[1024];
 static int opt_gameplay_seconds = 60;
 static int opt_gameplay_exit;
+static int opt_gameplay_stop_after_fight = -1;
 
 static SDL_Keycode ff_keycode = SDLK_UNKNOWN;
 static SDL_Keycode quick_exit_keycode = SDLK_ESCAPE;
 static SDL_Keycode rewind_keycode = SDLK_BACKSPACE;
 static int ff_latched;
 static int ff_prev;
+static int ff_active;                   /* effective fast-forward this host frame */
+static int ff_skip_present;             /* skip intermediate frames while FF runs */
+static int ff_blocked_logged;
+static long g_host_frame;
 static Uint32 quick_combo_start;
 static int audio_suppressed;
+
+/* Optional automated fast-forward test script (ROMSETBOR_FF_TEST):
+ * "frame:op[:arg];..." with ops mark/speed/hold_on/hold_off/quit. */
+typedef struct ff_test_step
+{
+    long frame;
+    char op[16];
+    int arg;
+    int done;
+} ff_test_step;
+#define FF_TEST_MAX_STEPS 64
+static ff_test_step ff_test_steps[FF_TEST_MAX_STEPS];
+static int ff_test_count;
+static int ff_test_hold;
 
 static char engine_values[2048];       /* "a|b|c" of the core's openbor_engine option */
 
@@ -228,6 +289,17 @@ static int overlay_moves;
 static int overlay_inputs;
 static int overlay_player;
 static char move_text[16384];
+static int f1_page;              /* 0 options+engine move list, 1 Move list page */
+static int f1_move_scroll;
+static int f1_move_char;
+static gi_info f1_info;
+static int f1_info_loaded;
+static char f1_key[1200];
+static char f1_info_dir[2048];
+static char f1_lines[768][64];
+static int f1_line_count;
+static char f1_title[160];
+static char game_arg_path[2048];
 
 /* Self-update menu state (only shown when not launched from Romset Studio). */
 typedef enum
@@ -442,6 +514,8 @@ static void present_native_frame(void)
 
 static void RETRO_CALLCONV video_cb(const void *data, unsigned w, unsigned h, size_t pitch)
 {
+    if (ff_skip_present)
+        return;
     if (use_gl)
     {
         if (data)
@@ -537,6 +611,187 @@ static void toggle_fullscreen(void)
     SDL_SetWindowFullscreen(window, opt_fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
 }
 
+static void set_env_var(const char *name, const char *value)
+{
+#ifdef _WIN32
+    if (name && value)
+        _putenv_s(name, value);
+#else
+    if (name && value)
+        setenv(name, value, 1);
+#endif
+}
+
+static void compute_gameinfo_key(const char *path, char *out, size_t cap)
+{
+    char full[4096];
+    if (!out || cap == 0) return;
+    out[0] = 0;
+    if (!path || !path[0]) return;
+#ifdef _WIN32
+    if (!_fullpath(full, path, (int)sizeof(full)))
+        snprintf(full, sizeof(full), "%s", path);
+#else
+    if (!realpath(path, full))
+        snprintf(full, sizeof(full), "%s", path);
+#endif
+    gi_slugify(full, out, cap);
+}
+
+static void f1_ascii_copy(const char *src, char *dst, size_t cap)
+{
+    size_t u = 0;
+    const unsigned char *p = (const unsigned char *)(src ? src : "");
+    if (!dst || cap == 0) return;
+    while (*p && u + 1 < cap)
+    {
+        unsigned char c = *p++;
+        if (c == '\r' || c == '\n' || c == '\t') c = ' ';
+        else if (c >= 0x80) continue; /* skip UTF-8 bytes (ASCII overlay font) */
+        else if (c < 0x20) c = ' ';
+        dst[u++] = (char)c;
+    }
+    while (u > 0 && dst[u - 1] == ' ') u--;
+    dst[u] = 0;
+}
+
+static void f1_add_line(const char *text)
+{
+    char tmp[220], ascii[64];
+    if (f1_line_count >= (int)(sizeof(f1_lines) / sizeof(f1_lines[0])))
+        return;
+    snprintf(tmp, sizeof(tmp), "%s", text ? text : "");
+    f1_ascii_copy(tmp, ascii, sizeof(ascii));
+    /* keep lines within ~49 columns for the 5x7 overlay font */
+    if (strlen(ascii) > 49)
+        ascii[49] = 0;
+    snprintf(f1_lines[f1_line_count], sizeof(f1_lines[0]), "%s", ascii);
+    f1_line_count++;
+}
+
+static void f1_clamp_scroll(int visible)
+{
+    int max_scroll;
+    if (visible < 1) visible = 1;
+    max_scroll = f1_line_count - visible;
+    if (max_scroll < 0) max_scroll = 0;
+    if (f1_move_scroll > max_scroll) f1_move_scroll = max_scroll;
+    if (f1_move_scroll < 0) f1_move_scroll = 0;
+}
+
+static void f1_load_info(void)
+{
+    char dir[2048];
+    if (f1_info_loaded)
+        return;
+    f1_info_loaded = 1;
+    gi_info_init(&f1_info);
+    if (!opt_gameinfo_dir[0])
+    {
+        const char *env = getenv("ROMSETBOR_GAMEINFO_DIR");
+        if (env && env[0])
+            snprintf(opt_gameinfo_dir, sizeof(opt_gameinfo_dir), "%s", env);
+    }
+    if (!gi_find_info_dir(opt_gameinfo_dir[0] ? opt_gameinfo_dir : NULL,
+                          update_exe_dir, dir, sizeof(dir)))
+        return;
+    snprintf(f1_info_dir, sizeof(f1_info_dir), "%s", dir);
+    compute_gameinfo_key(game_arg_path, f1_key, sizeof(f1_key));
+    if (f1_key[0] && gi_load(dir, f1_key, &f1_info))
+    {
+        /* apply any explicit --gameinfo-dir/env for macro lookup too */
+        set_env_var("ROMSETBOR_GAMEINFO_DIR", dir);
+        set_env_var("ROMSETBOR_GAME_KEY", f1_key);
+    }
+}
+
+static void f1_build_movelist_lines(void)
+{
+    int i, j;
+    f1_line_count = 0;
+    f1_move_scroll = 0;
+    f1_title[0] = 0;
+    if (f1_info_loaded && f1_info.char_count > 0)
+    {
+        if (f1_move_char < 0) f1_move_char = 0;
+        if (f1_move_char >= f1_info.char_count) f1_move_char = f1_info.char_count - 1;
+        {
+            const gi_character *ch = &f1_info.characters[f1_move_char];
+            char hdr[200];
+            snprintf(f1_title, sizeof(f1_title),
+                     "MOVE LIST %d/%d  Up/Dn Scroll  L/R Char  F1:resume",
+                     f1_move_char + 1, f1_info.char_count);
+            snprintf(hdr, sizeof(hdr), "%s (%s) - %d moves%s",
+                     ch->name[0] ? ch->name : ch->id, ch->id, ch->move_count,
+                     strcmp(ch->id, "general") == 0 ? " [documented]" : "");
+            f1_add_line(hdr);
+            f1_add_line("");
+            for (i = 0; i < ch->move_count; i++)
+            {
+                const gi_move *m = &ch->moves[i];
+                char label[192], line[260];
+                if (m->has_name && m->name[0])
+                    snprintf(label, sizeof(label), "%s", m->name);
+                else
+                    mi_auto_label(m->id, m->input, label, sizeof(label));
+                snprintf(line, sizeof(line), " %2d. %s  [%s]  %s%s",
+                         i + 1, label, m->input[0] ? m->input : "-",
+                         m->source[0] ? m->source : "pak",
+                         m->needs_check ? " ?" : "");
+                f1_add_line(line);
+            }
+            if (ch->move_count == 0)
+                f1_add_line(" (no moves)");
+        }
+        return;
+    }
+    /* pak/engine fallback when no info.json is present */
+    snprintf(f1_title, sizeof(f1_title),
+             "MOVE LIST (pak fallback)  Up/Dn  F1:resume");
+    {
+        size_t ml = strlen(move_text[0] ? move_text : "Move list not available");
+        char *copy = (char *)malloc(ml + 1);
+        char *p, *nl;
+        if (copy)
+        {
+            memcpy(copy, move_text[0] ? move_text : "Move list not available", ml + 1);
+            p = copy;
+            while (p && *p && f1_line_count < 700)
+            {
+                nl = strchr(p, '\n');
+                if (nl) *nl = 0;
+                f1_add_line(p);
+                p = nl ? nl + 1 : NULL;
+            }
+            free(copy);
+        }
+    }
+    (void)j;
+}
+
+static void f1_initial_character(void)
+{
+    const char *p;
+    char name[128];
+    int ci;
+    if (!f1_info_loaded || f1_info.char_count <= 0)
+        return;
+    /* "Player 1: ModelName" from the engine move list selects the same
+     * character on the info page when possible. */
+    p = strstr(move_text, ": ");
+    if (p)
+    {
+        size_t n = 0;
+        p += 2;
+        while (*p && *p != '\n' && *p != '\r' && n + 1 < sizeof(name))
+            name[n++] = *p++;
+        name[n] = 0;
+        ci = gi_find_character(&f1_info, name);
+        if (ci >= 0)
+            f1_move_char = ci;
+    }
+}
+
 static void refresh_move_list(void)
 {
     int n;
@@ -551,6 +806,8 @@ static void refresh_move_list(void)
                      "Move list not available for engine %s\n(or no player %d character yet)",
                      fartsbor_engine_id(), overlay_player + 1);
     }
+    if (f1_page == 1)
+        f1_build_movelist_lines();
 }
 
 static void apply_shader_selection(int width)
@@ -603,14 +860,155 @@ static void apply_shader_selection(int width)
 static int file_readable(const char *path);
 static void resolve_ffmpeg(void);
 
+static int auto_clip_pending(void)
+{
+    return opt_auto_clip_seconds > 0 && !auto_clip_done;
+}
+
+static int capture_time_limit(void)
+{
+    int limit = opt_capture_max_seconds > 0 ? opt_capture_max_seconds : 180;
+    if (opt_capture_timeout_set && opt_capture_timeout > 0)
+    {
+        if (opt_capture_timeout < limit)
+            limit = opt_capture_timeout;
+    }
+    else
+    {
+        /* An active video snap may run longer than the auto-play hard cap;
+         * the cap bounds reaching/capturing the fight. */
+        if (opt_auto_clip_gameplay && capture_gameplay_seen)
+            limit += opt_auto_clip_seconds;
+        if (capture_gameplay_seen)
+            limit += 5; /* finish the ~1-2 s screenshot window */
+    }
+    return limit;
+}
+
+static const char *capture_state_name(int state)
+{
+    switch (state)
+    {
+    case CAP_STATE_TITLE: return "title";
+    case CAP_STATE_SELECT: return "select";
+    case CAP_STATE_GAMEPLAY: return "gameplay";
+    case CAP_STATE_GAMEOVER: return "gameover";
+    case CAP_STATE_STAGE: return "stage";
+    default: return "none";
+    }
+}
+
+static void capture_gameplay_failure_detail(char *out, size_t size)
+{
+    if (capture_have_last_ready)
+    {
+        snprintf(out, size,
+                 "gameplay detected (%d enemies on screen, level '%s') but no usable frame was captured",
+                 capture_last_ready.enemies_onscreen, capture_last_ready.level_name);
+        return;
+    }
+    if (!capture_info_valid)
+    {
+        snprintf(out, size, "gameplay not detected (no engine capture info)");
+        return;
+    }
+    if (!capture_info.level_loaded)
+        snprintf(out, size, "no normal level loaded (last screen: %s)",
+                 capture_state_name(capture_info.state));
+    else if (capture_info.level_menu)
+        snprintf(out, size, "level '%s' is a menu/title/select level (no gameplay)",
+                 capture_info.level_name);
+    else if (capture_info.level_intro)
+        snprintf(out, size, "level '%s' is an intro/cutscene level (no gameplay)",
+                 capture_info.level_name);
+    else if (capture_info.level_worldmap)
+        snprintf(out, size, "level '%s' is a world map/mission select level (no gameplay)",
+                 capture_info.level_name);
+    else if (capture_info.level_training)
+        snprintf(out, size, "tutorial/training stage only: level '%s' has no real fight",
+                 capture_info.level_name);
+    else if (!capture_info.level_normal)
+        snprintf(out, size, "level '%s' is text/cutscene type %d",
+                 capture_info.level_name, capture_info.level_type);
+    else if (capture_info.scene_active)
+        snprintf(out, size, "scene active in level '%s' (no gameplay)",
+                 capture_info.level_name);
+    else if (capture_info.text_active)
+        snprintf(out, size, "text/dialogue active in level '%s' (no gameplay)",
+                 capture_info.level_name);
+    else if (!capture_info.player_spawned)
+        snprintf(out, size, "no player entity spawned in level '%s'",
+                 capture_info.level_name);
+    else if (!capture_info.player_controllable)
+        snprintf(out, size, "player is not controllable in level '%s'",
+                 capture_info.level_name);
+    else if (!capture_info.hud_visible)
+        snprintf(out, size, "HUD/life bar not visible in level '%s'",
+                 capture_info.level_name);
+    else if (!capture_info.input_response)
+        snprintf(out, size, "player did not respond to input in level '%s'",
+                 capture_info.level_name);
+    else if (capture_info.enemies_onscreen < 1)
+        snprintf(out, size, "no visible live enemy on screen in level '%s' (%d alive, %d visible)",
+                 capture_info.level_name, capture_info.enemies_alive,
+                 capture_info.enemies_visible);
+    else
+        snprintf(out, size, "real gameplay conditions were not met in level '%s'",
+                 capture_info.level_name);
+}
+
+static void capture_record_failures(const char *cause)
+{
+    int i;
+    char buf[320];
+    for (i = 0; i < 6; i++)
+    {
+        if (!(capture_request_mask & (1u << i)) || capture_has(i))
+            continue;
+        if (i == CAP_STATE_GAMEPLAY)
+        {
+            char detail[240];
+            capture_gameplay_failure_detail(detail, sizeof(detail));
+            snprintf(buf, sizeof(buf), "%s: %s", cause ? cause : "failed", detail);
+        }
+        else if (capture_state_seen_mask & (1u << i))
+        {
+            snprintf(buf, sizeof(buf), "%s: %s state reached but no usable frame (fade/blank/uniform frame rejected)",
+                     cause ? cause : "failed", capture_state_name(i));
+        }
+        else
+        {
+            snprintf(buf, sizeof(buf), "%s: %s state was not reached",
+                     cause ? cause : "failed", capture_state_name(i));
+        }
+        capture_record_failure(i, buf);
+    }
+}
+
+static int get_capture_argb(uint32_t **out, int *w, int *h);
+
 static void finish_auto_capture(void)
 {
     if (capture_finished)
         return;
     capture_finished = 1;
-    memset(synthetic_buttons, 0, sizeof(synthetic_buttons));
+    if (!auto_clip_pending())
+        memset(synthetic_buttons, 0, sizeof(synthetic_buttons));
+    capture_record_failures("not captured");
+    if ((capture_request_mask & (1u << CAP_STATE_GAMEPLAY)) &&
+        !capture_has(CAP_STATE_GAMEPLAY))
+    {
+        uint32_t *argb = NULL;
+        int w = 0, h = 0;
+        if (get_capture_argb(&argb, &w, &h))
+        {
+            if (capture_save_rejected(argb, w, h))
+                fb_trace("capture: saved rejected gameplay diagnostic frame (%dx%d)", w, h);
+            free(argb);
+        }
+    }
     capture_save_all();
-    if (opt_capture_exit)
+    if (opt_capture_exit && !auto_clip_pending())
         quit = 1;
 }
 
@@ -808,16 +1206,134 @@ static void record_one_frame(void)
     }
 }
 
-static void auto_synthetic_input(int state)
+static int auto_explore_flip;
+static int auto_explore_stuck;
+static float auto_explore_last_x;
+static int auto_explore_have_x;
+static char auto_explore_level[128];
+
+/* Forward in a level that scrolls toward screen-left (direction left/leftright)
+ * is screen-left; the old bot only held Right and froze at the right edge.
+ * When the player stops moving (level edge/map screen), sweep the other way so
+ * enemies/markers behind or markers on a world-map stage are reached. */
+static uint16_t auto_walk_mask(const fb_capture_info *info)
+{
+    int left = 0;
+    uint16_t right_bit = (uint16_t)(1u << RETRO_DEVICE_ID_JOYPAD_RIGHT);
+    uint16_t left_bit = (uint16_t)(1u << RETRO_DEVICE_ID_JOYPAD_LEFT);
+    if (info)
+    {
+        if (strcmp(auto_explore_level, info->level_name) != 0)
+        {
+            snprintf(auto_explore_level, sizeof(auto_explore_level), "%s",
+                     info->level_name);
+            auto_explore_flip = 0;
+            auto_explore_stuck = 0;
+            auto_explore_have_x = 0;
+        }
+        {
+            float dx = info->player_x - auto_explore_last_x;
+            if (dx < 0)
+                dx = -dx;
+            if (!auto_explore_have_x || dx > 0.25f)
+                auto_explore_stuck = 0;
+            else
+                auto_explore_stuck++;
+        }
+        auto_explore_last_x = info->player_x;
+        auto_explore_have_x = 1;
+        if (auto_explore_stuck >= 90)
+        {
+            auto_explore_flip = !auto_explore_flip;
+            auto_explore_stuck = 0;
+        }
+        left = (info->scroll_left ? 1 : 0) ^ auto_explore_flip;
+    }
+    return left ? left_bit : right_bit;
+}
+
+static void auto_synthetic_input(int state, const fb_capture_info *info)
 {
     uint16_t b = 0;
     int f = capture_state_frames;
+
     /* One tap of a few frames, repeated: the menu needs an edge, not a held button. */
     #define TAP(mask, first, period, len) \
         do { if (f >= (first) && ((f - (first)) % (period)) < (len)) b |= (mask); } while (0)
+
+    /* World maps / mission-select stages built as levels are not gameplay, but
+     * the bot still walks and attacks to reach a marker/stage entry. */
+    if (info && info->level_worldmap &&
+        state != CAP_STATE_TITLE && state != CAP_STATE_SELECT &&
+        state != CAP_STATE_STAGE && state != CAP_STATE_GAMEOVER)
+    {
+        b |= auto_walk_mask(info);
+        if ((f / 75) % 2 == 0)
+            b |= 1u << RETRO_DEVICE_ID_JOYPAD_UP;
+        else
+            b |= 1u << RETRO_DEVICE_ID_JOYPAD_DOWN;
+        if (f > 45 && (f % 60) < 3)
+            b |= 1u << RETRO_DEVICE_ID_JOYPAD_Y;
+        if (f > 60 && (f % 90) < 3)
+            b |= 1u << RETRO_DEVICE_ID_JOYPAD_A;
+        synthetic_buttons[0] = b;
+        return;
+    }
+
+    /* Text/dialogue inside a level or a scene/cutscene: skip it with attack
+     * buttons (and Start for scenes) instead of counting it as gameplay. */
+    if (info && (info->text_active || info->scene_active) &&
+        state != CAP_STATE_TITLE && state != CAP_STATE_SELECT &&
+        state != CAP_STATE_STAGE && state != CAP_STATE_GAMEOVER)
+    {
+        TAP(1u << RETRO_DEVICE_ID_JOYPAD_A, 4, 22, 3);
+        TAP(1u << RETRO_DEVICE_ID_JOYPAD_B, 12, 34, 3);
+        TAP(1u << RETRO_DEVICE_ID_JOYPAD_Y, 20, 46, 3);
+        if (info->scene_active)
+            TAP(1u << RETRO_DEVICE_ID_JOYPAD_START, 10, 50, 3);
+        synthetic_buttons[0] = b;
+        return;
+    }
+
     switch (state)
     {
     case CAP_STATE_NONE:
+        /* While a normal level is active but no enemy is on screen yet (or the
+         * normal gameplay predicate is waiting for one), walk forward and attack
+         * to start the fight. Otherwise Start/Attack skip logos and intros. */
+        if (info && info->in_gameplay_level)
+        {
+            if (info->gameplay_ready)
+            {
+                int fwd_left = info->scroll_left ? 1 : 0;
+                if ((f / 240) % 2 == 0)
+                    b |= 1u << (fwd_left ? RETRO_DEVICE_ID_JOYPAD_LEFT : RETRO_DEVICE_ID_JOYPAD_RIGHT);
+                else
+                    b |= 1u << (fwd_left ? RETRO_DEVICE_ID_JOYPAD_RIGHT : RETRO_DEVICE_ID_JOYPAD_LEFT);
+                if (f > 20 && (f % 26) < 3)
+                    b |= 1u << RETRO_DEVICE_ID_JOYPAD_Y;
+                if (f > 40 && (f % 90) < 3)
+                    b |= 1u << RETRO_DEVICE_ID_JOYPAD_B;
+                if (f > 90 && (f % 150) < 3)
+                    b |= 1u << RETRO_DEVICE_ID_JOYPAD_A;
+            }
+            else
+            {
+                /* Walk forward while waiting for enemies; slowly sweep z to get
+                 * around background platforms/obstacles, with occasional
+                 * attacks so walking is not stopped by long attack animations. */
+                b |= auto_walk_mask(info);
+                if ((f / 75) % 2 == 0)
+                    b |= 1u << RETRO_DEVICE_ID_JOYPAD_UP;
+                else
+                    b |= 1u << RETRO_DEVICE_ID_JOYPAD_DOWN;
+                if (f > 60 && (f % 120) < 3)
+                    b |= 1u << RETRO_DEVICE_ID_JOYPAD_Y;
+                if (info->enemies_alive > 0 && f > 30 && (f % 45) < 3)
+                    b |= 1u << RETRO_DEVICE_ID_JOYPAD_B;
+            }
+            break;
+        }
         /* Logo / intro / unknown scene: Start and Attack both skip it. */
         TAP(1u << RETRO_DEVICE_ID_JOYPAD_START, 20, 40, 3);
         TAP(1u << RETRO_DEVICE_ID_JOYPAD_A, 40, 60, 3);
@@ -867,16 +1383,42 @@ static void auto_synthetic_input(int state)
         break;
     case CAP_STATE_GAMEPLAY:
         /* Never press Start here: in OpenBOR Start pauses the game. Attack/B/Y skip
-         * opening dialogue and cutscene prompts without freezing the level. */
-        if (f < 180)
+         * opening dialogue and cutscene prompts without freezing the level. Walk
+         * forward and attack until an enemy is on screen and the fight starts, then
+         * keep fighting while the screenshot/clip is collected. */
+        if (info && !info->in_gameplay_level)
         {
-            TAP(1u << RETRO_DEVICE_ID_JOYPAD_A, 12, 50, 3);
-            TAP(1u << RETRO_DEVICE_ID_JOYPAD_B, 30, 70, 3);
+            /* Level loaded but not real gameplay yet (intro/select/text level):
+             * advance/skip instead of freezing or walking into a scripted scene. */
+            TAP(1u << RETRO_DEVICE_ID_JOYPAD_A, 12, 45, 3);
+            TAP(1u << RETRO_DEVICE_ID_JOYPAD_B, 24, 60, 3);
+            TAP(1u << RETRO_DEVICE_ID_JOYPAD_START, 30, 70, 3);
+            break;
         }
-        if ((f / 240) % 2 == 0)
-            b |= 1u << RETRO_DEVICE_ID_JOYPAD_RIGHT;
-        else
-            b |= 1u << RETRO_DEVICE_ID_JOYPAD_LEFT;
+        if (info && !info->gameplay_ready)
+        {
+            /* Real level but no enemy on screen yet: walk forward (screen-left
+             * on SCROLL_LEFT levels), sweep z to get around platforms/obstacles
+             * and backtrack when stuck (e.g. world-map mission select), with
+             * occasional attacks until the fight starts. */
+            b |= auto_walk_mask(info);
+            if ((f / 75) % 2 == 0)
+                b |= 1u << RETRO_DEVICE_ID_JOYPAD_UP;
+            else
+                b |= 1u << RETRO_DEVICE_ID_JOYPAD_DOWN;
+            if (f > 60 && (f % 120) < 3)
+                b |= 1u << RETRO_DEVICE_ID_JOYPAD_Y;
+            if (info->enemies_alive > 0 && f > 30 && (f % 45) < 3)
+                b |= 1u << RETRO_DEVICE_ID_JOYPAD_B;
+            break;
+        }
+        {
+            int fwd_left = (info && info->scroll_left) ? 1 : 0;
+            if ((f / 240) % 2 == 0)
+                b |= 1u << (fwd_left ? RETRO_DEVICE_ID_JOYPAD_LEFT : RETRO_DEVICE_ID_JOYPAD_RIGHT);
+            else
+                b |= 1u << (fwd_left ? RETRO_DEVICE_ID_JOYPAD_RIGHT : RETRO_DEVICE_ID_JOYPAD_LEFT);
+        }
         if (f > 20 && (f % 26) < 3)
             b |= 1u << RETRO_DEVICE_ID_JOYPAD_Y;
         if (f > 40 && (f % 90) < 3)
@@ -903,12 +1445,69 @@ static void auto_synthetic_input(int state)
 
 static int auto_play_enabled;
 
-static void state_watch_tick(int state)
+static void capture_track_info(const fb_capture_info *info)
+{
+    if (!info)
+    {
+        capture_info_valid = 0;
+        return;
+    }
+    capture_info = *info;
+    capture_info_valid = 1;
+    if (info->state >= 0 && info->state < 6)
+        capture_state_seen_mask |= 1u << info->state;
+    if (info->level_name[0] &&
+        strcmp(info->level_name, capture_tracked_level) != 0)
+    {
+        snprintf(capture_tracked_level, sizeof(capture_tracked_level), "%s",
+                 info->level_name);
+        capture_fight_frames = 0;
+    }
+    if (info->level_training && info->level_loaded)
+    {
+        capture_tutorial_seen = 1;
+        capture_training_level_seen = 1;
+    }
+    if (info->gameplay_ready)
+    {
+        if (capture_fight_frames == 0)
+        {
+            capture_fight_start_tick = SDL_GetTicks();
+            fb_trace("capture: fight started in level '%s' (%d visible enemies on screen)",
+                     info->level_name, info->enemies_onscreen);
+        }
+        capture_fight_frames++;
+        capture_gameplay_frames++;
+        capture_last_ready = *info;
+        capture_have_last_ready = 1;
+        /* Require a continuous one-second fight before calling it real gameplay
+         * (filters menu/transition timer enemies that die immediately, such as
+         * the world-map delay helper in GI JOE). */
+        if (!capture_gameplay_seen && capture_fight_frames >= 60)
+        {
+            capture_gameplay_seen = 1;
+            if (capture_first_fight_ms < 0)
+                capture_first_fight_ms = (int)capture_fight_start_tick;
+            fb_trace("capture: real fight detected: level='%s' enemies_onscreen=%d enemies_alive=%d visible=%d entities=%d time_to_first_fight_ms=%d",
+                     info->level_name, info->enemies_onscreen,
+                     info->enemies_alive, info->enemies_visible,
+                     info->entities, capture_first_fight_ms);
+        }
+    }
+    else
+    {
+        capture_fight_frames = 0;
+    }
+    capture_set_gameplay_stats(capture_first_fight_ms, capture_tutorial_seen,
+                               capture_training_level_seen && !capture_gameplay_seen);
+}
+
+static void state_watch_tick(int state, const fb_capture_info *info)
 {
     if (state != capture_state)
     {
         fb_trace("capture: state %d -> %d (entities=%d, frame=%ld)",
-                 capture_state, state, 0, engine_frames);
+                 capture_state, state, capture_info.entities, engine_frames);
         if (capture_state == CAP_STATE_GAMEPLAY &&
             capture_has(CAP_STATE_GAMEPLAY) && capture_gameplay_frames >= 60)
             capture_done_mask |= 1u << CAP_STATE_GAMEPLAY;
@@ -923,8 +1522,8 @@ static void state_watch_tick(int state)
     }
     capture_state_frames++;
     capture_total_frames++;
-    if (state == CAP_STATE_GAMEPLAY)
-        capture_gameplay_frames++;
+    if (state >= 0 && state < 6)
+        capture_state_seen_mask |= 1u << state;
     /* A mod without any loading log line still gets input after two minutes;
      * every normal mod sets the flag from its model/menu log line. */
     if (!engine_input_ready && engine_frames > 120 * 60)
@@ -936,16 +1535,17 @@ static void state_watch_tick(int state)
         gameplay_test_engine_ready();
     }
     if (auto_play_enabled && engine_input_ready)
-        auto_synthetic_input(state);
+        auto_synthetic_input(state, info);
     else
         memset(synthetic_buttons, 0, sizeof(synthetic_buttons));
 }
 
-static void auto_capture_tick(int state, int entities)
+static void auto_capture_tick(int state, int entities, const fb_capture_info *info)
 {
     uint32_t *argb = NULL;
     int w = 0, h = 0;
     int want;
+    int limit;
 
     if (!capture_request_mask || capture_finished)
         return;
@@ -953,33 +1553,66 @@ static void auto_capture_tick(int state, int entities)
         !(capture_done_mask & (1u << CAP_STATE_GAMEOVER)))
         capture_force_gameover_frames++;
     want = (capture_request_mask & (1u << state)) != 0;
-    if (want && capture_state_frames >= 20 &&
-        ((state == CAP_STATE_GAMEPLAY && capture_state_frames % 10 == 0) ||
-         (state != CAP_STATE_GAMEPLAY && capture_state_frames % 12 == 0)) &&
+
+    /* Non-gameplay states keep the original stable-frame candidate schedule. */
+    if (want && state != CAP_STATE_GAMEPLAY &&
+        capture_state_frames >= 20 && capture_state_frames % 12 == 0 &&
         !(capture_done_mask & (1u << state)))
     {
-        if (state != CAP_STATE_GAMEPLAY || capture_gameplay_frames <= opt_capture_play_seconds * 60)
+        if (get_capture_argb(&argb, &w, &h))
         {
-            if (get_capture_argb(&argb, &w, &h))
-            {
-                if (capture_consider(state, argb, w, h, (int)engine_frames, entities))
-                    fb_trace("capture: candidate state %d %dx%d entities=%d", state, w, h, entities);
-                free(argb);
-            }
-            else if (capture_state_frames < 40)
-                fb_trace("capture: no frame for state %d", state);
+            if (capture_consider(state, argb, w, h, (int)engine_frames, entities))
+                fb_trace("capture: candidate state %d %dx%d entities=%d", state, w, h, entities);
+            free(argb);
+        }
+        else if (capture_state_frames < 40)
+            fb_trace("capture: no frame for state %d", state);
+    }
+
+    /* Real gameplay: only offer frames once the level is normal, a controllable
+     * player + HUD are present and an enemy is alive on screen. The shot is
+     * taken ~1-2 s after the fight starts (best stable frame in that window). */
+    if ((capture_request_mask & (1u << CAP_STATE_GAMEPLAY)) &&
+        !(capture_done_mask & (1u << CAP_STATE_GAMEPLAY)) &&
+        info && info->gameplay_ready &&
+        capture_fight_frames >= 60 && capture_fight_frames <= 300 &&
+        capture_fight_frames % 10 == 0)
+    {
+        if (get_capture_argb(&argb, &w, &h))
+        {
+            if (capture_consider_meta(CAP_STATE_GAMEPLAY, argb, w, h,
+                                      (int)engine_frames, info->entities,
+                                      info->enemies_onscreen, info->level_name))
+                fb_trace("capture: gameplay candidate at fight frame %d (%d enemies on screen, level '%s')",
+                         capture_fight_frames, info->enemies_onscreen,
+                         info->level_name);
+            free(argb);
         }
     }
+    if ((capture_request_mask & (1u << CAP_STATE_GAMEPLAY)) &&
+        !(capture_done_mask & (1u << CAP_STATE_GAMEPLAY)) &&
+        info && info->gameplay_ready &&
+        capture_fight_frames >= 120 && capture_has(CAP_STATE_GAMEPLAY))
+    {
+        capture_done_mask |= 1u << CAP_STATE_GAMEPLAY;
+        fb_trace("capture: gameplay accepted after %d fight frames: %d enemies on screen, level '%s'",
+                 capture_fight_frames,
+                 capture_have_last_ready ? capture_last_ready.enemies_onscreen : info->enemies_onscreen,
+                 capture_have_last_ready ? capture_last_ready.level_name : info->level_name);
+    }
+
     /* --capture-force-gameover: once the gameplay candidate has been collected
      * (or the configured gameplay capture time elapsed), end the level as a
      * game over so the gameover capture can run without waiting for the bot to
-     * die. Reset the state/stability window before the transition. */
+     * die. Wait for a video snap to finish first (stop before game over). */
     if (opt_capture_force_gameover && !capture_force_gameover_sent &&
         (capture_request_mask & (1u << CAP_STATE_GAMEOVER)) &&
-        state == CAP_STATE_GAMEPLAY &&
-        ((capture_has(CAP_STATE_GAMEPLAY) &&
-          (capture_request_mask & (1u << CAP_STATE_GAMEPLAY))) ||
-         capture_gameplay_frames >= opt_capture_play_seconds * 60))
+        state == CAP_STATE_GAMEPLAY && info && info->in_gameplay_level &&
+        (((capture_request_mask & (1u << CAP_STATE_GAMEPLAY)) &&
+          (capture_done_mask & (1u << CAP_STATE_GAMEPLAY))) ||
+         (!(capture_request_mask & (1u << CAP_STATE_GAMEPLAY)) &&
+          capture_gameplay_frames >= opt_capture_play_seconds * 60)) &&
+        !auto_clip_pending())
     {
         capture_force_gameover_sent = 1;
         capture_force_gameover_frames = 0;
@@ -989,11 +1622,9 @@ static void auto_capture_tick(int state, int entities)
         fb_trace("capture: forcing gameover after %d gameplay frames (candidate=%d)",
                  capture_gameplay_frames, capture_has(CAP_STATE_GAMEPLAY));
     }
-    if (state == CAP_STATE_GAMEPLAY && capture_gameplay_frames >= opt_capture_play_seconds * 60 &&
-        capture_has(CAP_STATE_GAMEPLAY))
-        capture_done_mask |= 1u << CAP_STATE_GAMEPLAY;
-    else if ((state == CAP_STATE_STAGE || state == CAP_STATE_GAMEOVER) &&
-             capture_has(state))
+
+    if ((state == CAP_STATE_STAGE || state == CAP_STATE_GAMEOVER) &&
+        capture_has(state))
         /* Short stage menus and the game-over screen can disappear on the next
          * button press: the first collected candidate is the picture to keep. */
         capture_done_mask |= 1u << state;
@@ -1002,40 +1633,92 @@ static void auto_capture_tick(int state, int entities)
         capture_done_mask |= 1u << state;
 
     if ((capture_done_mask & capture_request_mask) == capture_request_mask)
-        finish_auto_capture();
-    else if ((capture_request_mask & (1u << CAP_STATE_GAMEOVER)) &&
-             (capture_done_mask & (capture_request_mask & ~(1u << CAP_STATE_GAMEOVER))) ==
-                 (capture_request_mask & ~(1u << CAP_STATE_GAMEOVER)) &&
-             ((capture_gameplay_frames >= opt_capture_play_seconds * 60 &&
-               capture_state_frames > opt_capture_gameover_timeout * 60) ||
-              (capture_force_gameover_sent &&
-               capture_force_gameover_frames > opt_capture_gameover_timeout * 60)))
     {
+        finish_auto_capture();
+        return;
+    }
+    if ((capture_request_mask & (1u << CAP_STATE_GAMEOVER)) &&
+        !auto_clip_pending() &&
+        (capture_done_mask & (capture_request_mask & ~(1u << CAP_STATE_GAMEOVER))) ==
+            (capture_request_mask & ~(1u << CAP_STATE_GAMEOVER)) &&
+        ((capture_gameplay_frames >= opt_capture_play_seconds * 60 &&
+          capture_state_frames > opt_capture_gameover_timeout * 60) ||
+         (capture_force_gameover_sent &&
+          capture_force_gameover_frames > opt_capture_gameover_timeout * 60)))
+    {
+        char cause[128];
+        snprintf(cause, sizeof(cause), "gameover did not occur within %d s",
+                 opt_capture_gameover_timeout);
         fprintf(stderr, "capture: gameover did not occur within %d s, saving available states\n",
                 opt_capture_gameover_timeout);
+        capture_record_failures(cause);
         finish_auto_capture();
+        return;
     }
-    else if (capture_total_frames > opt_capture_timeout * 60)
+    limit = capture_time_limit();
+    if (capture_total_frames > limit * 60)
     {
-        fprintf(stderr, "capture: timeout after %d s, saving available states\n",
-                opt_capture_timeout);
+        char cause[96];
+        fprintf(stderr, "capture: timeout after %d s, saving available states\n", limit);
+        snprintf(cause, sizeof(cause), "timeout after %d s", limit);
+        if (auto_clip_pending())
+        {
+            if (video_record_active())
+                record_stop_now();
+            auto_clip_started = 0;
+            auto_clip_done = 1;
+            fprintf(stderr, "record: auto-clip stopped at capture timeout\n");
+        }
+        capture_record_failures(cause);
         finish_auto_capture();
     }
 }
 
-static void auto_clip_tick(int state)
+static void auto_clip_finished_exit(void)
+{
+    if (!opt_capture_exit)
+        return;
+    if (!capture_request_mask || capture_finished)
+        quit = 1;
+}
+
+static void auto_clip_guard_gameover(int state, const fb_capture_info *info)
+{
+    int gameover;
+    if (!video_record_active() || !auto_clip_started || auto_clip_done)
+        return;
+    gameover = (state == CAP_STATE_GAMEOVER) ||
+               (info && info->state == FB_STATE_GAMEOVER);
+    if (!gameover)
+        return;
+    /* Stop before any game-over frame is written. */
+    record_stop_now();
+    auto_clip_started = 0;
+    auto_clip_done = 1;
+    fprintf(stderr, "record: auto-clip stopped before game over\n");
+    auto_clip_finished_exit();
+}
+
+static void auto_clip_tick(int state, const fb_capture_info *info)
 {
     if (opt_auto_clip_seconds <= 0 || auto_clip_done)
         return;
     if (!video_record_active())
     {
-        int trigger = opt_auto_clip_gameplay
-                          ? (state == CAP_STATE_GAMEPLAY && capture_gameplay_frames > 2 * 60)
-                          : (state == CAP_STATE_TITLE && engine_frames > 2 * 60);
+        int trigger;
+        if (opt_auto_clip_gameplay)
+            trigger = info && info->gameplay_ready && capture_gameplay_seen;
+        else
+            trigger = (state == CAP_STATE_TITLE && engine_frames > 2 * 60);
         if (trigger && record_start_now())
         {
             auto_clip_started = 1;
             auto_clip_frames = 0;
+            if (opt_auto_clip_gameplay && info)
+                fprintf(stderr, "record: auto-clip started in gameplay (%d enemies on screen, level '%s')\n",
+                        info->enemies_onscreen, info->level_name);
+            else
+                fprintf(stderr, "record: auto-clip started\n");
         }
     }
     else if (auto_clip_started)
@@ -1047,18 +1730,99 @@ static void auto_clip_tick(int state)
             auto_clip_started = 0;
             auto_clip_done = 1;
             fprintf(stderr, "record: auto-clip finished after %d s\n", opt_auto_clip_seconds);
-            if (opt_capture_exit)
-            {
-                /* Save the requested screenshots before quitting: the video snap can
-                 * finish before the screenshot states are complete, and the old direct
-                 * quit dropped title.png/gameplay.png from the capture folder. */
-                if (capture_request_mask && !capture_finished)
-                    finish_auto_capture();
-                else
-                    quit = 1;
-            }
+            auto_clip_finished_exit();
         }
     }
+}
+
+static void fill_capture_info_fallback(int state, int entities,
+                                       fb_capture_info *info)
+{
+    memset(info, 0, sizeof(*info));
+    info->state = state;
+    info->entities = entities;
+    info->level_loaded = (state == CAP_STATE_GAMEPLAY);
+    info->level_type = 0;
+    info->level_normal = (state == CAP_STATE_GAMEPLAY);
+    info->level_playable = (state == CAP_STATE_GAMEPLAY);
+    info->level_menu = 0;
+    info->level_intro = 0;
+    info->level_worldmap = 0;
+    info->level_training = 0;
+    info->level_entry_type = 0;
+    info->player_spawned = (state == CAP_STATE_GAMEPLAY && entities > 0);
+    info->player_controllable = info->player_spawned;
+    info->hud_visible = info->level_normal && info->player_spawned;
+    info->input_active = 0;
+    info->input_response = info->player_spawned; /* no detailed hook available */
+    info->in_gameplay_level = info->level_normal && info->player_spawned &&
+                              info->player_controllable && info->hud_visible;
+    info->enemies_alive = entities > 1 ? entities - 1 : 0;
+    info->enemies_visible = info->enemies_alive;
+    info->enemies_onscreen = info->enemies_alive;
+    info->real_fight = info->in_gameplay_level && info->enemies_onscreen >= 1;
+    info->gameplay_ready = info->real_fight;
+    snprintf(info->level_name, sizeof(info->level_name), "%s",
+             state == CAP_STATE_GAMEPLAY ? "capture-level" : "");
+}
+
+static void auto_play_timeout_tick(void)
+{
+    int limit;
+    if (capture_request_mask && !capture_finished)
+        return; /* handled by auto_capture_tick */
+    if (opt_auto_clip_seconds <= 0 || auto_clip_done)
+        return;
+    limit = capture_time_limit();
+    if (capture_total_frames <= limit * 60)
+        return;
+    fprintf(stderr, "record: auto-clip timeout after %d s (gameplay %s), stopping\n",
+            limit, capture_gameplay_seen ? "detected" : "not detected");
+    if (video_record_active())
+        record_stop_now();
+    auto_clip_started = 0;
+    auto_clip_done = 1;
+    if (opt_capture_exit)
+        quit = 1;
+}
+
+static void capture_auto_start_tick(void)
+{
+    unsigned pre_mask;
+    int wants_play;
+    if (capture_auto_start_on == 2)
+        return;
+    if (opt_auto_start)
+    {
+        capture_auto_start_on = 2;
+        return;
+    }
+    if (capture_auto_start_on == 1)
+    {
+        /* The navigation helper is only for getting through menus/custom menu
+         * levels; turn it off once the fight is reached so the engine does not
+         * auto-dismiss a game-over or ending screen before it is captured. */
+        if (capture_gameplay_seen)
+        {
+            fartsbor_set_auto_start(0);
+            capture_auto_start_on = 2;
+            fb_trace("capture: disabling engine auto-start after real gameplay started");
+        }
+        return;
+    }
+    wants_play = (capture_request_mask &
+                  ((1u << CAP_STATE_GAMEPLAY) | (1u << CAP_STATE_GAMEOVER))) != 0 ||
+                 (opt_auto_clip_seconds > 0 && opt_auto_clip_gameplay);
+    if (!wants_play)
+        return;
+    pre_mask = (1u << CAP_STATE_TITLE) | (1u << CAP_STATE_SELECT) |
+               (1u << CAP_STATE_STAGE);
+    if ((capture_request_mask & pre_mask & ~capture_done_mask) != 0)
+        return;
+    capture_auto_start_on = 1;
+    fartsbor_set_auto_start(1);
+    fb_trace("capture: enabling engine auto-start navigation (mask=0x%x done=0x%x)",
+             capture_request_mask, capture_done_mask);
 }
 
 static void process_engine_frame(void)
@@ -1067,23 +1831,43 @@ static void process_engine_frame(void)
     int state;
     const uint32_t *fb;
     int fw = 0, fh = 0;
+    fb_capture_info info;
+
     engine_frames++;
     state = fartsbor_engine_state(&entities);
+    if (!fartsbor_capture_info(&info))
+        fill_capture_info_fallback(state, entities, &info);
+    capture_track_info(&info);
     if ((capture_request_mask || auto_play_enabled) && engine_frames % 60 == 0)
-        fb_trace("capture: frame=%ld state=%d entities=%d", engine_frames, state, entities);
-    state_watch_tick(state);
+        fb_trace("capture: frame=%ld state=%d entities=%d ready=%d enemies=%d/%d visible=%d level='%s' scene=%d text=%d player=%d/%d hud=%d input=%d/%d playable=%d menu=%d intro=%d map=%d training=%d real=%d px=%.0f pz=%.0f",
+                 engine_frames, state, entities, info.gameplay_ready,
+                 info.enemies_onscreen, info.enemies_alive, info.enemies_visible,
+                 info.level_name, info.scene_active, info.text_active,
+                 info.player_spawned, info.player_controllable, info.hud_visible,
+                 info.input_active, info.input_response, info.level_playable,
+                 info.level_menu, info.level_intro, info.level_worldmap,
+                 info.level_training, info.real_fight, info.player_x, info.player_z);
+    state_watch_tick(state, &info);
+    capture_auto_start_tick();
     fb = fartsbor_native_frame(&fw, &fh);
-    gameplay_test_frame(state, entities, fb, fw, fh);
+    gameplay_test_frame(state, entities, fb, fw, fh, &info);
     if (gameplay_test_should_quit())
         quit = 1;
     if (gameplay_test_active() && !fartsbor_engine_loaded())
         gameplay_test_engine_exit(fartsbor_engine_exit_status());
     if (video_record_active() && !video_record_paused())
-        record_one_frame();
+    {
+        auto_clip_guard_gameover(state, &info);
+        if (video_record_active() && !video_record_paused())
+            record_one_frame();
+    }
     if (capture_request_mask && !capture_finished)
-        auto_capture_tick(state, entities);
+        auto_capture_tick(state, entities, &info);
     if (opt_auto_clip_seconds > 0)
-        auto_clip_tick(state);
+    {
+        auto_play_timeout_tick();
+        auto_clip_tick(state, &info);
+    }
 }
 
 static void update_menu_activate(void)
@@ -1194,6 +1978,200 @@ static void update_menu_confirm_yes(void)
     }
 }
 
+static int env_flag(const char *name);
+static void state_notice(const char *text, unsigned ms);
+
+/* ---------------------------------------- the "save states question" ---- */
+
+#define F1_ITEM_SAVE_QUESTION 6
+#define F1_ITEM_SAVE_RESET    7
+#define F1_ITEM_PADS          8
+#define F1_ITEM_UPDATES       9     /* three entries, Windows only */
+
+/* What this run did because of the question, for after the load. */
+static struct
+{
+    int used;               /* the save-state engine was tried */
+    int store;              /* write `after` when it has loaded */
+    int after;
+    int declined;           /* "no": remember the engine that really loads */
+    int recalled;           /* an earlier "yes" or "no" chose the engine */
+    char after_engine[SC_ENGINE_MAX];
+    int old_saves;          /* there were saves with the other engine */
+    char key[SC_KEY_MAX];
+    char engine[32], alternative[32];
+} sq;
+
+static void save_choice_file(char *out, size_t size)
+{
+    snprintf(out, size, "%s/%s", save_dir, SC_FILE_NAME);
+}
+
+/* Runs that nobody watches or that must behave the same every time. */
+static int save_question_automation(void)
+{
+    return opt_netplay || env_flag("ROMSETBOR_NETPLAY") ||
+           opt_attract || env_flag("ROMSETBOR_ATTRACT") ||
+           opt_replay || env_flag("ROMSETBOR_REPLAY") ||
+           capture_request_mask || opt_auto_capture[0] || opt_capture_exit ||
+           opt_capture_force_gameover || opt_auto_clip_seconds > 0 || opt_auto_clip_gameplay ||
+           opt_gameplay_test[0] || opt_gameplay_exit || opt_macro_test ||
+           getenv("ROMSETBOR_STATE_TEST") || getenv("ROMSETBOR_FF_TEST");
+}
+
+/* The key of this game in the choices file; 0 when nothing may be asked or
+ * remembered in this run. */
+static int save_question_key(const char *pak_path, const char *content_path, char *key, size_t size)
+{
+    if (save_question_automation() || !save_prompt_possible(window))
+    {
+        fb_trace("save question: not asked (automation or no visible window)");
+        return 0;
+    }
+    return sc_key(pak_path, content_path, key, size);
+}
+
+/* Called by the core before it chooses: an earlier answer is the user's choice
+ * of engine. */
+static int save_question_remembered(const char *pak_path, const char *content_path,
+                                    char *engine_name, size_t size)
+{
+    char file[1200];
+    int stored;
+
+    memset(&sq, 0, sizeof(sq));
+    if (!save_question_key(pak_path, content_path, sq.key, sizeof(sq.key)))
+        return 0;
+    save_choice_file(file, sizeof(file));
+    stored = sc_store_get(file, sq.key, engine_name, size);
+    if (stored != SC_YES && !(stored == SC_NO && opt_save_question != SC_ALWAYS))
+        return 0;
+    sq.recalled = 1;            /* if it stops loading, mark it as failed */
+    snprintf(sq.alternative, sizeof(sq.alternative), "%s", engine_name);
+    return 1;
+}
+
+/* Called by the core while loading (fb_host.h). 1: use the save-state engine,
+ * 0: keep the chosen one, -1: stop loading. */
+static int save_question_answer(const fb_save_question *q)
+{
+    char file[1200], old_engine[SC_ENGINE_MAX];
+    int stored, answer;
+
+    memset(&sq, 0, sizeof(sq));
+    if (!save_question_key(q->pak_path, q->content_path, sq.key, sizeof(sq.key)))
+        return 0;
+    save_choice_file(file, sizeof(file));
+    stored = sc_store_get(file, sq.key, old_engine, sizeof(old_engine));
+    snprintf(sq.engine, sizeof(sq.engine), "%s", q->engine);
+    snprintf(sq.alternative, sizeof(sq.alternative), "%s", q->alternative);
+    sq.old_saves = q->saves_engine && !q->saves_alternative;
+
+    if (stored == SC_FAILED || stored == SC_PENDING)
+    {
+        /* it did not load last time, or took the program down with it */
+        if (stored == SC_PENDING)
+            sc_store_put(file, sq.key, SC_FAILED, old_engine);
+        return 0;
+    }
+    /* a remembered engine that is still in this build was used before asking;
+     * a "yes" for one that is gone still means save states */
+    if (stored == SC_YES || opt_save_question == SC_ALWAYS)
+    {
+        sq.used = sq.store = 1;
+        if (stored == SC_NO)    /* "Always prefer" does not erase a "no" */
+        {
+            sq.after = SC_NO;
+            snprintf(sq.after_engine, sizeof(sq.after_engine), "%s", old_engine);
+        }
+        else
+        {
+            sq.after = SC_YES;
+            snprintf(sq.after_engine, sizeof(sq.after_engine), "%s", q->alternative);
+        }
+        sc_store_put(file, sq.key, SC_PENDING, q->alternative);
+        return 1;
+    }
+    if (stored == SC_NO || opt_save_question == SC_NEVER)
+        return 0;
+
+    answer = save_prompt_run(window, renderer, use_gl, q);
+    if (answer == SAVE_PROMPT_YES)
+    {
+        sq.used = sq.store = 1;
+        sq.after = SC_YES;
+        snprintf(sq.after_engine, sizeof(sq.after_engine), "%s", q->alternative);
+        sc_store_put(file, sq.key, SC_PENDING, q->alternative);
+        return 1;
+    }
+    if (answer == SAVE_PROMPT_NO)
+    {
+        sq.declined = 1;
+        sc_store_put(file, sq.key, SC_NO, q->engine);
+    }
+    if (answer == SAVE_PROMPT_QUIT)
+    {
+        quit = 1;
+        return -1;
+    }
+    return 0;
+}
+
+/* Records how the save-state engine did; loaded = the engine now running. */
+static void save_question_loaded(const char *loaded)
+{
+    char file[1200];
+
+    if (!sq.used && !sq.declined && !(sq.recalled && fartsbor_remembered_engine_failed()))
+        return;
+    save_choice_file(file, sizeof(file));
+    if (sq.recalled)
+    {
+        sc_store_put(file, sq.key, SC_FAILED, sq.alternative);
+        return;
+    }
+    if (sq.declined)
+    {
+        /* the chosen engine may not have loaded the game: pin the one that did */
+        if (loaded)
+            sc_store_put(file, sq.key, SC_NO, loaded);
+        return;
+    }
+    if (!loaded || strcmp(loaded, sq.alternative))
+    {
+        fb_trace("save question: engine %s could not load the game", sq.alternative);
+        sc_store_put(file, sq.key, SC_FAILED, sq.alternative);
+        return;
+    }
+    if (sq.store)
+        sc_store_put(file, sq.key, sq.after, sq.after_engine);
+    if (sq.old_saves)
+        snprintf(notice_text, sizeof(notice_text), "Using %s. Older saves stay with engine %s.",
+                 sq.alternative, sq.engine);
+    else
+        snprintf(notice_text, sizeof(notice_text), "Using %s. Saves are kept per engine.",
+                 sq.alternative);
+    fprintf(stderr, "[RomsetBOR] %s\n", notice_text);
+    notice_until = SDL_GetTicks() + 5000;
+}
+
+static const char *save_question_label(void)
+{
+    return opt_save_question == SC_ALWAYS ? "Always prefer" :
+           (opt_save_question == SC_NEVER ? "Never ask" : "Ask");
+}
+
+static void save_question_cycle(int dir)
+{
+    char msg[80];
+    opt_save_question = (opt_save_question + 3 + dir) % 3;
+    if (sc_config_set(opt_config, "save_state_question", sc_mode_name(opt_save_question)))
+        snprintf(msg, sizeof(msg), "Applies from the next game start");
+    else
+        snprintf(msg, sizeof(msg), "Setting could not be saved");
+    state_notice(msg, 2000);
+}
+
 /* ------------------------------------------------------- save states ---- */
 
 static void state_notice(const char *text, unsigned ms)
@@ -1206,7 +2184,12 @@ static void state_save_now(void)
 {
     char err[FB_STATE_MAX_ERR] = "";
     char msg[200];
-    if (!fb_state_save_slot(state_slot, err, sizeof(err)))
+    if (!fb_state_supported())
+    {
+        snprintf(err, sizeof(err), "Save states are not supported for engine %s",
+                 fartsbor_engine_id());
+    }
+    if (!fb_state_supported() || !fb_state_save_slot(state_slot, err, sizeof(err)))
     {
         snprintf(msg, sizeof(msg), "Save state %d failed: %s", state_slot,
                  err[0] ? err : "unavailable");
@@ -1225,7 +2208,12 @@ static void state_load_now(void)
 {
     char err[FB_STATE_MAX_ERR] = "";
     char msg[220];
-    if (!fb_state_load_slot(state_slot, err, sizeof(err)))
+    if (!fb_state_supported())
+    {
+        snprintf(err, sizeof(err), "Save states are not supported for engine %s",
+                 fartsbor_engine_id());
+    }
+    if (!fb_state_supported() || !fb_state_load_slot(state_slot, err, sizeof(err)))
     {
         snprintf(msg, sizeof(msg), "Load state %d refused: %s", state_slot,
                  err[0] ? err : "unavailable");
@@ -1238,6 +2226,16 @@ static void state_load_now(void)
     fprintf(stderr, "[RomsetBOR] %s\n", msg);
     fb_trace("[RomsetBOR] %s", msg);
     state_notice(msg, 2500);
+}
+
+static void rewind_unavailable_notice(void)
+{
+    char msg[120];
+    snprintf(msg, sizeof(msg), "Rewind is not available: engine %s has no save states",
+             fartsbor_engine_id());
+    fprintf(stderr, "[RomsetBOR] %s\n", msg);
+    fb_trace("[RomsetBOR] %s", msg);
+    state_notice(msg, 4000);
 }
 
 static void state_cycle_slot(int delta)
@@ -1282,12 +2280,12 @@ static void state_hash_log(const char *tag)
 static void state_test_parse(void)
 {
     const char *env = getenv("ROMSETBOR_STATE_TEST");
-    char buf[2048];
+    char buf[16384];
     char *tok, *save = NULL;
     if (!env || !env[0])
         return;
     snprintf(buf, sizeof(buf), "%s", env);
-    for (tok = strtok_r(buf, ";,", &save); tok && state_test_count < 64;
+    for (tok = strtok_r(buf, ";,", &save); tok && state_test_count < 1024;
          tok = strtok_r(NULL, ";,", &save))
     {
         char *p1, *p2;
@@ -1360,10 +2358,126 @@ static void state_test_run(long frame)
     }
 }
 
+static int ff_speed_cycle(int cur, int dir)
+{
+    if (cur <= 2)
+        return dir > 0 ? 4 : 8;
+    if (cur <= 4)
+        return dir > 0 ? 8 : 2;
+    return dir > 0 ? 2 : 4;
+}
+
+static void ff_log_event(const char *event, const char *reason)
+{
+    const char *rs = reason ? reason : "";
+    fprintf(stderr,
+            "ROMBOR_FASTFORWARD_JSON {\"event\":\"%s\",\"speed\":%d,\"toggle\":%d,"
+            "\"engine_frames\":%ld,\"host_frame\":%ld,\"ms\":%lu,\"reason\":\"%s\"}\n",
+            event ? event : "", opt_ff_speed, opt_ff_toggle, engine_frames,
+            g_host_frame, (unsigned long)SDL_GetTicks(), rs);
+    fb_trace("fast-forward event: %s speed=%dx toggle=%d engine_frames=%ld host_frame=%ld ms=%lu reason=%s",
+             event ? event : "", opt_ff_speed, opt_ff_toggle, engine_frames,
+             g_host_frame, (unsigned long)SDL_GetTicks(), rs[0] ? rs : "-");
+}
+
+static int env_flag(const char *name)
+{
+    const char *v = getenv(name);
+    if (!v || !v[0])
+        return 0;
+    return strcmp(v, "0") != 0 && strcmp(v, "off") != 0 &&
+           strcmp(v, "false") != 0;
+}
+
+/* Fast-forward is off in non-interactive/automated modes unless the user
+ * explicitly asks for it (--fast-forward-allow-automation / config). */
+static const char *fast_forward_block_reason(void)
+{
+    if (opt_ff_allow_automation)
+        return NULL;
+    if (opt_netplay || env_flag("ROMSETBOR_NETPLAY"))
+        return "netplay";
+    if (opt_attract || env_flag("ROMSETBOR_ATTRACT"))
+        return "attract";
+    if (opt_replay || env_flag("ROMSETBOR_REPLAY"))
+        return "replay";
+    if (gameplay_test_active())
+        return "gameplay-test";
+    if (capture_request_mask && !capture_finished)
+        return "capture";
+    if (auto_play_enabled)
+        return "automation";
+    if (opt_auto_clip_seconds > 0 && !auto_clip_done)
+        return "attract/auto-clip";
+    if (video_record_active())
+        return "recording";
+    if (fartsbor_replay_active())
+        return "engine-replay";
+    return NULL;
+}
+
+static void ff_test_parse(void)
+{
+    const char *env = getenv("ROMSETBOR_FF_TEST");
+    char buf[2048];
+    char *tok, *save = NULL;
+    if (!env || !env[0])
+        return;
+    snprintf(buf, sizeof(buf), "%s", env);
+    for (tok = strtok_r(buf, ";,", &save); tok && ff_test_count < FF_TEST_MAX_STEPS;
+         tok = strtok_r(NULL, ";,", &save))
+    {
+        char *p1, *p2;
+        ff_test_step *s = &ff_test_steps[ff_test_count];
+        memset(s, 0, sizeof(*s));
+        p1 = strchr(tok, ':');
+        if (!p1)
+            continue;
+        *p1++ = 0;
+        s->frame = atol(tok);
+        p2 = strchr(p1, ':');
+        if (p2)
+        {
+            *p2++ = 0;
+            s->arg = atoi(p2);
+        }
+        snprintf(s->op, sizeof(s->op), "%s", p1);
+        ff_test_count++;
+    }
+    if (ff_test_count)
+        fprintf(stderr, "[RomsetBOR] fast-forward test script: %d step(s)\n",
+                ff_test_count);
+}
+
+static void ff_test_run(long frame)
+{
+    int i;
+    for (i = 0; i < ff_test_count; i++)
+    {
+        ff_test_step *s = &ff_test_steps[i];
+        if (s->done || frame < s->frame)
+            continue;
+        s->done = 1;
+        if (!strcmp(s->op, "hold_on"))
+            ff_test_hold = 1;
+        else if (!strcmp(s->op, "hold_off"))
+            ff_test_hold = 0;
+        else if (!strcmp(s->op, "speed"))
+        {
+            opt_ff_speed = s->arg <= 2 ? 2 : (s->arg <= 4 ? 4 : 8);
+            ff_log_event("speed", "test");
+        }
+        else if (!strcmp(s->op, "mark"))
+            ff_log_event("mark", "test");
+        else if (!strcmp(s->op, "quit"))
+            quit = 1;
+    }
+}
+
 static int f1_menu_count(void)
 {
     int updates = ROMSETBOR_SELF_UPDATE && !su_is_studio_launch();
-    return 4 + (updates ? 3 : 0);
+    return F1_ITEM_UPDATES + (updates ? 3 : 0);
 }
 
 static void f1_menu_label(int i, char *out, size_t out_size)
@@ -1374,8 +2488,15 @@ static void f1_menu_label(int i, char *out, size_t out_size)
     case 1: snprintf(out, out_size, "Load state (F7) slot %d", state_slot); break;
     case 2: snprintf(out, out_size, "State slot: %d (F6)", state_slot); break;
     case 3: snprintf(out, out_size, "Rewind: %s", opt_rewind ? "ON" : "OFF"); break;
-    case 4: snprintf(out, out_size, "Check for updates"); break;
-    case 5: snprintf(out, out_size, "Check at startup: %s",
+    case 4: snprintf(out, out_size, "Fast-forward speed: %dx", opt_ff_speed); break;
+    case 5: snprintf(out, out_size, "Move list"); break;
+    case F1_ITEM_SAVE_QUESTION:
+        snprintf(out, out_size, "Save-state question: %s", save_question_label());
+        break;
+    case F1_ITEM_SAVE_RESET: snprintf(out, out_size, "Reset save-state choices"); break;
+    case F1_ITEM_PADS: snprintf(out, out_size, "Gamepad shortcuts"); break;
+    case F1_ITEM_UPDATES: snprintf(out, out_size, "Check for updates"); break;
+    case F1_ITEM_UPDATES + 1: snprintf(out, out_size, "Check at startup: %s",
                      opt_check_updates_at_startup ? "ON" : "OFF"); break;
     default:
     {
@@ -1408,12 +2529,54 @@ static void f1_menu_activate(int i)
     {
         opt_rewind = !opt_rewind;
         fb_state_rewind_set_enabled(opt_rewind);
-        state_notice(opt_rewind ? "Rewind ON" : "Rewind OFF", 1800);
+        if (opt_rewind && !fb_state_supported())
+            rewind_unavailable_notice();
+        else
+            state_notice(opt_rewind ? "Rewind ON" : "Rewind OFF", 1800);
         fb_trace("[RomsetBOR] rewind %s", opt_rewind ? "on" : "off");
     }
-    else if (i >= 4)
+    else if (i == 4)
     {
-        update_menu_selected = i - 4;
+        opt_ff_speed = ff_speed_cycle(opt_ff_speed, 1);
+        {
+            char msg[64];
+            snprintf(msg, sizeof(msg), "Fast-forward speed: %dx", opt_ff_speed);
+            state_notice(msg, 1800);
+        }
+        ff_log_event("speed", "menu");
+    }
+    else if (i == 5)
+    {
+        f1_page = 1;
+        f1_move_scroll = 0;
+        f1_move_char = 0;
+        f1_load_info();
+        refresh_move_list();
+        f1_initial_character();
+        f1_build_movelist_lines();
+        fb_trace("F1 move list page: info=%d chars=%d lines=%d key='%s'",
+                 f1_info_loaded && f1_info.char_count > 0, f1_info.char_count,
+                 f1_line_count, f1_key);
+    }
+    else if (i == F1_ITEM_SAVE_QUESTION)
+    {
+        save_question_cycle(1);
+    }
+    else if (i == F1_ITEM_SAVE_RESET)
+    {
+        char file[1200];
+        save_choice_file(file, sizeof(file));
+        state_notice(sc_store_reset(file) ? "Save-state choices forgotten"
+                                          : "Could not reset the choices", 2000);
+    }
+    else if (i == F1_ITEM_PADS)
+    {
+        f1_page = 2;
+        hk_page_open();
+    }
+    else if (i >= F1_ITEM_UPDATES)
+    {
+        update_menu_selected = i - F1_ITEM_UPDATES;
         update_menu_activate();
     }
 }
@@ -1422,6 +2585,58 @@ static void f1_menu_activate(int i)
 static int f1_menu_key(SDL_Keycode sym)
 {
     int n = f1_menu_count();
+    if (f1_page == 2)
+    {
+        if (sym != SDLK_UP && sym != SDLK_DOWN && sym != SDLK_LEFT && sym != SDLK_RIGHT &&
+            sym != SDLK_RETURN && sym != SDLK_KP_ENTER && sym != SDLK_SPACE &&
+            sym != SDLK_DELETE && sym != SDLK_BACKSPACE)
+            return 0;                   /* function keys keep working */
+        if (!hk_page_key(sym))
+        {
+            f1_page = 0;
+            f1_selected = F1_ITEM_PADS;
+        }
+        return 1;
+    }
+    if (f1_page == 1)
+    {
+        int visible = 20;
+        if (tex_h > 0)
+        {
+            visible = (tex_h - 24) / 8;
+            if (visible < 4) visible = 4;
+        }
+        if (sym == SDLK_UP) { f1_move_scroll--; f1_clamp_scroll(visible); return 1; }
+        if (sym == SDLK_DOWN) { f1_move_scroll++; f1_clamp_scroll(visible); return 1; }
+        if (sym == SDLK_PAGEUP) { f1_move_scroll -= visible; f1_clamp_scroll(visible); return 1; }
+        if (sym == SDLK_PAGEDOWN) { f1_move_scroll += visible; f1_clamp_scroll(visible); return 1; }
+        if (sym == SDLK_HOME) { f1_move_scroll = 0; return 1; }
+        if (sym == SDLK_END) { f1_move_scroll = f1_line_count; f1_clamp_scroll(visible); return 1; }
+        if (sym == SDLK_LEFT || sym == SDLK_RIGHT)
+        {
+            if (f1_info_loaded && f1_info.char_count > 1)
+            {
+                f1_move_char += (sym == SDLK_RIGHT) ? 1 : -1;
+                if (f1_move_char < 0) f1_move_char = f1_info.char_count - 1;
+                if (f1_move_char >= f1_info.char_count) f1_move_char = 0;
+                f1_build_movelist_lines();
+            }
+            else if (!f1_info_loaded)
+            {
+                overlay_player = (overlay_player + (sym == SDLK_RIGHT ? 1 : 3)) % 4;
+                refresh_move_list();
+                f1_build_movelist_lines();
+            }
+            return 1;
+        }
+        if (sym == SDLK_RETURN || sym == SDLK_KP_ENTER || sym == SDLK_BACKSPACE)
+        {
+            f1_page = 0;
+            f1_selected = 0;
+            return 1;
+        }
+        return 1;
+    }
     if (sym == SDLK_UP)
     {
         f1_selected = (f1_selected + n - 1) % n;
@@ -1436,8 +2651,20 @@ static int f1_menu_key(SDL_Keycode sym)
     {
         if (f1_selected == 2)
             state_cycle_slot(sym == SDLK_RIGHT ? 1 : -1);
+        else if (f1_selected == 4)
+        {
+            opt_ff_speed = ff_speed_cycle(opt_ff_speed, sym == SDLK_RIGHT ? 1 : -1);
+            {
+                char msg[64];
+                snprintf(msg, sizeof(msg), "Fast-forward speed: %dx", opt_ff_speed);
+                state_notice(msg, 1800);
+            }
+            ff_log_event("speed", "menu");
+        }
         else if (f1_selected == 3)
             f1_menu_activate(3);
+        else if (f1_selected == F1_ITEM_SAVE_QUESTION)
+            save_question_cycle(sym == SDLK_RIGHT ? 1 : -1);
         return 1;
     }
     if (sym == SDLK_RETURN || sym == SDLK_KP_ENTER || sym == SDLK_SPACE)
@@ -1510,6 +2737,191 @@ static int update_menu_key(SDL_Keycode sym)
     return 1;
 }
 
+/* What a function key or its gamepad shortcut does (F1-F12). */
+static void host_action(int function)
+{
+    switch (function)
+    {
+    case HK_MENU:
+    {
+        int was_ff = ff_active;
+        overlay_moves = !overlay_moves;
+        update_menu_page = UM_PAGE_MENU;
+        f1_selected = 0;
+        f1_page = 0;
+        f1_move_scroll = 0;
+        if (overlay_moves)
+        {
+            ff_latched = 0;
+            ff_prev = 0;
+            ff_active = 0;
+            if (was_ff)
+                ff_log_event("off", "menu");
+            refresh_move_list();
+        }
+
+        break;
+    }
+    case HK_INPUTS:
+        overlay_inputs = !overlay_inputs;
+        break;
+    case HK_SAVE:
+        state_save_now();
+        fb_trace("hotkey F5: save state slot %d", state_slot);
+        break;
+    case HK_SLOT:
+        state_cycle_slot(1);
+        fb_trace("hotkey F6: state slot %d", state_slot);
+        break;
+    case HK_LOAD:
+        state_load_now();
+        fb_trace("hotkey F7: load state slot %d", state_slot);
+        break;
+    case HK_RECORD:
+        record_toggle();
+        fb_trace("hotkey F9: recording %s", video_record_active() ? "on" : "off");
+        break;
+    case HK_SCREENSHOT:
+        do_manual_screenshot();
+        fb_trace("hotkey F12: screenshot");
+        break;
+    case HK_FULLSCREEN:
+        toggle_fullscreen();
+        fb_trace("hotkey F11: fullscreen");
+        break;
+    case HK_SHADER_NEXT:
+    {
+        if (use_gl)
+        {
+            char name[128] = "";
+            char err[512] = "";
+            if (gl_video_cycle_preset(name, sizeof(name), err, sizeof(err)))
+                snprintf(notice_text, sizeof(notice_text), "Shader: %s", name);
+            else
+                snprintf(notice_text, sizeof(notice_text), "Shader failed: %s", err);
+            fb_trace("hotkey F3: %s", notice_text);
+        }
+        else
+        {
+            snprintf(notice_text, sizeof(notice_text),
+                     "Shaders need --video-driver gl");
+            fb_trace("hotkey F3: no GL renderer");
+        }
+        notice_until = SDL_GetTicks() + 2500;
+
+        break;
+    }
+    case HK_SHADER_TOGGLE:
+    {
+        if (use_gl)
+        {
+            shader_enabled = !shader_enabled;
+            gl_video_set_enabled(shader_enabled);
+            snprintf(notice_text, sizeof(notice_text), "Shader %s",
+                     shader_enabled ? "ON" : "OFF");
+            fb_trace("hotkey F4: shader %s", shader_enabled ? "on" : "off");
+        }
+        else
+        {
+            snprintf(notice_text, sizeof(notice_text),
+                     "Shaders unavailable with the SDL renderer");
+            fb_trace("hotkey F4: no GL renderer");
+        }
+        notice_until = SDL_GetTicks() + 2000;
+
+        break;
+    }
+    default:
+        break;
+    }
+}
+
+/* Gamepad shortcuts and, while F1 is open, pad navigation. */
+static void handle_pads(void)
+{
+    static int was_open;
+    unsigned pressed, nav;
+    const char *hint;
+    int f;
+
+    ob_input_refresh();
+    hk_update(overlay_moves);
+    pressed = hk_pressed();
+    nav = hk_nav();
+    for (f = 0; f < HK_COUNT; f++)
+    {
+        if (!(pressed & (1u << f)))
+            continue;
+        fprintf(stderr, "[RomsetBOR] gamepad: %s\n", hk_name(f));
+        if (f == HK_QUIT)
+        {
+            if (opt_quick_exit)
+                fartsbor_force_quick_exit();
+            quit = 1;
+        }
+        else if (f == HK_REWIND)
+        {
+            if (!opt_rewind)
+                state_notice("Rewind is off (turn it on in the F1 menu)", 2500);
+        }
+        else if (f != HK_FAST_FORWARD)      /* held: read in the main loop */
+            host_action(f);
+    }
+    if ((hint = hk_hold_hint()) != NULL)
+        state_notice(hint, 150);
+
+    if (nav)
+        f1_pad_used = 1;
+    if (overlay_moves && nav && !quit)
+    {
+        if (update_menu_page == UM_PAGE_MENU && f1_page == 2)
+        {
+            if (nav & HK_NAV_CLOSE)
+            {
+                if (!hk_page_capturing())
+                    host_action(HK_MENU);
+            }
+            else if (!hk_page_nav(nav))
+            {
+                f1_page = 0;
+                f1_selected = F1_ITEM_PADS;
+            }
+        }
+        else
+        {
+            static const struct { unsigned nav; SDL_Keycode sym; } keys[] = {
+                { HK_NAV_UP, SDLK_UP }, { HK_NAV_DOWN, SDLK_DOWN },
+                { HK_NAV_LEFT, SDLK_LEFT }, { HK_NAV_RIGHT, SDLK_RIGHT },
+                { HK_NAV_PAGEUP, SDLK_PAGEUP }, { HK_NAV_PAGEDOWN, SDLK_PAGEDOWN },
+                { HK_NAV_OK, SDLK_RETURN }
+            };
+            int i;
+            for (i = 0; i < (int)(sizeof(keys) / sizeof(keys[0])) && overlay_moves; i++)
+            {
+                if (!(nav & keys[i].nav))
+                    continue;
+                if (update_menu_page == UM_PAGE_MENU)
+                    f1_menu_key(keys[i].sym);
+                else
+                    update_menu_key(keys[i].sym);
+            }
+            if (nav & (HK_NAV_BACK | HK_NAV_CLOSE))
+            {
+                if (overlay_moves && update_menu_page != UM_PAGE_MENU)
+                    update_menu_key(SDLK_ESCAPE);
+                else if (overlay_moves && f1_page == 1 && (nav & HK_NAV_BACK))
+                    f1_menu_key(SDLK_BACKSPACE);
+                else if (overlay_moves)
+                    host_action(HK_MENU);
+            }
+        }
+    }
+    /* a button used in the menu must not reach the game as it resumes */
+    if (was_open != overlay_moves)
+        hk_latch();
+    was_open = overlay_moves;
+}
+
 static void handle_events(void)
 {
     SDL_Event e;
@@ -1525,14 +2937,27 @@ static void handle_events(void)
         case SDL_KEYDOWN:
             if (e.key.repeat)
                 break;
-            if (opt_quick_exit && e.key.keysym.sym == quick_exit_keycode)
+            f1_pad_used = 0;
+            if (overlay_moves && f1_page == 2 && hk_page_capturing())
+                hk_page_key(e.key.keysym.sym);      /* only Esc does anything */
+            else if (opt_quick_exit && e.key.keysym.sym == quick_exit_keycode)
             {
                 fartsbor_force_quick_exit();
                 quit = 1;
             }
             else if (e.key.keysym.sym == SDLK_ESCAPE)
             {
-                if (overlay_moves && !su_is_studio_launch() &&
+                if (overlay_moves && f1_page == 1)
+                {
+                    f1_page = 0;
+                    f1_selected = 0;
+                }
+                else if (overlay_moves && f1_page == 2)
+                {
+                    f1_page = 0;
+                    f1_selected = F1_ITEM_PADS;
+                }
+                else if (overlay_moves && !su_is_studio_launch() &&
                     update_menu_page != UM_PAGE_MENU)
                     update_menu_page = UM_PAGE_MENU;
                 else
@@ -1540,32 +2965,17 @@ static void handle_events(void)
             }
             else if (e.key.keysym.sym == SDLK_F11 ||
                      (e.key.keysym.sym == SDLK_RETURN && (e.key.keysym.mod & KMOD_ALT)))
-                toggle_fullscreen();
+                host_action(HK_FULLSCREEN);
             else if (e.key.keysym.sym == SDLK_F1)
-            {
-                overlay_moves = !overlay_moves;
-                update_menu_page = UM_PAGE_MENU;
-                f1_selected = 0;
-                if (overlay_moves)
-                    refresh_move_list();
-            }
+                host_action(HK_MENU);
             else if (e.key.keysym.sym == SDLK_F2)
-                overlay_inputs = !overlay_inputs;
+                host_action(HK_INPUTS);
             else if (e.key.keysym.sym == SDLK_F5)
-            {
-                state_save_now();
-                fb_trace("hotkey F5: save state slot %d", state_slot);
-            }
+                host_action(HK_SAVE);
             else if (e.key.keysym.sym == SDLK_F6)
-            {
-                state_cycle_slot(1);
-                fb_trace("hotkey F6: state slot %d", state_slot);
-            }
+                host_action(HK_SLOT);
             else if (e.key.keysym.sym == SDLK_F7)
-            {
-                state_load_now();
-                fb_trace("hotkey F7: load state slot %d", state_slot);
-            }
+                host_action(HK_LOAD);
             else if (overlay_moves &&
                      (update_menu_page == UM_PAGE_MENU
                           ? f1_menu_key(e.key.keysym.sym)
@@ -1574,58 +2984,24 @@ static void handle_events(void)
                 /* consumed by the F1 options menu */
             }
             else if (e.key.keysym.sym == SDLK_F9)
-            {
-                record_toggle();
-                fb_trace("hotkey F9: recording %s", video_record_active() ? "on" : "off");
-            }
+                host_action(HK_RECORD);
             else if (e.key.keysym.sym == SDLK_F12)
-            {
-                do_manual_screenshot();
-                fb_trace("hotkey F12: screenshot");
-            }
+                host_action(HK_SCREENSHOT);
             else if (e.key.keysym.sym == SDLK_F3)
-            {
-                if (use_gl)
-                {
-                    char name[128] = "";
-                    char err[512] = "";
-                    if (gl_video_cycle_preset(name, sizeof(name), err, sizeof(err)))
-                        snprintf(notice_text, sizeof(notice_text), "Shader: %s", name);
-                    else
-                        snprintf(notice_text, sizeof(notice_text), "Shader failed: %s", err);
-                    fb_trace("hotkey F3: %s", notice_text);
-                }
-                else
-                {
-                    snprintf(notice_text, sizeof(notice_text),
-                             "Shaders need --video-driver gl");
-                    fb_trace("hotkey F3: no GL renderer");
-                }
-                notice_until = SDL_GetTicks() + 2500;
-            }
+                host_action(HK_SHADER_NEXT);
             else if (e.key.keysym.sym == SDLK_F4)
-            {
-                if (use_gl)
-                {
-                    shader_enabled = !shader_enabled;
-                    gl_video_set_enabled(shader_enabled);
-                    snprintf(notice_text, sizeof(notice_text), "Shader %s",
-                             shader_enabled ? "ON" : "OFF");
-                    fb_trace("hotkey F4: shader %s", shader_enabled ? "on" : "off");
-                }
-                else
-                {
-                    snprintf(notice_text, sizeof(notice_text),
-                             "Shaders unavailable with the SDL renderer");
-                    fb_trace("hotkey F4: no GL renderer");
-                }
-                notice_until = SDL_GetTicks() + 2000;
-            }
+                host_action(HK_SHADER_TOGGLE);
             else if (overlay_moves && e.key.keysym.sym >= SDLK_1 &&
                      e.key.keysym.sym <= SDLK_4)
             {
                 overlay_player = (int)(e.key.keysym.sym - SDLK_1);
                 refresh_move_list();
+                if (f1_page == 1)
+                {
+                    f1_load_info();
+                    f1_initial_character();
+                    f1_build_movelist_lines();
+                }
             }
             break;
         default:
@@ -1717,6 +3093,7 @@ static void draw_update_overlay(void)
             BODY_APPEND("Release notes:\n%s\n",
                         update_menu_check.release.notes[0] ?
                             update_menu_check.release.notes : "(none)");
+            BODY_APPEND("Save states (F5/F7) from this version will not load after updating. In-game saves and high scores are kept.\n");
             BODY_APPEND("Download and install this update?\n");
             BODY_APPEND("%s Yes    %s No\n",
                         update_menu_yes ? ">" : " ", update_menu_yes ? " " : ">");
@@ -1755,12 +3132,44 @@ static void draw_update_overlay(void)
     }
 }
 
+static void draw_ff_triangle(int x, int y, int w, int h, uint32_t color)
+{
+    int row;
+    for (row = 0; row < h; row++)
+    {
+        int d = row < h / 2 ? row : h - 1 - row;
+        int len = (w * (d + 1)) / (h / 2 + 1);
+        if (len < 1)
+            len = 1;
+        ob_overlay_rect(&overlay, x, y + row, len, 1, color);
+    }
+}
+
+static void draw_ff_indicator(void)
+{
+    char label[16];
+    int text_w, box_w, x, y = 4;
+
+    if (!ff_active)
+        return;
+    snprintf(label, sizeof(label), "%dx", opt_ff_speed);
+    text_w = ob_overlay_text_width(label, 1);
+    box_w = 8 + 12 + 5 + text_w + 8;
+    x = tex_w - box_w - 6;
+    if (x < 4)
+        x = 4;
+    ob_overlay_rect(&overlay, x, y, box_w, 18, 0xE0000000);
+    draw_ff_triangle(x + 8, y + 5, 5, 8, 0xFFFFFF60);
+    draw_ff_triangle(x + 14, y + 5, 5, 8, 0xFFFFFF60);
+    ob_overlay_text(&overlay, x + 25, y + 6, label, 0xFFFFFFFF, 1);
+}
+
 static void draw_overlays(void)
 {
     int p;
     int notice = notice_until && SDL_GetTicks() < notice_until;
 
-    if (!overlay_moves && !overlay_inputs && !notice)
+    if (!overlay_moves && !overlay_inputs && !notice && !ff_active)
         return;
     if (overlay.width != tex_w || overlay.height != tex_h ||
         (!use_gl && !overlay.texture))
@@ -1771,6 +3180,39 @@ static void draw_overlays(void)
 
     if (overlay_moves)
     {
+        if (f1_page == 1)
+        {
+            int visible = (tex_h - 24) / 8;
+            int y, count, i;
+            if (visible < 3) visible = 3;
+            f1_clamp_scroll(visible);
+            ob_overlay_rect(&overlay, 4, 4, tex_w - 8, tex_h - 8, 0xE0000000);
+            ob_overlay_text(&overlay, 10, 8, f1_title, 0xFFFFFF60, 1);
+            y = 20;
+            count = f1_line_count - f1_move_scroll;
+            if (count > visible) count = visible;
+            for (i = 0; i < count; i++)
+            {
+                const char *ln = f1_lines[f1_move_scroll + i];
+                uint32_t color = 0xFFFFFFFF;
+                if (ln[0] == ' ' && strstr(ln, "?")) color = 0xFFFFD070;
+                if (strstr(ln, " ?")) color = 0xFFFFD070;
+                ob_overlay_text(&overlay, 8, y + i * 8, ln, color, 1);
+            }
+            if (f1_line_count > visible)
+            {
+                char s[64];
+                int first = f1_move_scroll + 1;
+                int last = f1_move_scroll + count;
+                snprintf(s, sizeof(s), "%d-%d/%d", first, last, f1_line_count);
+                ob_overlay_text(&overlay, tex_w - 10 - ob_overlay_text_width(s, 1),
+                                tex_h - 12, s, 0xFFFFFF60, 1);
+            }
+        }
+        else if (f1_page == 2)
+            hk_page_draw(&overlay, tex_w, tex_h);
+        else
+        {
         int entries = f1_menu_count();
         int y = 4;
         int i;
@@ -1780,7 +3222,8 @@ static void draw_overlays(void)
 
         ob_overlay_rect(&overlay, 4, 4, tex_w - 8, box_h, 0xE0000000);
         ob_overlay_text(&overlay, 10, 8,
-                        "F1 OPTIONS  Up/Down: select  Enter: activate  F1: resume",
+                        f1_pad_used ? "F1 OPTIONS  D-pad  A: choose  B: resume"
+                                    : "F1 OPTIONS  Up/Down  Enter: choose  F1: resume",
                         0xFFFFFF60, 1);
         for (i = 0; i < entries; i++)
         {
@@ -1797,11 +3240,30 @@ static void draw_overlays(void)
                 lines++;
         }
         y = 4 + box_h + 4;
-        ob_overlay_rect(&overlay, 4, y, tex_w - 8, (lines + 2) * 8 + 8, 0xC8000000);
-        ob_overlay_text(&overlay, 10, y + 4,
-                        "MOVE LIST (F1: resume)  player 1-4: select",
-                        0xFFFFFF60, 1);
-        ob_overlay_text(&overlay, 10, y + 14, move_text, 0xFFFFFFFF, 1);
+        {
+            /* only the lines that fit; the "Move list" entry shows all */
+            char shown[sizeof(move_text)];
+            int room = (tex_h - y - 18) / 8, used = 0;
+            size_t k;
+            snprintf(shown, sizeof(shown), "%s", move_text);
+            for (k = 0; shown[k]; k++)
+                if (shown[k] == '\n' && ++used >= room)
+                {
+                    shown[k] = 0;
+                    break;
+                }
+            if (lines + 2 > room + 2)
+                lines = room - 2;
+            if (room > 0)
+            {
+                ob_overlay_rect(&overlay, 4, y, tex_w - 8, (lines + 2) * 8 + 8, 0xC8000000);
+                ob_overlay_text(&overlay, 10, y + 4,
+                                "MOVE LIST (F1: resume)  player 1-4: select",
+                                0xFFFFFF60, 1);
+                ob_overlay_text(&overlay, 10, y + 14, shown, 0xFFFFFFFF, 1);
+            }
+        }
+        }
     }
     draw_update_overlay();
 
@@ -1826,6 +3288,8 @@ static void draw_overlays(void)
         ob_overlay_rect(&overlay, 4, 4, tw, 16, 0xE0000000);
         ob_overlay_text(&overlay, 10, 9, notice_text, 0xFFFFFF80, 1);
     }
+
+    draw_ff_indicator();
 
     if (use_gl)
     {
@@ -1884,6 +3348,27 @@ static int set_option(const char *key0, const char *value)
 
     if (!strcmp(key, "engine"))
         snprintf(opt_engine, sizeof(opt_engine), "%s", value);
+    else if (!strcmp(key, "known_games"))
+        opt_known_games = bool_value(value);
+    else if (!strcmp(key, "no_known_games"))
+        opt_known_games = !bool_value(value);
+    else if (!strcmp(key, "save_state_question"))
+    {
+        int mode = sc_mode_parse(value);
+        if (mode < 0)
+            fprintf(stderr, "warning: save_state_question must be ask, always or never, not '%s'\n",
+                    value);
+        else
+            opt_save_question = mode;
+    }
+    else if (!strncmp(key, "pad_", 4))
+        hk_config_set(key, value);
+    else if (!strcmp(key, "netplay"))
+        opt_netplay = bool_value(value);
+    else if (!strcmp(key, "attract"))
+        opt_attract = bool_value(value);
+    else if (!strcmp(key, "replay"))
+        opt_replay = bool_value(value);
     else if (!strcmp(key, "fullscreen"))
         opt_fullscreen = bool_value(value);
     else if (!strcmp(key, "scale"))
@@ -1906,15 +3391,19 @@ static int set_option(const char *key0, const char *value)
         opt_auto_start = bool_value(value);
     else if (!strcmp(key, "fast_forward_key") || !strcmp(key, "ff_key"))
         snprintf(opt_ff_key, sizeof(opt_ff_key), "%s", value);
-    else if (!strcmp(key, "ff_speed") || !strcmp(key, "fast_forward_speed"))
+    else if (!strcmp(key, "ff_speed") || !strcmp(key, "fast_forward_speed") ||
+             !strcmp(key, "fastforward_speed"))
     {
         int n = atoi(value);
-        if (n < 2) n = 2;
-        if (n > 8) n = 8;
-        opt_ff_speed = n;
+        opt_ff_speed = n <= 2 ? 2 : (n <= 4 ? 4 : 8);
     }
     else if (!strcmp(key, "ff_toggle") || !strcmp(key, "fast_forward_toggle"))
         opt_ff_toggle = bool_value(value);
+    else if (!strcmp(key, "fast_forward_allow_automation") ||
+             !strcmp(key, "allow_fast_forward") ||
+             !strcmp(key, "ff_allow_automation") ||
+             !strcmp(key, "fast_forward_always"))
+        opt_ff_allow_automation = bool_value(value);
     else if (!strcmp(key, "quick_exit"))
         opt_quick_exit = bool_value(value);
     else if (!strcmp(key, "quick_exit_key"))
@@ -1951,6 +3440,8 @@ static int set_option(const char *key0, const char *value)
         snprintf(opt_cheat_status, sizeof(opt_cheat_status), "%s", value);
     else if (!strcmp(key, "macros") || !strcmp(key, "macro_file") || !strcmp(key, "macros_file"))
         snprintf(opt_macros, sizeof(opt_macros), "%s", value);
+    else if (!strcmp(key, "gameinfo_dir") || !strcmp(key, "game_info_dir"))
+        snprintf(opt_gameinfo_dir, sizeof(opt_gameinfo_dir), "%s", value);
     else if (!strcmp(key, "macro_test"))
         opt_macro_test = bool_value(value);
     else if (!strcmp(key, "translation") || !strcmp(key, "translation_file"))
@@ -1981,6 +3472,7 @@ static int set_option(const char *key0, const char *value)
     else if (!strcmp(key, "capture_timeout"))
     {
         int n = atoi(value);
+        opt_capture_timeout_set = 1;
         if (n > 0)
         {
             opt_capture_timeout = n;
@@ -1991,6 +3483,11 @@ static int set_option(const char *key0, const char *value)
             opt_capture_timeout = 90;
             opt_capture_gameover_timeout = 30;
         }
+    }
+    else if (!strcmp(key, "capture_max_seconds"))
+    {
+        int n = atoi(value);
+        opt_capture_max_seconds = n > 0 ? n : 180;
     }
     else if (!strcmp(key, "capture_force_gameover"))
         opt_capture_force_gameover = bool_value(value);
@@ -2301,6 +3798,173 @@ static void resolve_ffmpeg(void)
 
 /* ----------------------------------------------------------------- main */
 
+#ifdef _WIN32
+/* Recover the real Unicode command line on Windows.  The MinGW C runtime
+ * converts argv through the active ANSI code page, which turns characters
+ * outside it (for example U+00B4 in a game name on a Greek/CP1253 system)
+ * into a different byte or a path separator.  Convert representable args
+ * through the ANSI code page as before, and use the 8.3 short path for
+ * existing non-ANSI paths so the narrow file APIs used by the engines and
+ * core still reach the right file. */
+static char *win_argv_narrow_one(const wchar_t *w)
+{
+    int need, used_default = 0;
+    char *out;
+    need = WideCharToMultiByte(CP_ACP, WC_NO_BEST_FIT_CHARS, w, -1, NULL, 0,
+                               NULL, &used_default);
+    if (need > 0 && !used_default)
+    {
+        out = (char *)malloc((size_t)need);
+        if (out &&
+            WideCharToMultiByte(CP_ACP, WC_NO_BEST_FIT_CHARS, w, -1, out, need,
+                                NULL, NULL) > 0)
+            return out;
+        free(out);
+    }
+    {
+        DWORD n = GetShortPathNameW(w, NULL, 0);
+        if (n > 0)
+        {
+            wchar_t *sw = (wchar_t *)malloc((size_t)n * sizeof(wchar_t));
+            if (sw && GetShortPathNameW(w, sw, n) > 0)
+            {
+                need = WideCharToMultiByte(CP_ACP, 0, sw, -1, NULL, 0, NULL, NULL);
+                if (need > 0)
+                {
+                    out = (char *)malloc((size_t)need);
+                    if (out &&
+                        WideCharToMultiByte(CP_ACP, 0, sw, -1, out, need, NULL, NULL) > 0)
+                    {
+                        free(sw);
+                        return out;
+                    }
+                    free(out);
+                }
+            }
+            free(sw);
+        }
+    }
+    need = WideCharToMultiByte(CP_ACP, 0, w, -1, NULL, 0, NULL, NULL);
+    if (need <= 0)
+        return NULL;
+    out = (char *)malloc((size_t)need);
+    if (!out)
+        return NULL;
+    if (WideCharToMultiByte(CP_ACP, 0, w, -1, out, need, NULL, NULL) <= 0)
+    {
+        free(out);
+        return NULL;
+    }
+    return out;
+}
+
+static int win_argv_narrow(int *argc_out, char ***argv_out)
+{
+    const wchar_t *cmd = GetCommandLineW();
+    const wchar_t *p;
+    wchar_t **wv;
+    char **av;
+    int cap = 64, argc = 0, i;
+
+    if (!cmd)
+        return 0;
+    wv = (wchar_t **)malloc((size_t)cap * sizeof(wchar_t *));
+    if (!wv)
+        return 0;
+    p = cmd;
+    while (*p)
+    {
+        size_t len = 0;
+        int quoted = 0;
+        wchar_t *buf;
+        while (*p == L' ' || *p == L'\t')
+            p++;
+        if (!*p)
+            break;
+        buf = (wchar_t *)malloc((wcslen(p) + 1) * sizeof(wchar_t));
+        if (!buf)
+            break;
+        while (*p)
+        {
+            if (!quoted && (*p == L' ' || *p == L'\t'))
+                break;
+            if (*p == L'\\')
+            {
+                int bs = 0;
+                const wchar_t *q = p;
+                while (*q == L'\\')
+                {
+                    bs++;
+                    q++;
+                }
+                if (*q == L'"')
+                {
+                    int k;
+                    for (k = 0; k < bs / 2; k++)
+                        buf[len++] = L'\\';
+                    if ((bs & 1) == 0)
+                    {
+                        quoted = !quoted;
+                        q++;
+                    }
+                    else
+                    {
+                        buf[len++] = L'"';
+                        q++;
+                    }
+                    p = q;
+                    continue;
+                }
+                for (i = 0; i < bs; i++)
+                    buf[len++] = L'\\';
+                p = q;
+                continue;
+            }
+            if (*p == L'"')
+            {
+                quoted = !quoted;
+                p++;
+                continue;
+            }
+            buf[len++] = *p++;
+        }
+        buf[len] = 0;
+        if (argc == cap)
+        {
+            wchar_t **nw;
+            cap *= 2;
+            nw = (wchar_t **)realloc(wv, (size_t)cap * sizeof(wchar_t *));
+            if (!nw)
+            {
+                free(buf);
+                break;
+            }
+            wv = nw;
+        }
+        wv[argc++] = buf;
+    }
+    av = (char **)calloc((size_t)argc + 1, sizeof(char *));
+    if (!av)
+    {
+        for (i = 0; i < argc; i++)
+            free(wv[i]);
+        free(wv);
+        return 0;
+    }
+    for (i = 0; i < argc; i++)
+    {
+        av[i] = win_argv_narrow_one(wv[i]);
+        if (!av[i])
+            av[i] = _strdup("");
+        free(wv[i]);
+    }
+    free(wv);
+    *argc_out = argc;
+    *argv_out = av;
+    return 1;
+}
+#endif
+
 static void usage(const char *argv0)
 {
     fprintf(stderr,
@@ -2308,6 +3972,9 @@ static void usage(const char *argv0)
             "usage: %s [options] <game.pak | game-folder | game.zip>\n\n"
             "  --engine <name>   auto (default) or a version of --list-engines\n"
             "  --list-engines    print the engine versions built in\n"
+            "  --no-known-games  engine auto: skip the known-game table, only detect\n"
+            "  --save-state-question <ask|always|never>\n"
+            "                    engine auto: what to do when only another engine can save states\n"
             "  --list-pads       print connected pads as JSON and exit\n"
             "  --pad-test        live input diagnostics window (Esc exits)\n"
             "  --config <file>   load romsetbor.ini (default: next to the exe or save dir)\n"
@@ -2317,8 +3984,12 @@ static void usage(const char *argv0)
             "  --skip-intro      skip startup logo and intro scene(s)\n"
             "  --auto-start      press Start through title screens to the main menu\n"
             "  --fast-forward-key <key>  hold/toggle key for fast-forward (default Tab)\n"
-            "  --ff-speed <2-8>  fast-forward multiplier (default 4)\n"
-            "  --ff-toggle       fast-forward is a toggle instead of hold\n"
+            "  --fast-forward-speed <2|4|8>  fast-forward multiplier (default 4)\n"
+            "  --fast-forward-toggle  fast-forward toggles instead of holding\n"
+            "  --fast-forward-allow-automation  allow FF in capture/gameplay-test/netplay/attract/replay\n"
+            "  --netplay | --attract | --replay  non-interactive mode guards (diagnostic)\n"
+            "  --ff-speed <2-8>  alias for --fast-forward-speed\n"
+            "  --ff-toggle       alias for --fast-forward-toggle\n"
             "  --quick-exit      quick-exit key/combo saves settings and closes\n"
             "  --quick-exit-key <key>  quick-exit key (default Esc)\n"
             "  --rewind          enable rewind history (default off)\n"
@@ -2355,7 +4026,8 @@ static void usage(const char *argv0)
             "  --capture-dir <dir>       PNG/screenshot output directory\n"
             "  --auto-capture <states>   title,select,gameplay,gameover,stage\n"
             "  --capture-play-seconds <n> auto-play time for gameplay (default 20)\n"
-            "  --capture-timeout <sec>   auto-capture timeout (default 90 total/30 gameover)\n"
+            "  --capture-timeout <sec>   explicit total auto-capture timeout\n"
+            "  --capture-max-seconds <n> hard cap for auto-play/capture (default 180)\n"
             "  --capture-force-gameover  force game over once gameplay is captured\n"
             "  --capture-exit            exit after auto-capture/auto-clip\n"
             "  --capture-shader          capture post-shader output where possible\n"
@@ -2364,11 +4036,19 @@ static void usage(const char *argv0)
             "  --gameplay-test <json>    run the 60 s gameplay test and write the result\n"
             "  --gameplay-seconds <n>    gameplay test length (default 60)\n"
             "  --gameplay-exit           exit when the gameplay test finishes\n"
+            "  --gameplay-stop-after-fight <sec>  finish early once a real fight has\n"
+            "                            lasted this many seconds total (0 = at once)\n"
             "  --ffmpeg <path>           ffmpeg executable for F9/auto-clip\n"
             "  --auto-clip <seconds>     record a clip automatically\n"
             "  --auto-clip-gameplay      start the auto-clip in gameplay\n"
             "  --record-shader           record post-shader output\n"
             "  --extract-assets <pak|dir|zip> <outdir>  export images + assets.json\n"
+            "  --extract-info <pak|dir> --out <dir> [--data-dir <dir>] [--force]\n"
+            "                    write <cache_key>.info.json (user.json is read-only)\n"
+            "  --extract-info-all --library <OpenBor root> --out <dir> [--force]\n"
+            "                    extract every root .pak; JSON progress lines on stdout\n"
+            "  --stats-csv <file> optional per-game summary CSV for --extract-info*\n"
+            "  --gameinfo-dir <dir> gameinfo directory for the F1 Move list / macro labels\n"
             "  --detect-build <pak|dir|zip>  analyse every engine's vocabulary, print JSON\n"
             "  --detect-build-batch <dir> <out.json>  scan paks, folders and zips\n"
             "  --auto-legacy             engine auto: oldest on a tie (old behaviour)\n"
@@ -2384,6 +4064,7 @@ static void usage(const char *argv0)
             "keys: arrows, Z X A S Q W, Enter = Start, Right Shift = Select, Esc = quit\n"
             "      F1 = options/move list (pauses), F2 = input strip\n"
             "      F5 = save state, F6 = next state slot, F7 = load state\n"
+            "      hold Tab = fast-forward (--fast-forward-key; F1 selects 2x/4x/8x)\n"
             "      hold Backspace = rewind (when --rewind/F1 option is on)\n",
             argv0);
 }
@@ -2446,6 +4127,17 @@ static int valid_engine(const char *name)
 
 int main(int argc, char **argv)
 {
+#ifdef _WIN32
+    {
+        int wargc = 0;
+        char **wargv = NULL;
+        if (win_argv_narrow(&wargc, &wargv) && wargc > 0)
+        {
+            argc = wargc;
+            argv = wargv;
+        }
+    }
+#endif
     const char *pak = NULL;
     struct retro_game_info game;
     struct retro_system_av_info av;
@@ -2479,6 +4171,10 @@ int main(int argc, char **argv)
             set_option("engine", argv[++i]);
         else if (!strcmp(argv[i], "--list-engines"))
             list = 1;
+        else if (!strcmp(argv[i], "--save-state-question") && i + 1 < argc)
+            set_option("save_state_question", argv[++i]);
+        else if (!strcmp(argv[i], "--no-known-games"))
+            set_option("no_known_games", "on");
         else if (!strcmp(argv[i], "--list-pads"))
             list_pads = 1;
         else if (!strcmp(argv[i], "--pad-test"))
@@ -2493,12 +4189,25 @@ int main(int argc, char **argv)
             set_option("skip_intro", "on");
         else if (!strcmp(argv[i], "--auto-start"))
             set_option("auto_start", "on");
-        else if (!strcmp(argv[i], "--fast-forward-key") && i + 1 < argc)
+        else if ((!strcmp(argv[i], "--fast-forward-key") ||
+                  !strcmp(argv[i], "--ff-key")) && i + 1 < argc)
             set_option("fast_forward_key", argv[++i]);
-        else if (!strcmp(argv[i], "--ff-speed") && i + 1 < argc)
+        else if ((!strcmp(argv[i], "--fast-forward-speed") ||
+                  !strcmp(argv[i], "--ff-speed")) && i + 1 < argc)
             set_option("ff_speed", argv[++i]);
-        else if (!strcmp(argv[i], "--ff-toggle"))
+        else if (!strcmp(argv[i], "--fast-forward-toggle") ||
+                 !strcmp(argv[i], "--ff-toggle"))
             set_option("ff_toggle", "on");
+        else if (!strcmp(argv[i], "--fast-forward-allow-automation") ||
+                 !strcmp(argv[i], "--ff-allow-automation") ||
+                 !strcmp(argv[i], "--allow-fast-forward"))
+            set_option("fast_forward_allow_automation", "on");
+        else if (!strcmp(argv[i], "--netplay"))
+            set_option("netplay", "on");
+        else if (!strcmp(argv[i], "--attract"))
+            set_option("attract", "on");
+        else if (!strcmp(argv[i], "--replay"))
+            set_option("replay", "on");
         else if (!strcmp(argv[i], "--quick-exit"))
             set_option("quick_exit", "on");
         else if (!strcmp(argv[i], "--quick-exit-key") && i + 1 < argc)
@@ -2590,6 +4299,8 @@ int main(int argc, char **argv)
             set_option("capture_play_seconds", argv[++i]);
         else if (!strcmp(argv[i], "--capture-timeout") && i + 1 < argc)
             set_option("capture_timeout", argv[++i]);
+        else if (!strcmp(argv[i], "--capture-max-seconds") && i + 1 < argc)
+            set_option("capture_max_seconds", argv[++i]);
         else if (!strcmp(argv[i], "--capture-force-gameover"))
             set_option("capture_force_gameover", "on");
         else if (!strcmp(argv[i], "--capture-exit"))
@@ -2602,6 +4313,12 @@ int main(int argc, char **argv)
             set_option("gameplay_seconds", argv[++i]);
         else if (!strcmp(argv[i], "--gameplay-exit"))
             set_option("gameplay_exit", "on");
+        else if (!strcmp(argv[i], "--gameplay-stop-after-fight") && i + 1 < argc)
+        {
+            opt_gameplay_stop_after_fight = atoi(argv[++i]);
+            if (opt_gameplay_stop_after_fight < 0)
+                opt_gameplay_stop_after_fight = 0;
+        }
         else if (!strcmp(argv[i], "--ffmpeg") && i + 1 < argc)
             set_option("ffmpeg", argv[++i]);
         else if (!strcmp(argv[i], "--auto-clip") && i + 1 < argc)
@@ -2619,6 +4336,39 @@ int main(int argc, char **argv)
             snprintf(opt_extract_src, sizeof(opt_extract_src), "%s", argv[++i]);
             snprintf(opt_extract_out, sizeof(opt_extract_out), "%s", argv[++i]);
             extract_mode = 1;
+        }
+        else if (!strcmp(argv[i], "--extract-info") && i + 1 < argc)
+        {
+            snprintf(opt_gameinfo_src, sizeof(opt_gameinfo_src), "%s", argv[++i]);
+            gameinfo_mode = 1;
+        }
+        else if (!strcmp(argv[i], "--extract-info-all"))
+        {
+            gameinfo_mode = 2;
+        }
+        else if (!strcmp(argv[i], "--library") && i + 1 < argc)
+        {
+            snprintf(opt_gameinfo_library, sizeof(opt_gameinfo_library), "%s", argv[++i]);
+        }
+        else if (!strcmp(argv[i], "--out") && i + 1 < argc)
+        {
+            snprintf(opt_gameinfo_out, sizeof(opt_gameinfo_out), "%s", argv[++i]);
+        }
+        else if (!strcmp(argv[i], "--data-dir") && i + 1 < argc)
+        {
+            snprintf(opt_gameinfo_data, sizeof(opt_gameinfo_data), "%s", argv[++i]);
+        }
+        else if (!strcmp(argv[i], "--stats-csv") && i + 1 < argc)
+        {
+            snprintf(opt_gameinfo_stats, sizeof(opt_gameinfo_stats), "%s", argv[++i]);
+        }
+        else if (!strcmp(argv[i], "--gameinfo-dir") && i + 1 < argc)
+        {
+            snprintf(opt_gameinfo_dir, sizeof(opt_gameinfo_dir), "%s", argv[++i]);
+        }
+        else if (!strcmp(argv[i], "--force"))
+        {
+            opt_gameinfo_force = 1;
         }
         else if (!strcmp(argv[i], "--detect-build") && i + 1 < argc)
         {
@@ -2664,12 +4414,27 @@ int main(int argc, char **argv)
             return 1;
         }
         else
+        {
             pak = argv[i];
+            snprintf(game_arg_path, sizeof(game_arg_path), "%s", argv[i]);
+        }
     }
 
     g_argc = argc;
     g_argv = argv;
     get_exe_dir(update_exe_dir, sizeof(update_exe_dir));
+    {
+        char list_file[sizeof(update_exe_dir) + 32];
+#ifdef _WIN32
+        snprintf(list_file, sizeof(list_file), "%s/known_games.txt", update_exe_dir);
+#else
+        /* get_exe_dir() is the current folder outside Windows */
+        char *base = SDL_GetBasePath();     /* ends with a separator */
+        snprintf(list_file, sizeof(list_file), "%sknown_games.txt", base ? base : "./");
+        SDL_free(base);
+#endif
+        kg_configure(opt_known_games, list_file);
+    }
 
     if (licenses_mode)
     {
@@ -2806,6 +4571,59 @@ int main(int argc, char **argv)
     }
 
     ob_detect_set_legacy(opt_auto_legacy);
+
+    {
+        char gi_dir[2048], gi_key[1200];
+        if (gi_find_info_dir(opt_gameinfo_dir[0] ? opt_gameinfo_dir : NULL,
+                             update_exe_dir, gi_dir, sizeof(gi_dir)))
+        {
+            set_env_var("ROMSETBOR_GAMEINFO_DIR", gi_dir);
+            if (!opt_gameinfo_dir[0])
+                snprintf(opt_gameinfo_dir, sizeof(opt_gameinfo_dir), "%s", gi_dir);
+        }
+        if (game_arg_path[0])
+        {
+            compute_gameinfo_key(game_arg_path, gi_key, sizeof(gi_key));
+            if (gi_key[0])
+                set_env_var("ROMSETBOR_GAME_KEY", gi_key);
+        }
+    }
+
+    if (gameinfo_mode)
+    {
+        int rc;
+        if (!opt_gameinfo_out[0])
+        {
+            fprintf(stderr, "--out <dir> is required for --extract-info/--extract-info-all\n");
+            return 1;
+        }
+        if (gameinfo_mode == 1)
+        {
+            if (!opt_gameinfo_src[0])
+            {
+                usage(argv[0]);
+                return 1;
+            }
+            rc = gameinfo_extract_one(opt_gameinfo_src, opt_gameinfo_out,
+                                      opt_gameinfo_data[0] ? opt_gameinfo_data : NULL,
+                                      opt_gameinfo_force,
+                                      opt_gameinfo_stats[0] ? opt_gameinfo_stats : NULL,
+                                      update_exe_dir);
+        }
+        else
+        {
+            if (!opt_gameinfo_library[0])
+            {
+                usage(argv[0]);
+                return 1;
+            }
+            rc = gameinfo_extract_all(opt_gameinfo_library, opt_gameinfo_out,
+                                      opt_gameinfo_force,
+                                      opt_gameinfo_stats[0] ? opt_gameinfo_stats : NULL,
+                                      update_exe_dir);
+        }
+        return rc;
+    }
 
     if (list_chars_mode)
     {
@@ -2983,11 +4801,15 @@ int main(int argc, char **argv)
     if (!opt_capture_dir[0])
         snprintf(opt_capture_dir, sizeof(opt_capture_dir), "%s/captures", save_dir);
     capture_init(opt_capture_dir, opt_capture_shader);
+    capture_set_request_mask(capture_request_mask);
     fb_trace("capture dir: %s (auto mask=0x%x)", capture_dir(), capture_request_mask);
 
     fb_trace("input init: begin save-dir='%s' controls='%s'", save_dir, opt_controls[0] ? opt_controls : "(default)");
     ob_input_init(save_dir, opt_controls[0] ? opt_controls : NULL, opt_analog);
     fartsbor_set_key_provider(host_macro_key_down);
+    hk_config_path(opt_config);
+    hk_set_enabled(!save_question_automation());
+    hk_page_set_key_names(opt_ff_key, opt_rewind_key);
     fb_trace("input init: done (%d devices, controls '%s')", ob_input_device_count(), ob_input_controls_path());
 
     if (preview_mode)
@@ -3098,6 +4920,8 @@ int main(int argc, char **argv)
 
     {
         fb_gameplay_options go;
+        int capture_run = capture_request_mask != 0 ||
+                          (opt_auto_clip_seconds > 0 && opt_auto_clip_gameplay);
         memset(&go, 0, sizeof(go));
         go.allow_cheats = opt_allow_cheats;
         go.skip_intro = opt_skip_intro;
@@ -3116,11 +4940,20 @@ int main(int argc, char **argv)
         go.macro_test = opt_macro_test;
         go.translation_file = opt_translation[0] ? opt_translation : NULL;
         go.dump_text_file = opt_dump_text[0] ? opt_dump_text : NULL;
-        fb_trace("gameplay options: cheats=%d intro=%d auto=%d quick=%d outro=%d endings=%d lives=%d credits=%d health=%d onehit=%d unlock=%d start_as='%s' translation='%s' dump='%s'",
+        go.capture_mode = capture_run ? 1 : 0;
+        if (capture_run)
+        {
+            /* Capture-only invincibility: god mode / infinite lives/credits/health
+             * and no game/hiscore file writes (handled in the engines). */
+            go.cheat_lives = 1;
+            go.cheat_credits = 1;
+            go.cheat_health = 1;
+        }
+        fb_trace("gameplay options: cheats=%d intro=%d auto=%d quick=%d outro=%d endings=%d lives=%d credits=%d health=%d onehit=%d unlock=%d capture=%d start_as='%s' translation='%s' dump='%s'",
                  go.allow_cheats, go.skip_intro, go.auto_start, go.quick_exit,
                  go.skip_outro, go.skip_endings,
                  go.cheat_lives, go.cheat_credits, go.cheat_health, go.cheat_onehit,
-                 go.unlock_secrets, go.start_as[0] ? go.start_as : "-",
+                 go.unlock_secrets, go.capture_mode, go.start_as[0] ? go.start_as : "-",
                  go.translation_file ? go.translation_file : "-",
                  go.dump_text_file ? go.dump_text_file : "-");
         fartsbor_set_gameplay_options(&go);
@@ -3139,17 +4972,26 @@ int main(int argc, char **argv)
     memset(&game, 0, sizeof(game));
     game.path = pak;
     if (opt_gameplay_test[0])
+    {
         gameplay_test_begin(opt_gameplay_test, opt_gameplay_seconds, opt_gameplay_exit);
+        gameplay_test_set_stop_after_fight_ms(opt_gameplay_stop_after_fight < 0 ? -1 :
+                                              opt_gameplay_stop_after_fight * 1000);
+    }
+    fartsbor_set_save_question(save_question_answer, save_question_remembered);
     fb_trace("retro_load_game: begin pak='%s'", pak);
     if (!retro_load_game(&game))
     {
+        int closed = quit;          /* window closed at the question */
+        if (!closed)
+            save_question_loaded(NULL);
         fb_trace("retro_load_game: FAILED");
-        fprintf(stderr, "could not load %s\n", pak);
+        if (!closed)
+            fprintf(stderr, "could not load %s\n", pak);
         gameplay_test_end("did not load");
         retro_deinit();
         ob_input_shutdown();
         SDL_Quit();
-        return 1;
+        return closed ? 0 : 1;
     }
     fb_trace("retro_load_game: done");
     /* retro_load_game() only returns after the engine's startup() has finished
@@ -3197,6 +5039,7 @@ int main(int argc, char **argv)
     }
 
     ob_overlay_init(&overlay, renderer);
+    save_question_loaded(fartsbor_engine_id());
     if (update_start_available)
     {
         snprintf(notice_text, sizeof(notice_text), "Update available: %s (F1 menu)",
@@ -3210,16 +5053,21 @@ int main(int argc, char **argv)
     next = SDL_GetPerformanceCounter();
     fb_trace("main loop: enter");
     state_test_parse();
+    ff_test_parse();
     while (!quit)
     {
         Uint64 now;
 
+        g_host_frame = frame_no;
         if (frame_no < 3 || frame_no % 600 == 0)
             fb_trace("main loop: frame %ld begin", frame_no);
         state_test_run(frame_no);
+        ff_test_run(frame_no);
         if (quit)
             break;
         handle_events();
+        if (!quit)
+            handle_pads();
         if (!overlay_moves && !quit)
         {
             int ff_now, combo = 0;
@@ -3254,12 +5102,34 @@ int main(int argc, char **argv)
                 int rewind_held = opt_rewind &&
                                   ((rewind_keycode != SDLK_UNKNOWN &&
                                     key_held(rewind_keycode)) ||
+                                   hk_held(HK_REWIND) ||
                                    state_test_rewind_hold);
                 static int rewind_ui_active;
                 static int rewind_step_frames;
+                static int rewind_refused;
+
+                if (rewind_held && !fb_state_supported())
+                {
+                    /* say so once per press and keep the game running */
+                    if (!rewind_refused)
+                        rewind_unavailable_notice();
+                    rewind_refused = 1;
+                    rewind_held = 0;
+                }
+                else if (!rewind_held)
+                    rewind_refused = 0;
 
                 if (rewind_held)
                 {
+                    if (ff_active)
+                    {
+                        ff_log_event("off", "rewind");
+                        ff_active = 0;
+                        ff_latched = 0;
+                        ff_prev = 0;
+                        audio_suppressed = 0;
+                        video_record_set_paused(0);
+                    }
                     if (!rewind_ui_active)
                     {
                         rewind_ui_active = 1;
@@ -3292,43 +5162,62 @@ int main(int argc, char **argv)
                         fb_state_rewind_finish_rewind();
                         fb_trace("[RomsetBOR] rewind released");
                     }
-                    ff_now = (ff_keycode != SDLK_UNKNOWN && key_held(ff_keycode)) ||
-                             ob_input_fast_forward();
-                    if (opt_ff_toggle)
                     {
-                        if (ff_now && !ff_prev)
-                            ff_latched = !ff_latched;
-                    }
-                    else
-                        ff_latched = ff_now;
-                    ff_prev = ff_now;
-                    {
-                        static int ff_reported = -1;
-                        if (ff_latched != ff_reported)
+                        const char *ff_block = fast_forward_block_reason();
+                        int ff_raw = (ff_keycode != SDLK_UNKNOWN && key_held(ff_keycode)) ||
+                                     ob_input_fast_forward() || hk_held(HK_FAST_FORWARD) ||
+                                     ff_test_hold;
+                        int ff_was = ff_active;
+                        if (ff_block)
                         {
-                            ff_reported = ff_latched;
-                            fb_trace("fast-forward: %s (speed %d, toggle %d)",
-                                     ff_latched ? "on" : "off", opt_ff_speed, opt_ff_toggle);
+                            if (ff_raw && !ff_blocked_logged)
+                            {
+                                ff_blocked_logged = 1;
+                                ff_log_event("blocked", ff_block);
+                            }
+                            if (!ff_raw)
+                                ff_blocked_logged = 0;
+                            ff_latched = 0;
+                            ff_prev = ff_raw;
+                            ff_active = 0;
                         }
-                    }
+                        else
+                        {
+                            ff_blocked_logged = 0;
+                            if (opt_ff_toggle)
+                            {
+                                if (ff_raw && !ff_prev)
+                                    ff_latched = !ff_latched;
+                            }
+                            else
+                                ff_latched = ff_raw;
+                            ff_prev = ff_raw;
+                            ff_active = ff_latched;
+                        }
+                        if (ff_active != ff_was)
+                            ff_log_event(ff_active ? "on" : "off", NULL);
 
-                    audio_suppressed = ff_latched;
-                    video_record_set_paused(ff_latched);
-                    {
-                        int frames = ff_latched ? opt_ff_speed : 1;
-                        int k;
-                        for (k = 0; k < frames && !quit; k++)
+                        audio_suppressed = ff_active;
+                        if (ff_active)
+                            video_record_set_paused(1);
                         {
-                            if (k)
-                                ob_input_poll();
-                            retro_run();
-                            process_engine_frame();
-                            if (opt_rewind)
-                                fb_state_rewind_tick();
+                            int frames = ff_active ? opt_ff_speed : 1;
+                            int k;
+                            for (k = 0; k < frames && !quit; k++)
+                            {
+                                ff_skip_present = ff_active && k < frames - 1;
+                                if (k)
+                                    ob_input_poll();
+                                retro_run();
+                                ff_skip_present = 0;
+                                process_engine_frame();
+                                if (opt_rewind)
+                                    fb_state_rewind_tick();
+                            }
                         }
+                        video_record_set_paused(0);
+                        audio_suppressed = 0;
                     }
-                    video_record_set_paused(0);
-                    audio_suppressed = 0;
                 }
             }
         }
@@ -3363,7 +5252,7 @@ int main(int argc, char **argv)
             else if (now - next > freq / 4)
                 next = now;                 /* far behind: no catching up */
         }
-        if (audio_dev && !ff_latched && !fartsbor_engine_loading())
+        if (audio_dev && !ff_active && !fartsbor_engine_loading())
             while (SDL_GetQueuedAudioSize(audio_dev) > (Uint32)(audio_rate / 5 * 4) && !quit)
                 SDL_Delay(1);
     }
