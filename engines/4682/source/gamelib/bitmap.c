@@ -262,10 +262,7 @@ void clipbitmap(s_bitmap *bitmap, int *clipl, int *clipr, int *clipt, int *clipb
             return;
         }
         bitmap->height = ysize;
-        for(i = 0; i < xsize * ysize; i++)
-        {
-            bitmap->data[i] = bitmap->data[i + (clip * xsize)];
-        }
+        memmove(bitmap->data, bitmap->data + clip * xsize, (size_t)(xsize * ysize));
         tclipmove = clip;
     }
 
@@ -325,9 +322,9 @@ void clipbitmap(s_bitmap *bitmap, int *clipl, int *clipr, int *clipt, int *clipb
         bitmap->width = xsize;
         for(y = 0; y < ysize; y++)
         {
-            for(x = 0; x < xsize; x++)
+            if(xsize > 0)
             {
-                bitmap->data[y * xsize + x] = bitmap->data[y * xsize + x + (clip * (y + 1))];
+                memmove(bitmap->data + y * xsize, bitmap->data + y * xsize + clip * (y + 1), (size_t)xsize);
             }
         }
         lclipmove = clip;
@@ -359,9 +356,9 @@ void clipbitmap(s_bitmap *bitmap, int *clipl, int *clipr, int *clipt, int *clipb
         bitmap->width = xsize;
         for(y = 0; y < ysize; y++)
         {
-            for(x = 0; x < xsize; x++)
+            if(xsize > 0)
             {
-                bitmap->data[y * xsize + x] = bitmap->data[y * xsize + x + (clip * y)];
+                memmove(bitmap->data + y * xsize, bitmap->data + y * xsize + clip * y, (size_t)xsize);
             }
         }
         rclipmove = clip;

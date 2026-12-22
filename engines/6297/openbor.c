@@ -4890,6 +4890,9 @@ void resourceCleanUp()
     load_models();
 }
 
+#define FB_SPRITE_INDEX_OOM(msg) shutdown(1, msg)
+#include "fb_sprite_index.h"
+
 void freesprites()
 {
     unsigned i;
@@ -4913,6 +4916,7 @@ void freesprites()
         sprite_map = NULL;
     }
     sprites_loaded = 0;
+    fb_sprite_index_free();
 }
 
 // allocate enough members for sprite_map
@@ -5026,31 +5030,31 @@ void cachesprite(int index, int load)
 //             pixel data, and the information is carried by the bitmap paramter.
 int loadsprite(char *filename, int ofsx, int ofsy, int bmpformat)
 {
+    unsigned int hash;
+    int first;
     ptrdiff_t i, size, len;
     s_bitmap *bitmap = NULL;
     int clipl, clipr, clipt, clipb;
     s_sprite_list *curr = NULL, *head = NULL, *toshare = NULL;
 
-    for(i = 0; i < sprites_loaded; i++)
+    fb_sprite_index_update(sprite_map, sprites_loaded);
+    hash = fb_sprite_index_hash(filename);
+    first = fb_si_nbuckets ? fb_si_buckets[hash & (fb_si_nbuckets - 1)].first : -1;
+    for(i = fb_sprite_index_match(sprite_map, first, hash, filename); i >= 0;
+            i = fb_sprite_index_match(sprite_map, fb_si_entries[i].next, hash, filename))
     {
-        if(sprite_map && sprite_map[i].node)
+        if(!sprite_map[i].node->sprite)
         {
-            if(stricmp(sprite_map[i].node->filename, filename) == 0)
-            {
-                if(!sprite_map[i].node->sprite)
-                {
-                    sprite_map[i].node->sprite = loadsprite2(filename, NULL, NULL);
-                }
-                if(sprite_map[i].centerx + sprite_map[i].node->sprite->offsetx == ofsx &&
-                        sprite_map[i].centery + sprite_map[i].node->sprite->offsety == ofsy)
-                {
-                    return i;
-                }
-                else
-                {
-                    toshare = sprite_map[i].node;
-                }
-            }
+            sprite_map[i].node->sprite = loadsprite2(filename, NULL, NULL);
+        }
+        if(sprite_map[i].centerx + sprite_map[i].node->sprite->offsetx == ofsx &&
+                sprite_map[i].centery + sprite_map[i].node->sprite->offsety == ofsy)
+        {
+            return i;
+        }
+        else
+        {
+            toshare = sprite_map[i].node;
         }
     }
 
@@ -35067,6 +35071,7 @@ void shutdown(int status, char *msg, ...)
     {
         freesprites();
     }
+    fb_sprite_index_free();
     if(!disablelog)
     {
         printf("..");

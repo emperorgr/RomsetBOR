@@ -6263,6 +6263,9 @@ void resourceCleanUp()
     load_models();
 }
 
+#define FB_SPRITE_INDEX_OOM(msg) borShutdown(1, msg)
+#include "fb_sprite_index.h"
+
 void freesprites()
 {
     unsigned i;
@@ -6286,6 +6289,7 @@ void freesprites()
         sprite_map = NULL;
     }
     sprites_loaded = 0;
+    fb_sprite_index_free();
 }
 
 // allocate enough members for sprite_map
@@ -6402,6 +6406,8 @@ void cachesprite(int index, int load) {
 * to log.
 */
 int loadsprite(char *filename, int offset_x, int offset_y, int bmpformat) {
+    unsigned int hash;
+    int first;
 
     ptrdiff_t i;
     ptrdiff_t size;
@@ -6421,37 +6427,37 @@ int loadsprite(char *filename, int offset_x, int offset_y, int bmpformat) {
     * but may still need separate sprite map entries if they use
     * different offsets.
     */
-    for(i = 0; i < sprites_loaded; i++) {
-        if(sprite_map && sprite_map[i].node) {
-            if(stricmp(sprite_map[i].node->filename, filename) == 0) {
+    fb_sprite_index_update(sprite_map, sprites_loaded);
+    hash = fb_sprite_index_hash(filename);
+    first = fb_si_nbuckets ? fb_si_buckets[hash & (fb_si_nbuckets - 1)].first : -1;
+    for(i = fb_sprite_index_match(sprite_map, first, hash, filename); i >= 0;
+            i = fb_sprite_index_match(sprite_map, fb_si_entries[i].next, hash, filename))
+    {
+        /*
+        * Some shared sprite nodes may exist without encoded
+        * sprite data loaded yet. Load it on demand before
+        * checking offset values.
+        */
+        if(!sprite_map[i].node->sprite) {
+            sprite_map[i].node->sprite = loadsprite2(filename, NULL, NULL);
+        }
 
-                /*
-                * Some shared sprite nodes may exist without encoded
-                * sprite data loaded yet. Load it on demand before
-                * checking offset values.
-                */
-                if(!sprite_map[i].node->sprite) {
-                    sprite_map[i].node->sprite = loadsprite2(filename, NULL, NULL);
-                }
+        /*
+        * The sprite map stores center coordinates relative to
+        * the clipped sprite offset. If the requested offset
+        * matches an existing entry, return that sprite index.
+        */
+        if(sprite_map[i].centerx + sprite_map[i].node->sprite->offsetx == offset_x &&
+                sprite_map[i].centery + sprite_map[i].node->sprite->offsety == offset_y) {
+            return i;
+        } else {
 
-                /*
-                * The sprite map stores center coordinates relative to
-                * the clipped sprite offset. If the requested offset
-                * matches an existing entry, return that sprite index.
-                */
-                if(sprite_map[i].centerx + sprite_map[i].node->sprite->offsetx == offset_x &&
-                        sprite_map[i].centery + sprite_map[i].node->sprite->offsety == offset_y) {
-                    return i;
-                } else {
-
-                    /*
-                    * Same image, different offset. Keep the existing
-                    * sprite node so the new map entry can share the
-                    * encoded sprite data instead of loading another copy.
-                    */
-                    toshare = sprite_map[i].node;
-                }
-            }
+            /*
+            * Same image, different offset. Keep the existing
+            * sprite node so the new map entry can share the
+            * encoded sprite data instead of loading another copy.
+            */
+            toshare = sprite_map[i].node;
         }
     }
 
@@ -52283,6 +52289,7 @@ void borShutdown(int status, const char *msg, ...)
     {
         freesprites();
     }
+    fb_sprite_index_free();
     if(!disablelog)
     {
         printf("..");

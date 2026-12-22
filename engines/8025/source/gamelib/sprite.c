@@ -791,12 +791,10 @@ unsigned encodesprite(
             }
             // search for the first invisible pixel
             x0 = x;
-            for(; (x < w) && ((x - x0) < 0xFF); x++)
             {
-                if(!src[x])
-                {
-                    break;
-                }
+                int n = (w - x0 < 0xFF) ? w - x0 : 0xFF;
+                const void *z = memchr(src + x0, 0, n);
+                x = z ? (int)((const unsigned char *)z - (const unsigned char *)src) : x0 + n;
             }
             // encode viscount and visible pixels
             if(dest)

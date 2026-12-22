@@ -6799,6 +6799,10 @@ HRESULT openbor_changeentityproperty(ScriptVariant **varlist , ScriptVariant **p
                 goto changeentityproperty_error;
             }
             strcpy(sprite_map[i].node->filename, (char *)StrCache_Get(varlist[5]->strVal));
+            {
+                extern int fb_sprite_index_dirty;
+                fb_sprite_index_dirty = 1;
+            }
             break;
         }
         /*
