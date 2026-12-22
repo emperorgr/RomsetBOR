@@ -71,12 +71,21 @@ typedef struct fb_block
 #define FB_BLOCK_MAGIC 0x4B4C4246u /* "FBLK" */
 #define FB_BLOCK_HDR   ((uint64_t)sizeof(fb_block))
 
-#define FB_NBINS 40
+/* Free blocks are kept by size: one bin per 16 bytes below FB_SMALL_LIMIT,
+ * then 16 equal sub-bins per power of two.  400 bins reach past FB_ARENA_MAX.
+ * fb_binmap has one bit per non-empty bin. */
+#define FB_SMALL_LIMIT  1024u
+#define FB_SMALL_BINS   (FB_SMALL_LIMIT / 16u)
+#define FB_NBINS        (FB_SMALL_BINS + (31 - 10) * 16)
+#define FB_BINMAP_WORDS ((FB_NBINS + 63) / 64)
+#define FB_OWN_BIN_TRIES 8
+#define FB_LARGE_REQUEST (256u * 1024u)
 static int      fb_arena_state;       /* 0 uninit, 1 ready, -1 disabled */
 static unsigned char *fb_arena_brk;
 static unsigned char *fb_arena_committed;
 static fb_block *fb_arena_last;
 static fb_block *fb_bins[FB_NBINS];
+static uint64_t fb_binmap[FB_BINMAP_WORDS];
 static volatile int fb_arena_lock;
 static volatile int fb_engine_active;
 static unsigned char *fb_stack_base;
@@ -148,6 +157,7 @@ void fb_state_arena_init(void)
     fb_arena_brk = FB_HEAP_START;
     fb_arena_last = NULL;
     memset(fb_bins, 0, sizeof(fb_bins));
+    memset(fb_binmap, 0, sizeof(fb_binmap));
     fb_stack_base = FB_ARENA_BASE;
     fb_stack_total = 0;
     fb_stack_allocated = 0;
@@ -169,6 +179,7 @@ void fb_state_arena_release(void)
     fb_arena_brk = fb_arena_committed = NULL;
     fb_arena_last = NULL;
     memset(fb_bins, 0, sizeof(fb_bins));
+    memset(fb_binmap, 0, sizeof(fb_binmap));
     fb_stack_base = NULL;
     fb_stack_total = 0;
     fb_stack_allocated = 0;
@@ -229,14 +240,29 @@ static int fb_arena_commit_brk(unsigned char *to)
 
 static int fb_bin_for(uint64_t total)
 {
-    int b = 0;
-    total >>= 6;
-    while (total > 1 && b < FB_NBINS - 1)
+    int fl, bin;
+    if (total < FB_SMALL_LIMIT)
+        return (int)(total >> 4);
+    fl = 63 - __builtin_clzll(total);
+    bin = (int)FB_SMALL_BINS + (fl - 10) * 16 + (int)((total >> (fl - 4)) & 15u);
+    return bin < (int)FB_NBINS ? bin : (int)FB_NBINS - 1;
+}
+
+/* First non-empty bin at or above `from`, or -1. */
+static int fb_bin_next(int from)
+{
+    int word = from >> 6;
+    uint64_t bits;
+    if (from >= (int)FB_NBINS)
+        return -1;
+    bits = fb_binmap[word] & (~0ULL << (from & 63));
+    while (!bits)
     {
-        total >>= 1;
-        b++;
+        if (++word >= (int)FB_BINMAP_WORDS)
+            return -1;
+        bits = fb_binmap[word];
     }
-    return b;
+    return (word << 6) + __builtin_ctzll(bits);
 }
 
 static void fb_free_list_add(fb_block *b)
@@ -248,6 +274,7 @@ static void fb_free_list_add(fb_block *b)
     if (head)
         head->prev_free = b;
     fb_bins[bin] = b;
+    fb_binmap[bin >> 6] |= 1ULL << (bin & 63);
 }
 
 static void fb_free_list_remove(fb_block *b)
@@ -256,65 +283,82 @@ static void fb_free_list_remove(fb_block *b)
     if (b->prev_free)
         b->prev_free->next_free = b->next_free;
     else if (fb_bins[bin] == b)
+    {
         fb_bins[bin] = b->next_free;
+        if (!b->next_free)
+            fb_binmap[bin >> 6] &= ~(1ULL << (bin & 63));
+    }
     if (b->next_free)
         b->next_free->prev_free = b->prev_free;
     b->prev_free = b->next_free = NULL;
 }
 
+/* A free block of at least `need` bytes, or NULL.  Looks at a bounded number
+ * of blocks, except for large requests. */
+static fb_block *fb_free_find(uint64_t need)
+{
+    int bin = fb_bin_for(need);
+    if (need >= FB_SMALL_LIMIT)
+    {
+        /* The request's own bin also holds blocks that are too small. */
+        unsigned tries = need >= FB_LARGE_REQUEST ? ~0u : FB_OWN_BIN_TRIES;
+        fb_block *b;
+        for (b = fb_bins[bin]; b && tries; b = b->next_free, tries--)
+            if (b->total >= need)
+                return b;
+        bin++;
+    }
+    /* Every block in these bins is big enough. */
+    bin = fb_bin_next(bin);
+    return bin < 0 ? NULL : fb_bins[bin];
+}
+
+/* Block size for a request of n bytes (n <= FB_ARENA_MAX). */
+static uint64_t fb_block_need(size_t n)
+{
+    uint64_t need = fb_align16((uint64_t)FB_BLOCK_HDR + (n ? n : 1));
+    if (need < FB_BLOCK_HDR + 16)
+        need = FB_BLOCK_HDR + 16;
+    return need;
+}
+
+/* Cut a used block down to `need` bytes and free the rest, if the rest can
+ * hold a block.  The block after b must not be free. */
+static void fb_block_split(fb_block *b, uint64_t need)
+{
+    fb_block *rest, *next_phys;
+    if (b->total < need + FB_BLOCK_HDR + 16)
+        return;
+    rest = (fb_block *)((unsigned char *)b + need);
+    rest->total = b->total - need;
+    rest->size = rest->total - FB_BLOCK_HDR;
+    rest->prev_total = need;
+    rest->prev_free = rest->next_free = NULL;
+    rest->magic = FB_BLOCK_MAGIC;
+    rest->used = 0;
+    next_phys = (fb_block *)((unsigned char *)rest + rest->total);
+    if ((unsigned char *)next_phys < fb_arena_brk)
+        next_phys->prev_total = rest->total;
+    else
+        fb_arena_last = rest;
+    b->total = need;
+    fb_free_list_add(rest);
+}
+
 static void *fb_arena_malloc_locked(size_t n)
 {
     uint64_t need, block_total;
-    fb_block *b, *best = NULL;
+    fb_block *b;
 
     if (n > (uint64_t)FB_ARENA_MAX)
         return NULL;
-    need = fb_align16((uint64_t)FB_BLOCK_HDR + (n ? n : 1));
-    if (need < FB_BLOCK_HDR + 16)
-        need = FB_BLOCK_HDR + 16;
+    need = fb_block_need(n);
 
-    /* segregated first-fit over free blocks */
+    b = fb_free_find(need);
+    if (b)
     {
-        int bin;
-        for (bin = fb_bin_for(need); bin < FB_NBINS && !best; bin++)
-        {
-            for (b = fb_bins[bin]; b; b = b->next_free)
-            {
-                if (b->total >= need)
-                {
-                    best = b;
-                    break;
-                }
-            }
-        }
-    }
-    if (best)
-    {
-        b = best;
-        if (b->total >= need + FB_BLOCK_HDR + 16)
-        {
-            fb_block *rest = (fb_block *)((unsigned char *)b + need);
-            fb_block *next_phys;
-            uint64_t old_total = b->total;
-            rest->total = old_total - need;
-            rest->size = rest->total - FB_BLOCK_HDR;
-            rest->prev_total = need;
-            rest->prev_free = rest->next_free = NULL;
-            rest->magic = FB_BLOCK_MAGIC;
-            rest->used = 0;
-            next_phys = (fb_block *)((unsigned char *)rest + rest->total);
-            if ((unsigned char *)next_phys < fb_arena_brk)
-                next_phys->prev_total = rest->total;
-            else
-                fb_arena_last = rest;
-            fb_free_list_remove(b);
-            b->total = need;
-            fb_free_list_add(rest);
-        }
-        else
-        {
-            fb_free_list_remove(b);
-        }
+        fb_free_list_remove(b);
+        fb_block_split(b, need);
         b->size = n;
         b->magic = FB_BLOCK_MAGIC;
         b->used = 1;
@@ -395,6 +439,47 @@ static void fb_arena_free_locked(void *ptr)
     fb_free_list_add(b);
 }
 
+/* Grow a used block to n payload bytes without moving it, into a free
+ * neighbour or, for the last block, past the end of the heap.  Returns 0 and
+ * changes nothing if neither has room. */
+static int fb_arena_grow_locked(fb_block *b, size_t n)
+{
+    uint64_t need;
+    fb_block *next;
+
+    if (b->magic != FB_BLOCK_MAGIC || !b->used || n > (uint64_t)FB_ARENA_MAX)
+        return 0;
+    need = fb_block_need(n);
+    if (need > b->total)
+    {
+        next = (fb_block *)((unsigned char *)b + b->total);
+        if (b == fb_arena_last)
+        {
+            uint64_t more = need - b->total;
+            if ((uint64_t)(FB_ARENA_BASE + FB_ARENA_MAX - fb_arena_brk) < more ||
+                !fb_arena_commit_brk(fb_arena_brk + more))
+                return 0;
+            b->total = need;
+        }
+        else
+        {
+            if ((unsigned char *)next >= fb_arena_brk ||
+                next->magic != FB_BLOCK_MAGIC || next->used ||
+                b->total + next->total < need)
+                return 0;
+            fb_free_list_remove(next);
+            b->total += next->total;
+            if (fb_arena_last == next)
+                fb_arena_last = b;
+            else
+                ((fb_block *)((unsigned char *)b + b->total))->prev_total = b->total;
+            fb_block_split(b, need);
+        }
+    }
+    b->size = n;
+    return 1;
+}
+
 /* Rebuild the free list and last-block pointer from a restored heap image.
  * Also validates every block header before any live bytes are replaced. */
 static int fb_heap_validate(const unsigned char *heap, uint64_t len, int rebuild)
@@ -402,7 +487,9 @@ static int fb_heap_validate(const unsigned char *heap, uint64_t len, int rebuild
     uint64_t pos = 0, prev_total = 0, blocks = 0;
     fb_block *last = NULL;
     fb_block *heads[FB_NBINS];
+    uint64_t map[FB_BINMAP_WORDS];
     memset(heads, 0, sizeof(heads));
+    memset(map, 0, sizeof(map));
     while (pos < len)
     {
         fb_block b;
@@ -434,6 +521,7 @@ static int fb_heap_validate(const unsigned char *heap, uint64_t len, int rebuild
                 if (heads[bin])
                     heads[bin]->prev_free = dst;
                 heads[bin] = dst;
+                map[bin >> 6] |= 1ULL << (bin & 63);
             }
             else
                 dst->prev_free = dst->next_free = NULL;
@@ -448,6 +536,7 @@ static int fb_heap_validate(const unsigned char *heap, uint64_t len, int rebuild
     if (rebuild)
     {
         memcpy(fb_bins, heads, sizeof(fb_bins));
+        memcpy(fb_binmap, map, sizeof(fb_binmap));
         fb_arena_last = last;
         fb_arena_brk = FB_HEAP_START + len;
     }
@@ -559,9 +648,19 @@ void *__wrap_realloc(void *p, size_t n)
         fb_lock();
         b = (fb_block *)((unsigned char *)p - FB_BLOCK_HDR);
         old = b->magic == FB_BLOCK_MAGIC ? (size_t)b->size : 0;
-        fb_unlock();
         if (n <= old && old - n <= 64)
+        {
+            fb_unlock();
             return p;
+        }
+        /* Only while a new block would come from the arena too. */
+        if (n > old && fb_engine_active && !fb_stack_pending &&
+            fb_arena_grow_locked(b, n))
+        {
+            fb_unlock();
+            return p;
+        }
+        fb_unlock();
         q = __wrap_malloc(n);
         if (!q)
             return NULL;
