@@ -3483,7 +3483,7 @@ void resourceCleanUp(){
 
 void freesprites()
 {
-	unsigned short i;
+	unsigned int i;
 	s_sprite_list *head;
 	for(i=0; i<=sprites_loaded; i++)
 	{
