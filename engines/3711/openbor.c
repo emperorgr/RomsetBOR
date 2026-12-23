@@ -7505,7 +7505,7 @@ else
 
 	if(blendfx_is_set==0)
 	{
-		if(newchar->alpha)
+		if(newchar->alpha > 0 && newchar->alpha <= MAX_BLENDINGS)
 		{
 			blendfx[newchar->alpha-1] = 1;
 		}
@@ -9161,7 +9161,7 @@ void load_level(char *filename){
 				if((GET_ARG(i+9))[0]==0) dm->yrepeat = -1;
 				if(cmd==CMD_LEVEL_BACKGROUND && (GET_ARG(i+16))[0]==0) bgl->bgspeedratio = 1.0;
 
-				if(blendfx_is_set==0 && dm->alpha) blendfx[dm->alpha-1] = 1;
+				if(blendfx_is_set==0 && dm->alpha > 0 && dm->alpha <= MAX_BLENDINGS) blendfx[dm->alpha-1] = 1;
 
 				if(cmd!=CMD_LEVEL_BACKGROUND) load_layer(GET_ARG(1), level->numlayers);
 				level->numlayers++;
@@ -9565,7 +9565,7 @@ void load_level(char *filename){
 			case CMD_LEVEL_SHADOWALPHA:
 				memset(&next,0,sizeof(s_spawn_entry));
 				next.shadowalpha = GET_INT_ARG(1);
-				if(blendfx_is_set==0 && next.shadowalpha>0) blendfx[next.shadowalpha-1] = 1;
+				if(blendfx_is_set==0 && next.shadowalpha > 0 && next.shadowalpha <= MAX_BLENDINGS) blendfx[next.shadowalpha-1] = 1;
 				break;
 			case CMD_LEVEL_LIGHT:
 				memset(&next,0,sizeof(s_spawn_entry));
@@ -9682,7 +9682,7 @@ void load_level(char *filename){
 			case CMD_LEVEL_ALPHA:
 				// Item to be contained by new entry
 				next.alpha = GET_INT_ARG(1);
-				if(blendfx_is_set==0 && next.alpha) blendfx[next.alpha-1] = 1;
+				if(blendfx_is_set==0 && next.alpha > 0 && next.alpha <= MAX_BLENDINGS) blendfx[next.alpha-1] = 1;
 				break;
 			case CMD_LEVEL_DYING:
 				// Used to store which remake corresponds with the dying flash

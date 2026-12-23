@@ -21295,7 +21295,7 @@ s_model *load_cached_model(char *name, char *owner, char unload)
 
     if(blendfx_is_set == 0)
     {
-        if(newchar->alpha)
+        if(newchar->alpha > 0 && newchar->alpha <= MAX_BLENDINGS)
         {
             blendfx[newchar->alpha - 1] = 1;
         }
@@ -24455,7 +24455,7 @@ void load_level(char *filename)
                 bgl->bgspeedratio = 1.0;
             }
 
-            if(blendfx_is_set == 0 && dm->alpha)
+            if(blendfx_is_set == 0 && dm->alpha > 0 && dm->alpha <= MAX_BLENDINGS)
             {
                 blendfx[dm->alpha - 1] = 1;
             }
@@ -24894,7 +24894,7 @@ void load_level(char *filename)
         case CMD_LEVEL_SHADOWALPHA:
             memset(&next, 0, sizeof(next));
             next.shadowalpha = GET_INT_ARG(1);
-            if(blendfx_is_set == 0 && next.shadowalpha > 0)
+            if(blendfx_is_set == 0 && next.shadowalpha > 0 && next.shadowalpha <= MAX_BLENDINGS)
             {
                 blendfx[next.shadowalpha - 1] = 1;
             }
@@ -25089,7 +25089,7 @@ void load_level(char *filename)
         case CMD_LEVEL_ALPHA:
             // Item to be contained by new entry
             next.alpha = GET_INT_ARG(1);
-            if(blendfx_is_set == 0 && next.alpha)
+            if(blendfx_is_set == 0 && next.alpha > 0 && next.alpha <= MAX_BLENDINGS)
             {
                 blendfx[next.alpha - 1] = 1;
             }
