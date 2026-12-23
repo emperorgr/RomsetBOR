@@ -5347,6 +5347,7 @@ static void reset_playable_list(char which)
 static void load_playable_list(char *buf)
 {
     int i, index;
+    int known;
     char *value;
     s_model *playermodels = NULL;
     ArgList arglist;
@@ -5356,6 +5357,14 @@ static void load_playable_list(char *buf)
 
     // avoid to load characters if there isn't an allowselect
     if ( stricmp(value = GET_ARG(0), "allowselect") != 0 ) return;
+
+    // warn about unknown names; if none is known, leave the list as it is
+    for(i = 1, known = 0; (value = GET_ARG(i))[0]; i++)
+    {
+        if(findmodel(value) || get_cached_model_index(value) >= 0) known++;
+        else printf("Warning: allowselect: '%s' is not in models.txt, skipped\n", value);
+    }
+    if(i > 1 && !known) return;
 
     reset_playable_list(0);
 
@@ -5370,11 +5379,10 @@ static void load_playable_list(char *buf)
     for(i = 1; (value = GET_ARG(i))[0]; i++)
     {
         playermodels = findmodel(value);
-        //if(playermodels == NULL) shutdown(1, "Player model '%s' is not loaded.\n", value);
-        index = get_cached_model_index(playermodels->name);
+        index = get_cached_model_index(playermodels ? playermodels->name : value);
         if(index == -1)
         {
-            shutdown(1, "Player model '%s' is not cached.\n", value);
+            continue;
         }
         model_cache[index].selectable = 1;
     }
@@ -15986,6 +15994,7 @@ void updatestatus()
             {
                 player[i].lives = 0;
                 model = skipselect[i][0] ? findmodel(skipselect[i]) : nextplayermodeln(NULL, i);
+                if(!model) model = nextplayermodeln(NULL, i);
                 strncpy(player[i].name, model->name, MAX_NAME_LEN);
 
                 //player[i].colourmap = (colourselect && (set->nosame & 2)) ? nextcolourmap(model, i - 1) : 0;

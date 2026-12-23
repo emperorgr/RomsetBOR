@@ -7516,6 +7516,7 @@ static void load_playable_list(const char* command_line)
     size_t stored_length = 0;
     size_t stored_capacity = 0;
     int index;
+    int names = 0, known = 0;
 
     if(!command_line
         || !command_argument_reader_initialize(
@@ -7525,6 +7526,23 @@ static void load_playable_list(const char* command_line)
         )
         || !command_argument_reader_next(&reader, &value)
         || stricmp(value, "allowselect") != 0) {
+        return;
+    }
+
+    // warn about unknown names; if none is known, leave the list as it is
+    while(command_argument_reader_next(&reader, &value)) {
+        names++;
+
+        if(findmodel((char*)value) || get_cached_model_index((char*)value) >= 0) {
+            known++;
+        } else {
+            printf("Warning: allowselect: '%s' is not in models.txt, skipped\n", value);
+        }
+    }
+
+    if((names && !known)
+        || !command_argument_reader_initialize(&reader, command_line, 0)
+        || !command_argument_reader_next(&reader, &value)) {
         return;
     }
 
@@ -7538,19 +7556,10 @@ static void load_playable_list(const char* command_line)
 
     while(command_argument_reader_next(&reader, &value)) {
         playermodel = findmodel((char*)value);
-
-        if(!playermodel) {
-            free(stored_arguments);
-            borShutdown(1, "Player model '%s' is not loaded.\n", value);
-            return;
-        }
-
-        index = get_cached_model_index(playermodel->name);
+        index = get_cached_model_index(playermodel ? playermodel->name : (char*)value);
 
         if(index == -1) {
-            free(stored_arguments);
-            borShutdown(1, "Player model '%s' is not cached.\n", value);
-            return;
+            continue;
         }
 
         model_cache[index].selectable = 1;
@@ -25820,6 +25829,7 @@ void updatestatus() {
             if(player[i].playkeys & FLAG_START) {
                 player[i].lives = 0;
                 model = skipselect[i][0] ? findmodel(skipselect[i]) : nextplayermodeln(NULL, i);
+                if(!model) model = nextplayermodeln(NULL, i);
                 strncpy(player[i].name, model->name, MAX_NAME_LEN);
 
                 player[i].colourmap = (colourselect && (set->nosame & 2)) ? nextcolourmapn(model, -1, i) : 0;

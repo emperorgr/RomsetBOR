@@ -4868,6 +4868,7 @@ static void reset_playable_list(char which)
 static void load_playable_list(char *buf)
 {
     int i, index;
+    int known;
     char *value;
     s_model *playermodels = NULL;
     ArgList arglist;
@@ -4877,6 +4878,14 @@ static void load_playable_list(char *buf)
 
     // avoid to load characters if there isn't an allowselect
     if ( stricmp(value = GET_ARG(0), "allowselect") != 0 ) return;
+
+    // warn about unknown names; if none is known, leave the list as it is
+    for(i = 1, known = 0; (value = GET_ARG(i))[0]; i++)
+    {
+        if(findmodel(value) || get_cached_model_index(value) >= 0) known++;
+        else printf("Warning: allowselect: '%s' is not in models.txt, skipped\n", value);
+    }
+    if(i > 1 && !known) return;
 
     reset_playable_list(0);
 
@@ -4899,7 +4908,6 @@ static void load_playable_list(char *buf)
                              : get_cached_model_index(value);
         if(index == -1)
         {
-            printf("Warning: player model '%s' is not cached.\n", value);
             continue;
         }
         model_cache[index].selectable = 1;
