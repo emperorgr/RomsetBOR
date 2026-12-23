@@ -11,6 +11,7 @@ following projects and people.
 * **DCurrent and the OpenBOR contributors** — upstream engine maintenance and
   the tagged builds RomsetBOR carries:
   <https://github.com/DCurrent/openbor>.
+* **Gonzalo Martín Villaescusa** — engine fixes adapted from <https://github.com/gonzalomvp/openbor> (BSD-3-Clause).
 * Copyright notices: Roel van Mastbergen & Senile Team (2003), OpenBOR Team
   (2004), and the individual notices kept in each engine source file.
 

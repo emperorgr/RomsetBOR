@@ -13376,7 +13376,7 @@ void display_ents()
 						spriteq_add_sprite((int)(e->x - scrx), (int)(e->z-e->a - scry), z, f, drawmethod, sortid);
 					}
 
-					can_mirror = (use_mirror && self->z>MIRROR_Z);
+					can_mirror = (use_mirror && e->z>MIRROR_Z);
 					if(can_mirror)
 					{
 						spriteq_add_sprite((int)(e->x-scrx), (int)((2*MIRROR_Z - e->z)-e->a-scry), 2*PANEL_Z - z , f, drawmethod, ent_list_size*100 - sortid);
