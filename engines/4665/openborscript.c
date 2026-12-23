@@ -35,6 +35,18 @@
 #include "models.h"
 #include "scriptcommon.h"
 
+/* Numbers from a game script used as table indexes. A wrong one only read
+ * nearby memory in a 32-bit build; in 64-bit it can crash, so check first. */
+#define SCRIPT_INDEX_OK(i, n) ((i) >= 0 && (i) < (int)(n))
+#define SCRIPT_COUNT(a) (sizeof(a) / sizeof(*(a)))
+extern int max_animations;
+extern int max_attack_types;
+#undef validanim
+#define validanim(e, a) (SCRIPT_INDEX_OK(a, max_animations) && \
+                         (e)->modeldata.animation[a] && (e)->modeldata.animation[a]->numframes)
+#define SCRIPT_FRAME_OK(e, a, f) (validanim(e, a) && \
+                                  SCRIPT_INDEX_OK(f, (e)->modeldata.animation[a]->numframes))
+
 Varlist global_var_list;
 Script *pcurrentscript = NULL; //used by local script functions
 List theFunctionList;
@@ -3460,7 +3472,7 @@ HRESULT openbor_getentityproperty(ScriptVariant **varlist , ScriptVariant **pret
             tempint	= varlist[3]->lVal;												//Frame parameter.
         }
         ScriptVariant_ChangeType(*pretvar, VT_INTEGER);
-        (*pretvar)->lVal = (LONG)ent->modeldata.animation[i]->vulnerable[tempint];
+        (*pretvar)->lVal = SCRIPT_FRAME_OK(ent, i, tempint) ? (LONG)ent->modeldata.animation[i]->vulnerable[tempint] : 0;
         break;
     }
     case _ep_blink:
@@ -3540,7 +3552,7 @@ HRESULT openbor_getentityproperty(ScriptVariant **varlist , ScriptVariant **pret
     {
         if(paramCount >= 3)
         {
-            if(FAILED(ScriptVariant_IntegerValue(varlist[3], &ltemp2)))
+            if(FAILED(ScriptVariant_IntegerValue(varlist[paramCount >= 4 ? 3 : 2], &ltemp2)))
             {
                 *pretvar = NULL;
                 return E_FAIL;
@@ -3551,7 +3563,7 @@ HRESULT openbor_getentityproperty(ScriptVariant **varlist , ScriptVariant **pret
             ltemp2 = 0;
         }
         ScriptVariant_ChangeType(*pretvar, VT_INTEGER);
-        (*pretvar)->lVal = (LONG)ent->combostep[(int)ltemp2];
+        (*pretvar)->lVal = SCRIPT_INDEX_OK((int)ltemp2, MAX_SPECIAL_INPUTS) ? (LONG)ent->combostep[(int)ltemp2] : 0;
         break;
     }
     case _ep_combotime:
@@ -3601,7 +3613,7 @@ HRESULT openbor_getentityproperty(ScriptVariant **varlist , ScriptVariant **pret
                 *pretvar = NULL;
                 return E_FAIL;
             }
-            (*pretvar)->lVal = (LONG)ent->damage_on_landing[ltemp2];
+            (*pretvar)->lVal = SCRIPT_INDEX_OK(ltemp2, 2) ? (LONG)ent->damage_on_landing[ltemp2] : 0;
         }
         else
         {
@@ -3651,37 +3663,37 @@ HRESULT openbor_getentityproperty(ScriptVariant **varlist , ScriptVariant **pret
         {
         case _ep_defense_factor:
         {
-            (*pretvar)->dblVal = (DOUBLE)ent->defense[(int)ltemp].factor;
+            (*pretvar)->dblVal = SCRIPT_INDEX_OK((int)ltemp, max_attack_types) ? (DOUBLE)ent->defense[(int)ltemp].factor : 0;
             break;
         }
         case _ep_defense_blockpower:
         {
-            (*pretvar)->dblVal = (DOUBLE)ent->defense[(int)ltemp].blockpower;
+            (*pretvar)->dblVal = SCRIPT_INDEX_OK((int)ltemp, max_attack_types) ? (DOUBLE)ent->defense[(int)ltemp].blockpower : 0;
             break;
         }
         case _ep_defense_blockratio:
         {
-            (*pretvar)->dblVal = (DOUBLE)ent->defense[(int)ltemp].blockratio;
+            (*pretvar)->dblVal = SCRIPT_INDEX_OK((int)ltemp, max_attack_types) ? (DOUBLE)ent->defense[(int)ltemp].blockratio : 0;
             break;
         }
         case _ep_defense_blockthreshold:
         {
-            (*pretvar)->dblVal = (DOUBLE)ent->defense[(int)ltemp].blockthreshold;
+            (*pretvar)->dblVal = SCRIPT_INDEX_OK((int)ltemp, max_attack_types) ? (DOUBLE)ent->defense[(int)ltemp].blockthreshold : 0;
             break;
         }
         case _ep_defense_blocktype:
         {
-            (*pretvar)->dblVal = (DOUBLE)ent->defense[(int)ltemp].blocktype;
+            (*pretvar)->dblVal = SCRIPT_INDEX_OK((int)ltemp, max_attack_types) ? (DOUBLE)ent->defense[(int)ltemp].blocktype : 0;
             break;
         }
         case _ep_defense_knockdown:
         {
-            (*pretvar)->dblVal = (DOUBLE)ent->defense[(int)ltemp].knockdown;
+            (*pretvar)->dblVal = SCRIPT_INDEX_OK((int)ltemp, max_attack_types) ? (DOUBLE)ent->defense[(int)ltemp].knockdown : 0;
             break;
         }
         case _ep_defense_pain:
         {
-            (*pretvar)->dblVal = (DOUBLE)ent->defense[(int)ltemp].pain;
+            (*pretvar)->dblVal = SCRIPT_INDEX_OK((int)ltemp, max_attack_types) ? (DOUBLE)ent->defense[(int)ltemp].pain : 0;
             break;
         }
         default:
@@ -3801,7 +3813,8 @@ HRESULT openbor_getentityproperty(ScriptVariant **varlist , ScriptVariant **pret
 
         ScriptVariant_ChangeType(*pretvar, VT_INTEGER);
 
-        if(ent->modeldata.animation[ltemp]->dropframe)
+        if(SCRIPT_INDEX_OK(ltemp, max_animations) && ent->modeldata.animation[ltemp] &&
+                ent->modeldata.animation[ltemp]->dropframe)
         {
             (*pretvar)->lVal = ent->modeldata.animation[ltemp]->dropframe->frame;
         }
@@ -4644,7 +4657,7 @@ HRESULT openbor_getentityproperty(ScriptVariant **varlist , ScriptVariant **pret
             }
         }
         ScriptVariant_ChangeType(*pretvar, VT_DECIMAL);
-        (*pretvar)->dblVal = (DOUBLE)ent->offense_factors[(int)ltemp];
+        (*pretvar)->dblVal = SCRIPT_INDEX_OK((int)ltemp, max_attack_types) ? (DOUBLE)ent->offense_factors[(int)ltemp] : 0;
         break;
     }
     case _ep_offscreen_noatk_factor:
@@ -4924,7 +4937,7 @@ HRESULT openbor_getentityproperty(ScriptVariant **varlist , ScriptVariant **pret
         Request from animation or frame that doesn't exist = shutdown.
         Let's be more user friendly then that; return empty so modder can evaluate
         and take action accordingly.*/
-        if(!validanim(ent, arg->lVal) || !(ent->modeldata.animation[arg->lVal]->numframes >= arg1->lVal))
+        if(!validanim(ent, arg->lVal) || !(ent->modeldata.animation[arg->lVal]->numframes > arg1->lVal && arg1->lVal >= 0))
         {
             break;
         }
@@ -5015,13 +5028,13 @@ HRESULT openbor_getentityproperty(ScriptVariant **varlist , ScriptVariant **pret
         switch(arg->lVal)
         {
         default:
-            if (ent->modeldata.stats[arg1->lVal])
+            if (SCRIPT_INDEX_OK(arg1->lVal, SCRIPT_COUNT(ent->modeldata.stats)) && ent->modeldata.stats[arg1->lVal])
             {
                 (*pretvar)->dblVal = (DOUBLE)ent->modeldata.stats[arg1->lVal];
             }
             break;
         case 1:
-            if (ent->stats[arg1->lVal])
+            if (SCRIPT_INDEX_OK(arg1->lVal, SCRIPT_COUNT(ent->stats)) && ent->stats[arg1->lVal])
             {
                 (*pretvar)->dblVal = (DOUBLE)ent->stats[arg1->lVal];
             }
@@ -5690,7 +5703,10 @@ HRESULT openbor_changeentityproperty(ScriptVariant **varlist , ScriptVariant **p
                 SUCCEEDED(ScriptVariant_IntegerValue(varlist[2], &ltemp)) &&
                 SUCCEEDED(ScriptVariant_IntegerValue(varlist[3], &ltemp2)))
         {
-            ent->combostep[(int)ltemp] = (int)ltemp2;
+            if(SCRIPT_INDEX_OK((int)ltemp, MAX_SPECIAL_INPUTS))
+            {
+                ent->combostep[(int)ltemp] = (int)ltemp2;
+            }
         }
         break;
     }
@@ -5720,7 +5736,10 @@ HRESULT openbor_changeentityproperty(ScriptVariant **varlist , ScriptVariant **p
         {
             if(SUCCEEDED(ScriptVariant_IntegerValue(varlist[3], &ltemp2)))
             {
-                ent->damage_on_landing[ltemp2] = (int)ltemp2;
+                if(SCRIPT_INDEX_OK(ltemp2, 2))
+                {
+                    ent->damage_on_landing[ltemp2] = (int)ltemp2;
+                }
             }
         }
         break;
@@ -6782,7 +6801,7 @@ HRESULT openbor_changeentityproperty(ScriptVariant **varlist , ScriptVariant **p
         /*
         Failsafe checks. Any attempt to access a sprite property on invalid frame would cause instant shutdown.
         */
-        if(!validanim(ent, varlist[3]->lVal) || !(ent->modeldata.animation[varlist[3]->lVal]->numframes >= varlist[4]->lVal) || paramCount < 5)
+        if(!validanim(ent, varlist[3]->lVal) || !(ent->modeldata.animation[varlist[3]->lVal]->numframes > varlist[4]->lVal && varlist[4]->lVal >= 0) || paramCount < 5)
         {
             break;
         }
@@ -6883,10 +6902,16 @@ HRESULT openbor_changeentityproperty(ScriptVariant **varlist , ScriptVariant **p
                 switch(varlist[2]->lVal)
                 {
                 default:
-                    ent->modeldata.stats[(int)ltemp] = (float)dbltemp;
+                    if(SCRIPT_INDEX_OK((int)ltemp, SCRIPT_COUNT(ent->modeldata.stats)))
+                    {
+                        ent->modeldata.stats[(int)ltemp] = (float)dbltemp;
+                    }
                     break;
                 case 1:
-                    ent->stats[(int)ltemp] = (float)dbltemp;
+                    if(SCRIPT_INDEX_OK((int)ltemp, SCRIPT_COUNT(ent->stats)))
+                    {
+                        ent->stats[(int)ltemp] = (float)dbltemp;
+                    }
                     break;
                 }
             }
@@ -7402,6 +7427,10 @@ HRESULT openbor_getplayerproperty(ScriptVariant **varlist , ScriptVariant **pret
     }
 
 
+    if(!SCRIPT_INDEX_OK(index, MAX_PLAYERS))
+    {
+        return S_OK;
+    }
     ent = player[index].ent;
 
     arg = varlist[1];
@@ -7562,7 +7591,7 @@ HRESULT openbor_getplayerproperty(ScriptVariant **varlist , ScriptVariant **pret
             return E_FAIL;
         }
         ScriptVariant_ChangeType(*pretvar, VT_INTEGER);
-        (*pretvar)->lVal = (LONG)player[index].combokey[frm->lVal];
+        (*pretvar)->lVal = SCRIPT_INDEX_OK(frm->lVal, MAX_SPECIAL_INPUTS) ? (LONG)player[index].combokey[frm->lVal] : 0;
         break;
     }
     case _pp_combostep:
@@ -7582,7 +7611,7 @@ HRESULT openbor_getplayerproperty(ScriptVariant **varlist , ScriptVariant **pret
             return E_FAIL;
         }
         ScriptVariant_ChangeType(*pretvar, VT_INTEGER);
-        (*pretvar)->lVal = (LONG)player[index].inputtime[frm->lVal];
+        (*pretvar)->lVal = SCRIPT_INDEX_OK(frm->lVal, MAX_SPECIAL_INPUTS) ? (LONG)player[index].inputtime[frm->lVal] : 0;
         break;
     }
     case _pp_hmapl:
@@ -7690,6 +7719,10 @@ HRESULT openbor_changeplayerproperty(ScriptVariant **varlist , ScriptVariant **p
         index = (int)ltemp;
     }
 
+    if(!SCRIPT_INDEX_OK(index, MAX_PLAYERS))
+    {
+        return S_OK;
+    }
     ent = player[index].ent;
 
     if(varlist[1]->vt != VT_INTEGER)
@@ -7951,7 +7984,10 @@ HRESULT openbor_changeplayerproperty(ScriptVariant **varlist , ScriptVariant **p
                 *pretvar = NULL;
                 return E_FAIL;
             }
-            player[index].combokey[ltemp] = (int)value->lVal;
+            if(SCRIPT_INDEX_OK(ltemp, MAX_SPECIAL_INPUTS))
+            {
+                player[index].combokey[ltemp] = (int)value->lVal;
+            }
         }
         else
         {
@@ -7983,7 +8019,10 @@ HRESULT openbor_changeplayerproperty(ScriptVariant **varlist , ScriptVariant **p
                 *pretvar = NULL;
                 return E_FAIL;
             }
-            player[index].inputtime[ltemp] = (int)value->lVal;
+            if(SCRIPT_INDEX_OK(ltemp, MAX_SPECIAL_INPUTS))
+            {
+                player[index].inputtime[ltemp] = (int)value->lVal;
+            }
         }
         else
         {
@@ -8543,6 +8582,10 @@ HRESULT openbor_getfilestreamline(ScriptVariant **varlist , ScriptVariant **pret
     {
         return S_OK;
     }
+    if(!SCRIPT_INDEX_OK(filestreamindex, numfilestreams))
+    {
+        return S_OK;
+    }
 
     ScriptVariant_ChangeType(*pretvar, VT_STR);
 
@@ -8575,6 +8618,10 @@ HRESULT openbor_getfilestreamargument(ScriptVariant **varlist , ScriptVariant **
 
     arg = varlist[0];
     if(FAILED(ScriptVariant_IntegerValue(arg, &filestreamindex)))
+    {
+        return S_OK;
+    }
+    if(!SCRIPT_INDEX_OK(filestreamindex, numfilestreams))
     {
         return S_OK;
     }
@@ -8640,6 +8687,10 @@ HRESULT openbor_filestreamnextline(ScriptVariant **varlist , ScriptVariant **pre
     {
         return S_OK;
     }
+    if(!SCRIPT_INDEX_OK(filestreamindex, numfilestreams))
+    {
+        return S_OK;
+    }
     pos = filestreams[filestreamindex].pos;
     buf = filestreams[filestreamindex].buf;
     while(buf[pos] && buf[pos] != '\n' && buf[pos] != '\r')
@@ -8671,6 +8722,10 @@ HRESULT openbor_getfilestreamposition(ScriptVariant **varlist , ScriptVariant **
     {
         return S_OK;
     }
+    if(!SCRIPT_INDEX_OK(filestreamindex, numfilestreams))
+    {
+        return S_OK;
+    }
 
     ScriptVariant_ChangeType(*pretvar, VT_INTEGER);
     (*pretvar)->lVal = (LONG)filestreams[filestreamindex].pos;
@@ -8691,6 +8746,10 @@ HRESULT openbor_setfilestreamposition(ScriptVariant **varlist , ScriptVariant **
 
     arg = varlist[0];
     if(FAILED(ScriptVariant_IntegerValue(arg, &filestreamindex)))
+    {
+        return S_OK;
+    }
+    if(!SCRIPT_INDEX_OK(filestreamindex, numfilestreams))
     {
         return S_OK;
     }
@@ -8724,6 +8783,10 @@ HRESULT openbor_filestreamappend(ScriptVariant **varlist , ScriptVariant **pretv
     if(FAILED(ScriptVariant_IntegerValue(arg, &filestreamindex)))
     {
         goto append_error;
+    }
+    if(!SCRIPT_INDEX_OK(filestreamindex, numfilestreams))
+    {
+        return S_OK;
     }
 
     if(paramCount >= 3)
@@ -8857,6 +8920,10 @@ HRESULT openbor_savefilestream(ScriptVariant **varlist , ScriptVariant **pretvar
     if(FAILED(ScriptVariant_IntegerValue(arg, &filestreamindex)))
     {
         printf("You must give a valid filestrema handle for savefilestream!\n");
+    if(!SCRIPT_INDEX_OK(filestreamindex, numfilestreams))
+    {
+        return S_OK;
+    }
         return E_FAIL;
     }
 
@@ -8950,6 +9017,10 @@ HRESULT openbor_closefilestream(ScriptVariant **varlist , ScriptVariant **pretva
     if(FAILED(ScriptVariant_IntegerValue(arg, &filestreamindex)))
     {
         return E_FAIL;
+    }
+    if(!SCRIPT_INDEX_OK(filestreamindex, numfilestreams))
+    {
+        return S_OK;
     }
 
 
@@ -14207,7 +14278,7 @@ HRESULT openbor_getsaveinfo(ScriptVariant **varlist , ScriptVariant **pretvar, i
         {
             goto gsi_error;
         }
-        (*pretvar)->lVal = (LONG)slot->pScores[ltemp];
+        (*pretvar)->lVal = SCRIPT_INDEX_OK(ltemp, MAX_PLAYERS) ? (LONG)slot->pScores[ltemp] : 0;
     }
     else if(0 == stricmp(prop, "lives"))
     {
@@ -14215,7 +14286,7 @@ HRESULT openbor_getsaveinfo(ScriptVariant **varlist , ScriptVariant **pretvar, i
         {
             goto gsi_error;
         }
-        (*pretvar)->lVal = (LONG)slot->pLives[ltemp];
+        (*pretvar)->lVal = SCRIPT_INDEX_OK(ltemp, MAX_PLAYERS) ? (LONG)slot->pLives[ltemp] : 0;
     }
     else if(0 == stricmp(prop, "credits"))
     {
@@ -14223,7 +14294,7 @@ HRESULT openbor_getsaveinfo(ScriptVariant **varlist , ScriptVariant **pretvar, i
         {
             goto gsi_error;
         }
-        (*pretvar)->lVal = (LONG)(noshare ? slot->credits : slot->pCredits[ltemp]);
+        (*pretvar)->lVal = (LONG)(noshare ? slot->credits : SCRIPT_INDEX_OK(ltemp, MAX_PLAYERS) ? slot->pCredits[ltemp] : 0);
     }
     else if(0 == stricmp(prop, "name"))
     {
@@ -14237,7 +14308,7 @@ HRESULT openbor_getsaveinfo(ScriptVariant **varlist , ScriptVariant **pretvar, i
             goto gsi_error;
         }
         ScriptVariant_ChangeType(*pretvar, VT_STR);
-        (*pretvar)->strVal = StrCache_CreateNewFrom(slot->pName[ltemp]);
+        (*pretvar)->strVal = StrCache_CreateNewFrom(SCRIPT_INDEX_OK(ltemp, MAX_PLAYERS) ? slot->pName[ltemp] : "");
     }
     else if(0 == stricmp(prop, "health"))
     {
@@ -14245,7 +14316,7 @@ HRESULT openbor_getsaveinfo(ScriptVariant **varlist , ScriptVariant **pretvar, i
         {
             goto gsi_error;
         }
-        (*pretvar)->lVal = (LONG)slot->pSpawnhealth[ltemp];
+        (*pretvar)->lVal = SCRIPT_INDEX_OK(ltemp, MAX_PLAYERS) ? (LONG)slot->pSpawnhealth[ltemp] : 0;
     }
     else if(0 == stricmp(prop, "mp"))
     {
@@ -14253,7 +14324,7 @@ HRESULT openbor_getsaveinfo(ScriptVariant **varlist , ScriptVariant **pretvar, i
         {
             goto gsi_error;
         }
-        (*pretvar)->lVal = (LONG)slot->pSpawnmp[ltemp];
+        (*pretvar)->lVal = SCRIPT_INDEX_OK(ltemp, MAX_PLAYERS) ? (LONG)slot->pSpawnmp[ltemp] : 0;
     }
     else
     {
