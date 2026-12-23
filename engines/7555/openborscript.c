@@ -5841,7 +5841,7 @@ HRESULT openbor_changeentityproperty(ScriptVariant **varlist , ScriptVariant **p
                 {
                     ent->modeldata.ground = 1;
                 }
-                else if(ltemp & 0x80000000)
+                else if((ltemp & 0x80000000) && (ltemp & 0x7fffffff) < sizeof(entitytypes) / sizeof(*entitytypes))
                 {
                     ent->faction.type_damage_direct |= entitytypes[ltemp & 0x7fffffff];
                 }
@@ -6329,7 +6329,7 @@ HRESULT openbor_changeentityproperty(ScriptVariant **varlist , ScriptVariant **p
             if(varlist[i]->vt == VT_INTEGER) // known entity type
             {
                 ltemp = varlist[i]->lVal;
-                if(ltemp & 0x80000000)
+                if((ltemp & 0x80000000) && (ltemp & 0x7fffffff) < sizeof(entitytypes) / sizeof(*entitytypes))
                 {
                     ent->faction.type_hostile |= entitytypes[ltemp & 0x7fffffff];
                 }
@@ -6924,7 +6924,7 @@ HRESULT openbor_changeentityproperty(ScriptVariant **varlist , ScriptVariant **p
             if(varlist[i]->vt == VT_INTEGER) // known entity type
             {
                 ltemp = varlist[i]->lVal;
-                if(ltemp & 0x80000000)
+                if((ltemp & 0x80000000) && (ltemp & 0x7fffffff) < sizeof(entitytypes) / sizeof(*entitytypes))
                 {
                     ent->faction.type_damage_indirect |= entitytypes[ltemp & 0x7fffffff];
                 }

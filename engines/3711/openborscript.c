@@ -6003,7 +6003,9 @@ HRESULT openbor_changeentityproperty(ScriptVariant** varlist , ScriptVariant** p
 				if(ltemp==_cep_hcd_ground) // "ground" - not needed?
 					ent->modeldata.ground = 1;
 				else
-					ent->modeldata.candamage |= entitytypes[(int)ltemp];
+					// values outside the table are raw type masks
+					ent->modeldata.candamage |= (size_t)ltemp < sizeof(entitytypes) / sizeof(*entitytypes) ?
+					    entitytypes[(int)ltemp] : (int)ltemp;
 			}
 			else
 			{
@@ -6291,7 +6293,9 @@ HRESULT openbor_changeentityproperty(ScriptVariant** varlist , ScriptVariant** p
 			if(varlist[i]->vt == VT_INTEGER) // known entity type
 			{
 				ltemp = varlist[i]->lVal;
-				ent->modeldata.hostile |= entitytypes[(int)ltemp];
+				// values outside the table are raw type masks
+				ent->modeldata.hostile |= (size_t)ltemp < sizeof(entitytypes) / sizeof(*entitytypes) ?
+				    entitytypes[(int)ltemp] : (int)ltemp;
 			}
 			else
 			{
@@ -6614,7 +6618,9 @@ HRESULT openbor_changeentityproperty(ScriptVariant** varlist , ScriptVariant** p
 			if(varlist[i]->vt == VT_INTEGER) // known entity type
 			{
 				ltemp = varlist[i]->lVal;
-				ent->modeldata.projectilehit |= entitytypes[(int)ltemp];
+				// values outside the table are raw type masks
+				ent->modeldata.projectilehit |= (size_t)ltemp < sizeof(entitytypes) / sizeof(*entitytypes) ?
+				    entitytypes[(int)ltemp] : (int)ltemp;
 			}
 			else
 			{

@@ -5633,7 +5633,7 @@ HRESULT openbor_changeentityproperty(ScriptVariant **varlist , ScriptVariant **p
                 {
                     ent->modeldata.ground = 1;
                 }
-                else if(ltemp & 0x80000000)
+                else if((ltemp & 0x80000000) && (ltemp & 0x7fffffff) < sizeof(entitytypes) / sizeof(*entitytypes))
                 {
                     ent->modeldata.candamage |= entitytypes[ltemp & 0x7fffffff];
                 }
@@ -6080,7 +6080,7 @@ HRESULT openbor_changeentityproperty(ScriptVariant **varlist , ScriptVariant **p
             if(varlist[i]->vt == VT_INTEGER) // known entity type
             {
                 ltemp = varlist[i]->lVal;
-                if(ltemp & 0x80000000)
+                if((ltemp & 0x80000000) && (ltemp & 0x7fffffff) < sizeof(entitytypes) / sizeof(*entitytypes))
                 {
                     ent->modeldata.hostile |= entitytypes[ltemp & 0x7fffffff];
                 }
@@ -6598,7 +6598,7 @@ HRESULT openbor_changeentityproperty(ScriptVariant **varlist , ScriptVariant **p
             if(varlist[i]->vt == VT_INTEGER) // known entity type
             {
                 ltemp = varlist[i]->lVal;
-                if(ltemp & 0x80000000)
+                if((ltemp & 0x80000000) && (ltemp & 0x7fffffff) < sizeof(entitytypes) / sizeof(*entitytypes))
                 {
                     ent->modeldata.projectilehit |= entitytypes[ltemp & 0x7fffffff];
                 }
