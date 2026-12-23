@@ -168,7 +168,7 @@ u32 debug_time = 0;
 void getBasePath(char *newName, char *name, int type)
 {
 #ifndef DC
-    char buf[128] = {""};
+    char buf[OB_PATHBUF128] = {""};
     switch(type)
     {
     case 0:
@@ -178,7 +178,7 @@ void getBasePath(char *newName, char *name, int type)
         COPY_PAKS_PATH(buf, name);
         break;
     }
-    memcpy(newName, buf, sizeof(buf));
+    strcpy(newName, buf);
 #else
     memcpy(newName, name, 128);
 #endif
@@ -192,7 +192,7 @@ int dirExists(char *dname, int create)
     char realName[1024] = {""};
     DIR	*fd1 = NULL;
     int  fd2 = -1;
-    memcpy(realName, dname, 128);
+    strncpy(realName, dname, sizeof(realName) - 1);
     fd1 = opendir(realName);
     if(fd1 != NULL)
     {

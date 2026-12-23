@@ -157,7 +157,7 @@ void getBasePath(char *newName, char *name, int type)
         COPY_PAKS_PATH(buf, name);
         break;
     }
-    memcpy(newName, buf, sizeof(buf));
+    strcpy(newName, buf);
 #else
     memcpy(newName, name, 128);
 #endif

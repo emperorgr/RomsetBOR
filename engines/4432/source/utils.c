@@ -165,7 +165,7 @@ u32 debug_time = 0;
 void getBasePath(char *newName, char *name, int type)
 {
 #ifndef DC
-    char buf[128] = {""};
+    char buf[OB_PATHBUF128] = {""};
     switch(type)
     {
     case 0:
@@ -175,7 +175,7 @@ void getBasePath(char *newName, char *name, int type)
         COPY_PAKS_PATH(buf, name);
         break;
     }
-    memcpy(newName, buf, sizeof(buf));
+    strcpy(newName, buf);
 #else
     memcpy(newName, name, 128);
 #endif
@@ -407,7 +407,7 @@ void screenshot(s_screen *vscreen, unsigned char *pal, int ingame)
 {
 #ifndef DC
     int	 shotnum = 0;
-    char shotname[128] = {""};
+    char shotname[1024] = {""};
     char modname[128]  = {""};
 
     getPakName(modname, 99);
