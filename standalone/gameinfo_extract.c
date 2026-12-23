@@ -41,6 +41,7 @@ typedef struct stat g_stat_t;
 #include "move_input.h"
 #include "gameinfo_extract.h"
 #include "gameinfo_ocr.h"
+#include "../common/ob_json.h"
 
 #ifndef PATH_MAX
 #define PATH_MAX 4096
@@ -5418,23 +5419,7 @@ static void g_apply_doc_moves(gi_info *info, g_doc_move_list *dms, int *doc_coun
 
 static void g_json_str(FILE *f, const char *s)
 {
-    const unsigned char *p = (const unsigned char *)(s ? s : "");
-    fputc('"', f);
-    while (*p)
-    {
-        unsigned char c = *p++;
-        if (c == '"' || c == '\\')
-        {
-            fputc('\\', f);
-            fputc(c, f);
-        }
-        else if (c == '\n') fputs("\\n", f);
-        else if (c == '\r') fputs("\\r", f);
-        else if (c == '\t') fputs("\\t", f);
-        else if (c < 0x20) fprintf(f, "\\u%04x", c);
-        else fputc(c, f);
-    }
-    fputc('"', f);
+    ob_json_write(f, s, OB_JSON_NRT);
 }
 
 static int g_write_info_json(const char *path, const gi_info *info)
@@ -5721,16 +5706,7 @@ static void g_doc_move_list_clear(g_doc_move_list *l)
 
 static void g_json_print_string(FILE *f, const char *s)
 {
-    const unsigned char *p = (const unsigned char *)(s ? s : "");
-    fputc('"', f);
-    while (*p)
-    {
-        if (*p == '"' || *p == '\\') { fputc('\\', f); fputc(*p, f); }
-        else if (*p < 0x20) fprintf(f, "\\u%04x", *p);
-        else fputc(*p, f);
-        p++;
-    }
-    fputc('"', f);
+    ob_json_write(f, s, OB_JSON_PLAIN);
 }
 
 static void g_scan_root_cb_collect(const char *abs_dir, const char *rel_dir,

@@ -17,6 +17,7 @@
 #include <SDL.h>
 
 #include "gameplay_test.h"
+#include "../common/ob_json.h"
 
 static char gt_path[1024];
 static int gt_seconds = 60;
@@ -73,21 +74,7 @@ static void set_failure(const char *text)
 
 static void json_escape(FILE *f, const char *text)
 {
-    fputc('"', f);
-    for (; text && *text; text++)
-    {
-        unsigned char c = (unsigned char)*text;
-        if (c == '"' || c == '\\')
-        {
-            fputc('\\', f);
-            fputc(c, f);
-        }
-        else if (c < 0x20)
-            fprintf(f, "\\u%04x", c);
-        else
-            fputc(c, f);
-    }
-    fputc('"', f);
+    ob_json_write(f, text, OB_JSON_PLAIN);
 }
 
 static void write_result(void)
@@ -196,9 +183,14 @@ static void write_result(void)
     fprintf(f, ",\"entities_max\":%d,\"frames\":%d,\"gameplay_frames\":%d}\n",
             gt_entities_max, gt_frames, gt_gameplay_frames);
     fclose(f);
-    fprintf(stderr, "ROMBOR_GAMEPLAY_JSON {\"tag\":\"%s\",\"seconds\":%.2f,\"first_fight_ms\":%lld,\"tutorial_only\":%s,\"stage\":\"%s\",\"failure\":\"%s\"}\n",
-            tag, seconds, first_fight_ms, tutorial_only ? "true" : "false",
-            gt_stage[0] ? gt_stage : gt_last_stage, gt_failure);
+    fputs("ROMBOR_GAMEPLAY_JSON {\"tag\":", stderr);
+    json_escape(stderr, tag);
+    fprintf(stderr, ",\"seconds\":%.2f,\"first_fight_ms\":%lld,\"tutorial_only\":%s,\"stage\":",
+            seconds, first_fight_ms, tutorial_only ? "true" : "false");
+    json_escape(stderr, gt_stage[0] ? gt_stage : gt_last_stage);
+    fputs(",\"failure\":", stderr);
+    json_escape(stderr, gt_failure);
+    fputs("}\n", stderr);
     if (gt_exit_after)
         gt_quit = 1;
 }

@@ -25,6 +25,7 @@
 #include "ob_api.h"
 #include "move_input.h"
 #include "gameinfo.h"
+#include "ob_json.h"
 
 #ifndef OB_ENGINE_NUM
 #define OB_ENGINE_NUM 0
@@ -161,31 +162,6 @@ static void fb_macro_copy_trim(const char *in, char *out, size_t cap)
     out[len] = 0;
 }
 
-static void fb_macro_json_escape(const char *in, char *out, size_t cap)
-{
-    size_t used = 0;
-    const unsigned char *p = (const unsigned char *)(in ? in : "");
-    if (!out || cap == 0)
-        return;
-    while (*p && used + 7 < cap)
-    {
-        if (*p == '"' || *p == '\\')
-        {
-            out[used++] = '\\';
-            out[used++] = (char)*p++;
-        }
-        else if (*p < 0x20)
-        {
-            used += (size_t)snprintf(out + used, cap - used, "\\u%04x", (unsigned)*p++);
-        }
-        else
-        {
-            out[used++] = (char)*p++;
-        }
-    }
-    out[used] = 0;
-}
-
 static void fb_macro_log_json(const char *line)
 {
     if (!line)
@@ -201,15 +177,15 @@ static void fb_macro_log_json(const char *line)
 static void fb_macro_warn(const char *fmt, ...)
 {
     char msg[700];
-    char esc[1024];
-    char json[1400];
+    char esc[4200];
+    char json[4400];
     va_list ap;
 
     va_start(ap, fmt);
     vsnprintf(msg, sizeof(msg), fmt, ap);
     va_end(ap);
     writeToLogFile("macros: warning: %s\n", msg);
-    fb_macro_json_escape(msg, esc, sizeof(esc));
+    ob_json_escape(msg, esc, sizeof(esc), OB_JSON_PLAIN);
     snprintf(json, sizeof(json), "{\"event\":\"warning\",\"engine\":\"%s\",\"message\":\"%s\"}",
              OB_ENGINE_ID_STR, esc);
     fb_macro_log_json(json);
@@ -1372,7 +1348,7 @@ static void fb_macro_load_file(const char *path, int explicit_path)
     fb_mj *arr = NULL;
     int i;
     char abs_path[1024];
-    char esc[2048];
+    char esc[6144];
 
     if (!path || !path[0])
         return;
@@ -1455,9 +1431,9 @@ static void fb_macro_load_file(const char *path, int explicit_path)
     }
     fb_mj_free(root);
     snprintf(abs_path, sizeof(abs_path), "%s", path);
-    fb_macro_json_escape(abs_path, esc, sizeof(esc));
+    ob_json_escape(abs_path, esc, sizeof(esc), OB_JSON_PLAIN);
     {
-        char json[2400];
+        char json[6400];
         snprintf(json, sizeof(json),
                  "{\"event\":\"config\",\"engine\":\"%s\",\"file\":\"%s\",\"count\":%d,\"skipped\":%d,\"test\":%s}",
                  OB_ENGINE_ID_STR, esc, fb_macro_count, fb_macro_parse_errors,
@@ -1688,12 +1664,12 @@ static void fb_macro_log_inject(int p, const fb_macro_entry *e, int step_index,
                                 uint64_t keys, uint64_t newk, const char *flag,
                                 const char *resolved)
 {
-    char name_esc[160], char_esc[128], tok_esc[80], res_esc[80];
-    char json[900];
-    fb_macro_json_escape(e->name, name_esc, sizeof(name_esc));
-    fb_macro_json_escape(e->character, char_esc, sizeof(char_esc));
-    fb_macro_json_escape(step->token, tok_esc, sizeof(tok_esc));
-    fb_macro_json_escape(resolved, res_esc, sizeof(res_esc));
+    char name_esc[1024], char_esc[768], tok_esc[768], res_esc[384];
+    char json[4096];
+    ob_json_escape(e->name, name_esc, sizeof(name_esc), OB_JSON_PLAIN);
+    ob_json_escape(e->character, char_esc, sizeof(char_esc), OB_JSON_PLAIN);
+    ob_json_escape(step->token, tok_esc, sizeof(tok_esc), OB_JSON_PLAIN);
+    ob_json_escape(resolved, res_esc, sizeof(res_esc), OB_JSON_PLAIN);
     snprintf(json, sizeof(json),
              "{\"event\":\"inject\",\"engine\":\"%s\",\"player\":%d,\"macro\":%d,"
              "\"name\":\"%s\",\"character\":\"%s\",\"step\":%d,\"token\":\"%s\","
@@ -1738,13 +1714,13 @@ void fb_macros_apply_player(int p, s_player *pl, int playrecmode)
                     if (ps->active >= 0 || (ps->last_inject_frame > 0 && since <= 4))
                     {
                         const fb_macro_entry *ae = NULL;
-                        char name_esc[160], char_esc[128], json[900];
+                        char name_esc[1024], char_esc[768], json[2400];
                         const char *an = fb_macro_anim_name(anim);
                         int lm = ps->last_macro_index;
                         if (ps->active >= 0) lm = ps->active;
                         if (lm >= 0 && lm < fb_macro_count) ae = &fb_macros[lm];
-                        fb_macro_json_escape(ae ? ae->name : "", name_esc, sizeof(name_esc));
-                        fb_macro_json_escape(ae ? ae->character : "", char_esc, sizeof(char_esc));
+                        ob_json_escape(ae ? ae->name : "", name_esc, sizeof(name_esc), OB_JSON_PLAIN);
+                        ob_json_escape(ae ? ae->character : "", char_esc, sizeof(char_esc), OB_JSON_PLAIN);
                         snprintf(json, sizeof(json),
                                  "{\"event\":\"special\",\"engine\":\"%s\",\"player\":%d,"
                                  "\"macro\":%d,\"name\":\"%s\",\"character\":\"%s\","
@@ -1816,11 +1792,11 @@ void fb_macros_apply_player(int p, s_player *pl, int playrecmode)
                     ps->last_step_index = 0;
                     if (fb_macro_test)
                     {
-                        char name_esc[160], char_esc[128], trig_esc[160], model_esc[128], json[1000];
-                        fb_macro_json_escape(e->name, name_esc, sizeof(name_esc));
-                        fb_macro_json_escape(e->character, char_esc, sizeof(char_esc));
-                        fb_macro_json_escape(e->trigger.text, trig_esc, sizeof(trig_esc));
-                        fb_macro_json_escape(fb_macro_model_name(ent), model_esc, sizeof(model_esc));
+                        char name_esc[1024], char_esc[768], trig_esc[1024], model_esc[768], json[4096];
+                        ob_json_escape(e->name, name_esc, sizeof(name_esc), OB_JSON_PLAIN);
+                        ob_json_escape(e->character, char_esc, sizeof(char_esc), OB_JSON_PLAIN);
+                        ob_json_escape(e->trigger.text, trig_esc, sizeof(trig_esc), OB_JSON_PLAIN);
+                        ob_json_escape(fb_macro_model_name(ent), model_esc, sizeof(model_esc), OB_JSON_PLAIN);
                         snprintf(json, sizeof(json),
                                  "{\"event\":\"trigger\",\"engine\":\"%s\",\"player\":%d,"
                                  "\"macro\":%d,\"name\":\"%s\",\"character\":\"%s\","
@@ -1835,16 +1811,17 @@ void fb_macros_apply_player(int p, s_player *pl, int playrecmode)
                 }
                 else if (fb_macro_test)
                 {
-                    char json[500];
-                    fb_macro_json_escape(e->character, json, sizeof(json));
+                    char json[768], actual[768];
+                    ob_json_escape(e->character, json, sizeof(json), OB_JSON_PLAIN);
+                    ob_json_escape(fb_macro_model_name(ent), actual, sizeof(actual), OB_JSON_PLAIN);
                     {
-                        char msg[700];
+                        char msg[1800];
                         snprintf(msg, sizeof(msg),
                                  "{\"event\":\"skip\",\"engine\":\"%s\",\"player\":%d,"
                                  "\"macro\":%d,\"reason\":\"character_mismatch\","
                                  "\"expected\":\"%s\",\"actual\":\"%s\"}",
                                  OB_ENGINE_ID_STR, p + 1, i, json,
-                                 fb_macro_model_name(ent));
+                                 actual);
                         fb_macro_log_json(msg);
                     }
                 }

@@ -15,6 +15,7 @@
 #include "overlay.h"
 #include "input.h"
 #include "hotkeys.h"
+#include "../common/ob_json.h"
 
 #define MAX_DEVICES 32
 #define MAX_PLAYERS 4
@@ -956,27 +957,7 @@ int ob_input_player_device(int port)
 
 static void json_string(FILE *out, const char *s)
 {
-    fputc('"', out);
-    for (; s && *s; s++)
-    {
-        unsigned char c = (unsigned char)*s;
-        switch (c)
-        {
-        case '"':  fputs("\\\"", out); break;
-        case '\\': fputs("\\\\", out); break;
-        case '\b': fputs("\\b", out); break;
-        case '\f': fputs("\\f", out); break;
-        case '\n': fputs("\\n", out); break;
-        case '\r': fputs("\\r", out); break;
-        case '\t': fputs("\\t", out); break;
-        default:
-            if (c < 0x20)
-                fprintf(out, "\\u%04x", c);
-            else
-                fputc(c, out);
-        }
-    }
-    fputc('"', out);
+    ob_json_write(out, s, OB_JSON_NRT | OB_JSON_BF);
 }
 
 void ob_input_print_json(FILE *out)

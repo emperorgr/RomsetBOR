@@ -17,6 +17,7 @@
 #include "detect.h"
 #include "fb_content.h"
 #include "known_games.h"
+#include "../common/ob_json.h"
 
 #ifdef _WIN32
 typedef struct _stat64 db_stat_t;
@@ -115,23 +116,7 @@ static int collect_engines(const char *values, int *ids,
 
 static void json_string(FILE *f, const char *s)
 {
-    fputc('"', f);
-    for (; s && *s; s++)
-    {
-        unsigned char c = (unsigned char)*s;
-        switch (c)
-        {
-        case '"':  fputs("\\\"", f); break;
-        case '\\': fputs("\\\\", f); break;
-        case '\n': fputs("\\n", f); break;
-        case '\r': fputs("\\r", f); break;
-        case '\t': fputs("\\t", f); break;
-        default:
-            if (c < 0x20) fprintf(f, "\\u%04x", c);
-            else fputc(c, f);
-        }
-    }
-    fputc('"', f);
+    ob_json_write(f, s, OB_JSON_NRT);
 }
 
 static void write_hints(FILE *f, const ob_detect_hints *h)

@@ -15,6 +15,7 @@
 
 #include "gameinfo.h"
 #include "move_input.h"
+#include "ob_json.h"
 
 #ifdef _WIN32
 #define GI_STAT _stat64
@@ -125,6 +126,7 @@ typedef struct
     int error;
     int depth;
     int nodes;
+    int raw_bytes;          /* \\u0080-\\u00ff is one byte, not UTF-8 */
 } gi_mj_parser;
 
 static void gi_mj_free(gi_mj *v)
@@ -281,7 +283,10 @@ static char *gi_mj_parse_string(gi_mj_parser *ps)
                     if (!n) { ps->error = 1; break; }
                     out = n; cap *= 2;
                 }
-                used = gi_mj_utf8(out, cap, used, cp);
+                if (ps->raw_bytes && cp >= 0x80 && cp <= 0xFF)
+                    out[used++] = (char)cp;     /* room checked above */
+                else
+                    used = gi_mj_utf8(out, cap, used, cp);
                 continue;
             }
             else
@@ -477,12 +482,13 @@ static gi_mj *gi_mj_parse_value(gi_mj_parser *ps)
     return v;
 }
 
-static gi_mj *gi_mj_parse(const char *text)
+static gi_mj *gi_mj_parse(const char *text, int raw_bytes)
 {
     gi_mj_parser ps;
     gi_mj *root;
     memset(&ps, 0, sizeof(ps));
     ps.p = text;
+    ps.raw_bytes = raw_bytes;
     if (!text)
         return NULL;
     if ((unsigned char)text[0] == 0xEF && (unsigned char)text[1] == 0xBB &&
@@ -790,6 +796,11 @@ int gi_find_character(const gi_info *info, const char *key)
             !strcasecmp(info->characters[i].name, key))
             return i;
     }
+    {
+        char raw[256];
+        if (ob_json_latin1_bytes(key, raw, sizeof(raw)))
+            return gi_find_character(info, raw);
+    }
     if (!gi_norm_key(key, nk, sizeof(nk)))
         return -1;
     for (i = 0; i < info->char_count; i++)
@@ -813,6 +824,11 @@ int gi_find_move(const gi_character *ch, const char *move_id)
     for (i = 0; i < ch->move_count; i++)
         if (!strcasecmp(ch->moves[i].id, move_id))
             return i;
+    {
+        char raw[256];
+        if (ob_json_latin1_bytes(move_id, raw, sizeof(raw)))
+            return gi_find_move(ch, raw);
+    }
     return -1;
 }
 
@@ -897,7 +913,7 @@ void gi_apply_user_json(gi_info *info, const char *path)
     text = gi_read_file(path, NULL);
     if (!text)
         return;
-    root = gi_mj_parse(text);
+    root = gi_mj_parse(text, 0);
     free(text);
     if (!root)
         return;
@@ -988,7 +1004,7 @@ int gi_load_files(const char *info_path, const char *user_path, gi_info *info)
     text = gi_read_file(info_path, NULL);
     if (!text)
         return 0;
-    root = gi_mj_parse(text);
+    root = gi_mj_parse(text, 1);
     free(text);
     if (!root)
         return 0;

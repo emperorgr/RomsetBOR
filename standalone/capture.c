@@ -13,6 +13,7 @@
 
 #include "capture.h"
 #include "image_io.h"
+#include "../common/ob_json.h"
 
 typedef struct
 {
@@ -347,18 +348,7 @@ static int save_shot(const cap_shot *s)
 
 static void json_string(FILE *f, const char *s)
 {
-    fputc('"', f);
-    for (; s && *s; s++)
-    {
-        unsigned char c = (unsigned char)*s;
-        if (c == '"' || c == '\\')
-            fprintf(f, "\\%c", c);
-        else if (c < 0x20)
-            fprintf(f, "\\u%04x", c);
-        else
-            fputc(c, f);
-    }
-    fputc('"', f);
+    ob_json_write(f, s, OB_JSON_PLAIN);
 }
 
 int capture_save_rejected(const uint32_t *argb, int width, int height)

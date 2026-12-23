@@ -10,6 +10,7 @@
 #define FB_CHEATS_IMPL_H
 
 #include "fb_engine.h"
+#include "ob_json.h"
 #include <ctype.h>
 #include <stdlib.h>
 #ifdef _WIN32
@@ -67,36 +68,6 @@ static int fb_ci_contains(const char *hay, const char *needle)
             return 1;
     }
     return 0;
-}
-
-/* Writes a JSON string body (without the surrounding quotes). */
-static void fb_json_escape(const char *in, char *out, size_t cap)
-{
-    size_t used = 0;
-    const unsigned char *p = (const unsigned char *)(in ? in : "");
-    if (!out || cap == 0)
-        return;
-    while (*p && used + 2 < cap)
-    {
-        if (*p == '"' || *p == '\\')
-        {
-            if (used + 3 >= cap)
-                break;
-            out[used++] = '\\';
-            out[used++] = (char)*p++;
-        }
-        else if (*p < 0x20)
-        {
-            if (used + 7 >= cap)
-                break;
-            used += (size_t)snprintf(out + used, cap - used, "\\u%04x", (unsigned)*p++);
-        }
-        else
-        {
-            out[used++] = (char)*p++;
-        }
-    }
-    out[used] = 0;
 }
 
 /* Strips leading/trailing whitespace and stray quotes from a model name. */
@@ -459,8 +430,8 @@ void fb_unlock_secrets_apply(void)
             {
                 if (!fb_model_file_assets_ok(model_cache[i].path))
                 {
-                    char escaped[256];
-                    fb_json_escape(fb_cache_entry_name(i), escaped, sizeof(escaped));
+                    char escaped[1024];
+                    ob_json_escape(fb_cache_entry_name(i), escaped, sizeof(escaped), OB_JSON_PLAIN);
                     writeToLogFile("unlock-secrets: skipping model '%s' (path '%s'): missing asset '%s'\n",
                                    model_cache[i].name ? model_cache[i].name : "",
                                    model_cache[i].path,
@@ -481,7 +452,7 @@ void fb_unlock_secrets_apply(void)
     }
     {
         int count = 0;
-        char names[1200];
+        char names[8192];
         size_t used = 0;
         names[0] = 0;
         for (i = 0; i < models_cached; i++)
@@ -489,8 +460,8 @@ void fb_unlock_secrets_apply(void)
             if (fb_cache_entry_is_player(i))
             {
                 const char *n = fb_cache_entry_name(i);
-                char escaped[256];
-                fb_json_escape(n, escaped, sizeof(escaped));
+                char escaped[1024];
+                ob_json_escape(n, escaped, sizeof(escaped), OB_JSON_PLAIN);
                 count++;
                 if (used + strlen(escaped) + 4 < sizeof(names))
                 {
@@ -570,7 +541,7 @@ int fb_start_as_prepare(char *skip0, int skip_size)
 {
     s_model *m = NULL;
     char request[64];
-    char escaped[256];
+    char escaped[1024];
     const char *path;
     int index = -1;
     int relaxed = -1;
@@ -632,14 +603,14 @@ int fb_start_as_prepare(char *skip0, int skip_size)
                 strncpy(skip0, cm->name, (size_t)skip_size - 1);
                 skip0[skip_size - 1] = 0;
                 snprintf(fb_start_as, sizeof(fb_start_as), "%s", cm->name);
-                fb_json_escape(skip0, escaped, sizeof(escaped));
+                ob_json_escape(skip0, escaped, sizeof(escaped), OB_JSON_PLAIN);
                 writeToLogFile("start-as random: seed %u chose '%s'\n", seed, cm->name);
                 writeToLogFile("ROMBOR_CHEAT_JSON {\"cheat\":\"start-as\",\"status\":\"ok\",\"character\":\"%s\",\"random\":true,\"seed\":%u}\n", escaped, seed);
                 free(cand);
                 return 1;
             }
             writeToLogFile("start-as random: no usable selectable player among %d candidate(s) (seed %u)\n", cand_count, seed);
-            fb_json_escape(request, escaped, sizeof(escaped));
+            ob_json_escape(request, escaped, sizeof(escaped), OB_JSON_PLAIN);
             writeToLogFile("ROMBOR_CHEAT_JSON {\"cheat\":\"start-as\",\"status\":\"not_found\",\"character\":\"%s\"}\n", escaped);
             free(cand);
             fb_start_as[0] = 0;
@@ -675,7 +646,7 @@ int fb_start_as_prepare(char *skip0, int skip_size)
                 m = fb_load_cache_index((unsigned int)index, "start-as");
             if (!m)
             {
-                fb_json_escape(request, escaped, sizeof(escaped));
+                ob_json_escape(request, escaped, sizeof(escaped), OB_JSON_PLAIN);
                 writeToLogFile("start-as character '%s' is not a loadable model%s%s%s\n",
                                request,
                                fb_missing_asset[0] ? " (missing asset: " : "",
@@ -704,7 +675,7 @@ int fb_start_as_prepare(char *skip0, int skip_size)
     }
     if (!m || m->type != TYPE_PLAYER)
     {
-        fb_json_escape(request, escaped, sizeof(escaped));
+        ob_json_escape(request, escaped, sizeof(escaped), OB_JSON_PLAIN);
         writeToLogFile("start-as character '%s' is not a playable model\n", request);
         writeToLogFile("ROMBOR_CHEAT_JSON {\"cheat\":\"start-as\",\"status\":\"not_found\",\"character\":\"%s\"}\n", escaped);
         fb_start_as[0] = 0;
@@ -712,7 +683,7 @@ int fb_start_as_prepare(char *skip0, int skip_size)
     }
     if (!fb_model_has_idle(m))
     {
-        fb_json_escape(m->name ? m->name : request, escaped, sizeof(escaped));
+        ob_json_escape(m->name ? m->name : request, escaped, sizeof(escaped), OB_JSON_PLAIN);
         writeToLogFile("start-as character '%s' has no idle animation; refusing to spawn broken model\n",
                        m->name ? m->name : request);
         writeToLogFile("ROMBOR_CHEAT_JSON {\"cheat\":\"start-as\",\"status\":\"unplayable\",\"character\":\"%s\"}\n", escaped);
@@ -722,7 +693,7 @@ int fb_start_as_prepare(char *skip0, int skip_size)
     path = fb_model_cache_path(m);
     if (path && !fb_model_file_assets_ok(path))
     {
-        fb_json_escape(m->name ? m->name : request, escaped, sizeof(escaped));
+        ob_json_escape(m->name ? m->name : request, escaped, sizeof(escaped), OB_JSON_PLAIN);
         writeToLogFile("start-as character '%s' references missing asset '%s'; refusing to spawn\n",
                        m->name ? m->name : request, fb_missing_asset);
         writeToLogFile("ROMBOR_CHEAT_JSON {\"cheat\":\"start-as\",\"status\":\"missing_assets\",\"character\":\"%s\"}\n", escaped);
@@ -731,7 +702,7 @@ int fb_start_as_prepare(char *skip0, int skip_size)
     }
     strncpy(skip0, m->name, (size_t)skip_size - 1);
     skip0[skip_size - 1] = 0;
-    fb_json_escape(skip0, escaped, sizeof(escaped));
+    ob_json_escape(skip0, escaped, sizeof(escaped), OB_JSON_PLAIN);
     writeToLogFile("ROMBOR_CHEAT_JSON {\"cheat\":\"start-as\",\"status\":\"ok\",\"character\":\"%s\"}\n", escaped);
     return 1;
 }
@@ -786,7 +757,7 @@ static void fb_cheat_status_write(void)
     int p;
     int playable = 0, secret_selectable = 0;
     const char *character = "";
-    char escaped[256];
+    char escaped[1024];
 
     if (!fb_cheat_status[0])
         return;
@@ -816,7 +787,7 @@ static void fb_cheat_status_write(void)
     f = fopen(fb_cheat_status, "a");
     if (!f)
         return;
-    fb_json_escape(character, escaped, sizeof(escaped));
+    ob_json_escape(character, escaped, sizeof(escaped), OB_JSON_PLAIN);
     fprintf(f, "{\"type\":\"cheat_state\",\"engine\":%d,\"tick\":%lu,\"character\":\"%s\",\"playable\":%d,\"secret_selectable\":%d,\"lives\":[",
             OB_ENGINE_NUM, fb_status_tick, escaped, playable, secret_selectable);
     for (p = 0; p < MAX_PLAYERS; p++)

@@ -16,6 +16,7 @@
 #include "stb_image.h"
 #include "stb_image_write.h"
 #include "asset_extract.h"
+#include "../common/ob_json.h"
 
 typedef struct
 {
@@ -476,18 +477,7 @@ static int safe_rel(const char *in, char *out, size_t size)
 
 static void json_string(FILE *f, const char *s)
 {
-    fputc('"', f);
-    for (; s && *s; s++)
-    {
-        unsigned char c = (unsigned char)*s;
-        if (c == '"' || c == '\\')
-            fprintf(f, "\\%c", c);
-        else if (c < 0x20)
-            fprintf(f, "\\u%04x", c);
-        else
-            fputc(c, f);
-    }
-    fputc('"', f);
+    ob_json_write(f, s, OB_JSON_PLAIN);
 }
 
 int asset_extract_run(const char *source, const char *outdir)

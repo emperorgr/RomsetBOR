@@ -75,6 +75,7 @@
 #include "fb_savestate.h"
 #include "fb_licenses.h"
 #include "fb_content.h"
+#include "../common/ob_json.h"
 
 #define MAX_PORTS 4
 #ifndef ROMSETBOR_VERSION
@@ -4300,28 +4301,7 @@ static void default_save_dir(void)
 
 static void print_json_string(FILE *f, const char *s)
 {
-    const unsigned char *p = (const unsigned char *)(s ? s : "");
-    fputc('"', f);
-    for (; *p; p++)
-    {
-        switch (*p)
-        {
-        case '"': fputs("\\\"", f); break;
-        case '\\': fputs("\\\\", f); break;
-        case '\n': fputs("\\n", f); break;
-        case '\r': fputs("\\r", f); break;
-        case '\t': fputs("\\t", f); break;
-        case '\b': fputs("\\b", f); break;
-        case '\f': fputs("\\f", f); break;
-        default:
-            if (*p < 0x20)
-                fprintf(f, "\\u%04x", (unsigned)*p);
-            else
-                fputc((int)*p, f);
-            break;
-        }
-    }
-    fputc('"', f);
+    ob_json_write(f, s, OB_JSON_NRT | OB_JSON_BF);
 }
 
 /* the engine names from the core's option (set_environment declares them) */
