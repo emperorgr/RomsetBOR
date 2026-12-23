@@ -22,6 +22,11 @@ group.
   move nor attack no longer count as a fight,
   even when the player hits them. New option
   `--explore-extra-seconds` (default 0). Normal play is unaffected.
+* **Reviewed move names survive `--extract-info`**: corrections are kept in a
+  built-in table (and an optional `reviewed_names.txt`) and applied after every
+  build of a game info file. See `docs/reviewed-names.md`.
+* Fixed: game info files containing an escaped tab or line break (`\t`, `\n`)
+  could not be read back (no move list; rebuilt on every `--extract-info`).
 
 ## RomsetBOR 1.0 beta 6 (2026-12-22)
 

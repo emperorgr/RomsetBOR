@@ -1,0 +1,1523 @@
+# Reviewed move names. Format: docs/reviewed-names.md.
+G	cf2831b48b9d9cc1f8ddcce74a3ccca025bb6e52cdf88bfb90cf0b547f0654fa	A Tale Of Vengeance [V.3.0 Build 4086]
+D	general	FREESPECIALS	F D A	doc:1
+S	general	ESCAPE MOVE	F F A	doc:2	general	General		Escape Move	A+J	image	data/scenes/intro/howto.gif	0.35
+A	general	General		Run Attack	F F A	image	data/scenes/intro/howto.gif	0.40	
+G	9ff24af71319a63ff002bbbcb6c1cbaa7de666ed30baeee97bd8dc00e933cea7	Alien Vs Predator
+D	general	Gye yh ob	A	doc:1
+A	general	General		Crouch Attack	D D A	image	data/scenes/howto.gif	0.40	
+A	general	General		Taunt	U U A	image	data/scenes/howto.gif	0.40	
+G	6c92e47744e4db94120916296033c35dc907e97b2297c5442968169152fb1d3c	Armored Warriors Cyberbots [V.3.0 Build 4086]
+D	blodia	PeSSt SUvCh	A	doc:1
+A	general	General		Special Move	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	eb49d53f20d94d70005622d1a68f6ece741989c9a997dd99e5c07a45c924c5e5	Art Of Fighting Beats Of Rage Remix Iii (Snk Music)
+D	ryo	EXTRAS	U A	doc:1
+D	general	EXTRAS	U A	doc:2
+D	general	‘jangle	J	doc:3
+D	general	*bck, fwd	S	doc:4
+D	general	*bck, dwn, fwd	A	doc:5
+D	general	*dwn, fwd	S	doc:6
+D	general	*fwd, dwn, fwd	A	doc:7
+D	general	wh, fwd	J	doc:9
+D	general	wn, fad	A	doc:10
+D	general	p, dwn, fwd	S	doc:11
+D	general	wh, bck, up, fwd	S	doc:12
+D	general	“fwd, dwn, fwd	J	doc:13
+D	general	*bck, dwn, fwd	S	doc:14
+D	general	*bck, dwn, up, fwd	S	doc:15
+D	general	“fwd, dwn, bck, up, fwd	S	doc:16
+D	general	*fwd, dwn	A	doc:17
+A	ryo	ryo	data/chars/1ryo/ryo.txt	Hien Shippu Kyaku	F D J	image	data/scenes/howto.gif	0.40	
+A	ryo	ryo	data/chars/1ryo/ryo.txt	Hien Shippu Kyaku (Vertical)	D F J	image	data/scenes/howto.gif	0.40	
+A	ryo	ryo	data/chars/1ryo/ryo.txt	Kohou	F D F A	image	data/scenes/howto.gif	0.40	
+A	ryo	ryo	data/chars/1ryo/ryo.txt	Zanretsuken	F B F A	image	data/scenes/howto.gif	0.40	
+A	ryo	ryo	data/chars/1ryo/ryo.txt	Ko Ou Ken	D F S	image	data/scenes/howto.gif	0.40	
+A	ryo	ryo	data/chars/1ryo/ryo.txt	Haoh Shou Ko Ken	F B D F S	image	data/scenes/howto.gif	0.40	
+A	ryo	ryo	data/chars/1ryo/ryo.txt	Ryuuko Ranbu	D F U F S	image	data/scenes/howto.gif	0.40	
+A	ryo	ryo	data/chars/1ryo/ryo.txt	Hyper Move	F D B U F S	image	data/scenes/howto.gif	0.40	
+A	ryo	ryo	data/chars/1ryo/ryo.txt	Taunt	B F S	image	data/scenes/howto.gif	0.40	
+A	ryo	ryo	data/chars/1ryo/ryo.txt	Juggle Launcher	D U A	image	data/scenes/howto.gif	0.40	
+A	ryo	ryo	data/chars/1ryo/ryo.txt	Triangle Jump	U A	image	data/scenes/howto.gif	0.40	
+A	robert	Robert	data/chars/1robert/robert.txt	Hien Shippu Kyaku	F D J	image	data/scenes/howto.gif	0.40	
+A	robert	Robert	data/chars/1robert/robert.txt	Kyokugen Ryuuren Mai Kyaku	F D A	image	data/scenes/howto.gif	0.40	
+A	robert	Robert	data/chars/1robert/robert.txt	Ryuuzan Shou	F D F J	image	data/scenes/howto.gif	0.40	
+A	robert	Robert	data/chars/1robert/robert.txt	Gene'i Kyaku	F B F A	image	data/scenes/howto.gif	0.40	
+A	robert	Robert	data/chars/1robert/robert.txt	Ryuugeki Ken	D F S	image	data/scenes/howto.gif	0.40	
+A	robert	Robert	data/chars/1robert/robert.txt	Haoh Shou Ko Ken	F B D F S	image	data/scenes/howto.gif	0.40	
+A	robert	Robert	data/chars/1robert/robert.txt	Ryuuko Ranbu	D F U F S	image	data/scenes/howto.gif	0.40	
+A	robert	Robert	data/chars/1robert/robert.txt	Hyper Move	F D B U F S	image	data/scenes/howto.gif	0.40	
+A	robert	Robert	data/chars/1robert/robert.txt	Taunt	B F S	image	data/scenes/howto.gif	0.40	
+A	robert	Robert	data/chars/1robert/robert.txt	Juggle Launcher	D U A	image	data/scenes/howto.gif	0.40	
+A	robert	Robert	data/chars/1robert/robert.txt	Hien Ryuujin Kyaku	J D+A	image	data/scenes/howto.gif	0.40	
+A	yuri	Yuri	data/chars/1yuri/yuri.txt	Raiou Ken	D F J	image	data/scenes/howto.gif	0.40	
+A	yuri	Yuri	data/chars/1yuri/yuri.txt	Saiha	B F A	image	data/scenes/howto.gif	0.40	
+A	yuri	Yuri	data/chars/1yuri/yuri.txt	Chou Upper	F D F A	image	data/scenes/howto.gif	0.40	
+A	yuri	Yuri	data/chars/1yuri/yuri.txt	Ko Ou Ken	D F S	image	data/scenes/howto.gif	0.40	
+A	yuri	Yuri	data/chars/1yuri/yuri.txt	Haoh Shou Ko Ken	F B D F S	image	data/scenes/howto.gif	0.40	
+A	yuri	Yuri	data/chars/1yuri/yuri.txt	Hien Hou'ou Kyaku	D F U F S	image	data/scenes/howto.gif	0.40	
+A	yuri	Yuri	data/chars/1yuri/yuri.txt	Hyper Move	F D B U F S	image	data/scenes/howto.gif	0.40	
+A	yuri	Yuri	data/chars/1yuri/yuri.txt	Taunt	B F S	image	data/scenes/howto.gif	0.40	
+A	yuri	Yuri	data/chars/1yuri/yuri.txt	Juggle Launcher	D U A	image	data/scenes/howto.gif	0.40	
+A	yuri	Yuri	data/chars/1yuri/yuri.txt	Tsubame Tsubasa (Triangle Jump)	U A	image	data/scenes/howto.gif	0.40	
+G	2d804c5e20c1627085223b82e7563f905e695f46a587784152a3bb918cf464c1	Art Of Fighting Beats Of Rage Remix Iii [Ver. 1.3 Final][V.3.0 Build 4086]
+D	ryo	EXTRAS	U A	doc:1
+D	general	EXTRAS	U A	doc:2
+D	general	‘jangle	J	doc:3
+D	general	*bck, fwd	S	doc:4
+D	general	*bck, dwn, fwd	A	doc:5
+D	general	*dwn, fwd	S	doc:6
+D	general	*fwd, dwn, fwd	A	doc:7
+D	general	wh, fwd	J	doc:9
+D	general	wn, fad	A	doc:10
+D	general	p, dwn, fwd	S	doc:11
+D	general	wh, bck, up, fwd	S	doc:12
+D	general	“fwd, dwn, fwd	J	doc:13
+D	general	*bck, dwn, fwd	S	doc:14
+D	general	*bck, dwn, up, fwd	S	doc:15
+D	general	“fwd, dwn, bck, up, fwd	S	doc:16
+D	general	*fwd, dwn	A	doc:17
+A	ryo	ryo	data/chars/1ryo/ryo.txt	Hien Shippu Kyaku	F D J	image	data/scenes/howto.gif	0.40	
+A	ryo	ryo	data/chars/1ryo/ryo.txt	Hien Shippu Kyaku (Vertical)	D F J	image	data/scenes/howto.gif	0.40	
+A	ryo	ryo	data/chars/1ryo/ryo.txt	Kohou	F D F A	image	data/scenes/howto.gif	0.40	
+A	ryo	ryo	data/chars/1ryo/ryo.txt	Zanretsuken	F B F A	image	data/scenes/howto.gif	0.40	
+A	ryo	ryo	data/chars/1ryo/ryo.txt	Ko Ou Ken	D F S	image	data/scenes/howto.gif	0.40	
+A	ryo	ryo	data/chars/1ryo/ryo.txt	Haoh Shou Ko Ken	F B D F S	image	data/scenes/howto.gif	0.40	
+A	ryo	ryo	data/chars/1ryo/ryo.txt	Ryuuko Ranbu	D F U F S	image	data/scenes/howto.gif	0.40	
+A	ryo	ryo	data/chars/1ryo/ryo.txt	Hyper Move	F D B U F S	image	data/scenes/howto.gif	0.40	
+A	ryo	ryo	data/chars/1ryo/ryo.txt	Taunt	B F S	image	data/scenes/howto.gif	0.40	
+A	ryo	ryo	data/chars/1ryo/ryo.txt	Juggle Launcher	D U A	image	data/scenes/howto.gif	0.40	
+A	ryo	ryo	data/chars/1ryo/ryo.txt	Triangle Jump	U A	image	data/scenes/howto.gif	0.40	
+A	robert	Robert	data/chars/1robert/robert.txt	Hien Shippu Kyaku	F D J	image	data/scenes/howto.gif	0.40	
+A	robert	Robert	data/chars/1robert/robert.txt	Kyokugen Ryuuren Mai Kyaku	F D A	image	data/scenes/howto.gif	0.40	
+A	robert	Robert	data/chars/1robert/robert.txt	Ryuuzan Shou	F D F J	image	data/scenes/howto.gif	0.40	
+A	robert	Robert	data/chars/1robert/robert.txt	Gene'i Kyaku	F B F A	image	data/scenes/howto.gif	0.40	
+A	robert	Robert	data/chars/1robert/robert.txt	Ryuugeki Ken	D F S	image	data/scenes/howto.gif	0.40	
+A	robert	Robert	data/chars/1robert/robert.txt	Haoh Shou Ko Ken	F B D F S	image	data/scenes/howto.gif	0.40	
+A	robert	Robert	data/chars/1robert/robert.txt	Ryuuko Ranbu	D F U F S	image	data/scenes/howto.gif	0.40	
+A	robert	Robert	data/chars/1robert/robert.txt	Hyper Move	F D B U F S	image	data/scenes/howto.gif	0.40	
+A	robert	Robert	data/chars/1robert/robert.txt	Taunt	B F S	image	data/scenes/howto.gif	0.40	
+A	robert	Robert	data/chars/1robert/robert.txt	Juggle Launcher	D U A	image	data/scenes/howto.gif	0.40	
+A	robert	Robert	data/chars/1robert/robert.txt	Hien Ryuujin Kyaku	J D+A	image	data/scenes/howto.gif	0.40	
+A	yuri	Yuri	data/chars/1yuri/yuri.txt	Raiou Ken	D F J	image	data/scenes/howto.gif	0.40	
+A	yuri	Yuri	data/chars/1yuri/yuri.txt	Saiha	B F A	image	data/scenes/howto.gif	0.40	
+A	yuri	Yuri	data/chars/1yuri/yuri.txt	Chou Upper	F D F A	image	data/scenes/howto.gif	0.40	
+A	yuri	Yuri	data/chars/1yuri/yuri.txt	Ko Ou Ken	D F S	image	data/scenes/howto.gif	0.40	
+A	yuri	Yuri	data/chars/1yuri/yuri.txt	Haoh Shou Ko Ken	F B D F S	image	data/scenes/howto.gif	0.40	
+A	yuri	Yuri	data/chars/1yuri/yuri.txt	Hien Hou'ou Kyaku	D F U F S	image	data/scenes/howto.gif	0.40	
+A	yuri	Yuri	data/chars/1yuri/yuri.txt	Hyper Move	F D B U F S	image	data/scenes/howto.gif	0.40	
+A	yuri	Yuri	data/chars/1yuri/yuri.txt	Taunt	B F S	image	data/scenes/howto.gif	0.40	
+A	yuri	Yuri	data/chars/1yuri/yuri.txt	Juggle Launcher	D U A	image	data/scenes/howto.gif	0.40	
+A	yuri	Yuri	data/chars/1yuri/yuri.txt	Tsubame Tsubasa (Triangle Jump)	U A	image	data/scenes/howto.gif	0.40	
+G	9d199e7d28c206bc3fdd618d41e23b8bfb74c73b43e7b5baeef8adfe916019a3	Art Of Fighting Trouble In South Town Ex V1.72
+S	exangel	haymaker	D F S	freespecial7	exangel	exangel	data/chars/exangel/exangel.txt	Haymaker	D F S	txt+pak	_Data/Art Of Fighting Trouble In South Town Ex v1.72/new char movelist.txt	0.95
+S	exangel	angel of justice	F D F S	freespecial27	exangel	exangel	data/chars/exangel/exangel.txt	Angel of Justice	F D F S	txt+pak	_Data/Art Of Fighting Trouble In South Town Ex v1.72/new char movelist.txt	0.95
+S	exangel	divine smackdown	F F A	doc:1	exangel	exangel	data/chars/exangel/exangel.txt	Divine Smackdown	F F A	txt	_Data/Art Of Fighting Trouble In South Town Ex v1.72/new char movelist.txt	0.45
+S	exangel	eden's elbow (grab)	S	doc:2	exangel	exangel	data/chars/exangel/exangel.txt	Eden's Elbow (Grab)	S	txt	_Data/Art Of Fighting Trouble In South Town Ex v1.72/new char movelist.txt	0.45
+S	exangel	kill switch	D F S	doc:3	kit	kit	data/chars/kit/kit.txt	Kill Switch	D F S	txt	_Data/Art Of Fighting Trouble In South Town Ex v1.72/new char movelist.txt	0.45
+S	exangel	power attack	F D F A	doc:4	kit	kit	data/chars/kit/kit.txt	Power Attack	F D F A	txt	_Data/Art Of Fighting Trouble In South Town Ex v1.72/new char movelist.txt	0.45
+S	exangel	neo chain driver	F D F S	doc:5	kit	kit	data/chars/kit/kit.txt	Neo Chain Driver	F D F S	txt	_Data/Art Of Fighting Trouble In South Town Ex v1.72/new char movelist.txt	0.45
+S	ash	ventose	D F S	freespecial7	ash	ash	data/chars/ash/ash.txt	Ventose	D F S	txt+pak	_Data/Art Of Fighting Trouble In South Town Ex v1.72/new char movelist.txt	0.95
+S	ash	nivose	D F J	freespecial6	ash	ash	data/chars/ash/ash.txt	Nivose	D F J	txt+pak	_Data/Art Of Fighting Trouble In South Town Ex v1.72/new char movelist.txt	0.95
+S	ash	lighting needle edge	D F S	doc:6	maylee	maylee	data/chars/maylee/maylee.txt	Lighting Needle Edge	D F S	txt	_Data/Art Of Fighting Trouble In South Town Ex v1.72/new char movelist.txt	0.45
+S	ash	into sky	D F S	doc:7	maylee	maylee	data/chars/maylee/maylee.txt	Into Sky	D F S	txt	_Data/Art Of Fighting Trouble In South Town Ex v1.72/new char movelist.txt	0.45
+S	ash	approching beetle	D F S	doc:8	maylee	maylee	data/chars/maylee/maylee.txt	Approching Beetle	D F S	txt	_Data/Art Of Fighting Trouble In South Town Ex v1.72/new char movelist.txt	0.45
+S	ash	leaping swordfish	D F S	doc:9	maylee	maylee	data/chars/maylee/maylee.txt	Leaping Swordfish	D F S	txt	_Data/Art Of Fighting Trouble In South Town Ex v1.72/new char movelist.txt	0.45
+S	ash	horned frog	D F J	doc:10	maylee	maylee	data/chars/maylee/maylee.txt	Horned Frog	D F J	txt	_Data/Art Of Fighting Trouble In South Town Ex v1.72/new char movelist.txt	0.45
+S	goldengloves	Golden Special	A+J	doc:11	goldengloves	goldengloves	data/chars/goldengloves/goldengloves.txt	Golden Special	A+J	txt	_Data/Art Of Fighting Trouble In South Town Ex v1.72/new char movelist.txt	0.45
+G	328d69e00567a91b61368830b26fe90b80ed7d7bdb5ec59b309c5d1a18beb5c2	Asterix And Caesars Challenge [V.3.0 Build 4086]
+D	general	Qe mh Thar	A	doc:1
+G	82ef62cb3943b2d6f60f98e3799bf37bd72c3b350b49c5cd2c9456a094d6aa25	Avengers [V.3.0 Build 4086]
+D	general	PeSSt SUvCh	A	doc:1
+A	general	General		Special Move	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	d4effc48df5678b238315a781378ebbd801121f111c61d362a8f752100ff38ce	Avengers United Battle Force V2.7.5
+S	black-widow	Rise attack	U+A	doc:157	black-widow	Black_Widow	data/chars/bwidow/bwidow.txt	Rise attack	U+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	black-widow	Running Attack	A	doc:158	black-widow	Black_Widow	data/chars/bwidow/bwidow.txt	Running Attack	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	black-widow	Grab attack	A	doc:159	black-widow	Black_Widow	data/chars/bwidow/bwidow.txt	Grab attack	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	black-widow	Front Kick	J	doc:160	black-widow	Black_Widow	data/chars/bwidow/bwidow.txt	Front Kick	J	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	black-widow	Russian Dance	F+A	doc:161	black-widow	Black_Widow	data/chars/bwidow/bwidow.txt	Russian Dance	F+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	black-widow	Rolling Tomoe Nage	B+A	doc:162	black-widow	Black_Widow	data/chars/bwidow/bwidow.txt	Rolling Tomoe Nage	B+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	captain-america	Shield Crash	D F A	freespecial	captain-america	Captain_America	data/chars/captain/captain.txt	Shield Crash	D F A	txt+pak	_Data/Avengers United Battle Force v2.7.5/index.html	0.95
+S	captain-america	Charging Stars	D U A	freespecial2	captain-america	Captain_America	data/chars/captain/captain.txt	Charging Stars	D U A	txt+pak	_Data/Avengers United Battle Force v2.7.5/index.html	0.95
+S	captain-america	Rise attack	U+A	doc:2	captain-america	Captain_America	data/chars/captain/captain.txt	Rise attack	U+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	captain-america	Flip kick	A	doc:3	captain-america	Captain_America	data/chars/captain/captain.txt	Flip kick	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	captain-america	Dive Kick	D+A	doc:4	captain-america	Captain_America	data/chars/captain/captain.txt	Dive Kick	D+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	captain-america	Knuckle strike	A	doc:5	captain-america	Captain_America	data/chars/captain/captain.txt	Knuckle strike	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	captain-america	Hammer Smash	J	doc:6	captain-america	Captain_America	data/chars/captain/captain.txt	Hammer Smash	J	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	captain-america	Justice Shot	D F+A	doc:7	captain-america	Captain_America	data/chars/captain/captain.txt	Justice Shot	D F+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	captain-america	Stars & Stripes	D U+A	doc:8	captain-america	Captain_America	data/chars/captain/captain.txt	Stars & Stripes	D U+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	iron-man	Rise attack	U+A	doc:9	iron-man	Iron_Man	data/chars/ironman/ironman.txt	Rise attack	U+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	iron-man	Shoulder Charge	A	doc:10	iron-man	Iron_Man	data/chars/ironman/ironman.txt	Shoulder Charge	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	iron-man	Hover Attack	D+A	doc:11	iron-man	Iron_Man	data/chars/ironman/ironman.txt	Hover Attack	D+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	iron-man	Flight	S	doc:12	iron-man	Iron_Man	data/chars/ironman/ironman.txt	Flight	S	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	iron-man	Dive Attack	A	doc:13	iron-man	Iron_Man	data/chars/ironman/ironman.txt	Dive Attack	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	iron-man	Land	J	doc:14	iron-man	Iron_Man	data/chars/ironman/ironman.txt	Land	J	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	iron-man	Short Burst	A	doc:15	iron-man	Iron_Man	data/chars/ironman/ironman.txt	Short Burst	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	iron-man	Controlled Blast	J	doc:16	iron-man	Iron_Man	data/chars/ironman/ironman.txt	Controlled Blast	J	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	iron-man	Take a walk	F+A	doc:17	iron-man	Iron_Man	data/chars/ironman/ironman.txt	Take a walk	F+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	iron-man	Sky High	B+A	doc:18	iron-man	Iron_Man	data/chars/ironman/ironman.txt	Sky High	B+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	iron-man	Ignition	U+A	doc:19	iron-man	Iron_Man	data/chars/ironman/ironman.txt	Ignition	U+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	iron-man	Fire Blast	D F+A	doc:20	iron-man	Iron_Man	data/chars/ironman/ironman.txt	Fire Blast	D F+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	hawkeye	Aerial Arrow Shot	D F A	freespecial8	hawkeye	Hawkeye	data/chars/hawkeye/hawkeye.txt	Aerial Arrow Shot	D F A	txt+pak	_Data/Avengers United Battle Force v2.7.5/index.html	0.95
+S	hawkeye	Rise attack	U+A	doc:21	hawkeye	Hawkeye	data/chars/hawkeye/hawkeye.txt	Rise attack	U+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	hawkeye	Slide attack	A	doc:22	hawkeye	Hawkeye	data/chars/hawkeye/hawkeye.txt	Slide attack	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	hawkeye	Dive Kick	A	doc:23	hawkeye	Hawkeye	data/chars/hawkeye/hawkeye.txt	Dive Kick	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	hawkeye	Rush combo	J	doc:24	hawkeye	Hawkeye	data/chars/hawkeye/hawkeye.txt	Rush combo	J	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	hawkeye	Uppercut combo	U+A	doc:25	hawkeye	Hawkeye	data/chars/hawkeye/hawkeye.txt	Uppercut combo	U+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	hawkeye	Arrow Shot	D F+A	doc:26	hawkeye	Hawkeye	data/chars/hawkeye/hawkeye.txt	Arrow Shot	D F+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	hulk	Gamma Spike Piledriver	D F A	freespecial	hulk	Hulk	data/chars/hulk/hulk.txt	Gamma Spike Piledriver	D F A	txt+pak	_Data/Avengers United Battle Force v2.7.5/index.html	0.95
+S	hulk	Gamma Stomp	D U A	freespecial5	hulk	Hulk	data/chars/hulk/hulk.txt	Gamma Stomp	D U A	txt+pak	_Data/Avengers United Battle Force v2.7.5/index.html	0.95
+S	hulk	HULK SMASH	D U D S	freespecial2	hulk	Hulk	data/chars/hulk/hulk.txt	HULK SMASH	D U D S	txt+pak	_Data/Avengers United Battle Force v2.7.5/index.html	0.95
+S	hulk	Rebound laser sphere	A2	freespecial6	hulk	Hulk	data/chars/hulk/hulk.txt	Rebound laser sphere	A2	txt+pak	_Data/Avengers United Battle Force v2.7.5/index.html	0.95
+S	hulk	Rise attack	U+A	doc:27	hulk	Hulk	data/chars/hulk/hulk.txt	Rise attack	U+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+A	red-hulk	Red_Hulk	data/chars/redhulk/redhulk.txt	Rise attack	U+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45	doc:113
+S	hulk	Gamma Charge	A	doc:28	hulk	Hulk	data/chars/hulk/hulk.txt	Gamma Charge	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+A	red-hulk	Red_Hulk	data/chars/redhulk/redhulk.txt	Gamma Charge	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45	doc:114
+S	hulk	Dive Knee	D+A	doc:29	hulk	Hulk	data/chars/hulk/hulk.txt	Dive Knee	D+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+A	red-hulk	Red_Hulk	data/chars/redhulk/redhulk.txt	Dive Knee	D+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45	doc:115
+S	hulk	Headbutt	A	doc:30	hulk	Hulk	data/chars/hulk/hulk.txt	Headbutt	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+A	red-hulk	Red_Hulk	data/chars/redhulk/redhulk.txt	Headbutt	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45	doc:116
+S	hulk	Sweep hand	J	doc:31	hulk	Hulk	data/chars/hulk/hulk.txt	Sweep hand	J	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+A	red-hulk	Red_Hulk	data/chars/redhulk/redhulk.txt	Sweep hand	J	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45	doc:117
+S	hulk	Back Throw	B+A	doc:32	hulk	Hulk	data/chars/hulk/hulk.txt	Back Throw	B+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	hulk	Spike Piledriver	F+A	doc:33	hulk	Hulk	data/chars/hulk/hulk.txt	Spike Piledriver	F+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	hulk	Gamma Clap	D F+A	doc:34	hulk	Hulk	data/chars/hulk/hulk.txt	Gamma Clap	D F+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	hulk	Old Rug	D+A	doc:118	red-hulk	Red_Hulk	data/chars/redhulk/redhulk.txt	Old Rug	D+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	hulk	Jumping one hand suplex	B+A	doc:119	red-hulk	Red_Hulk	data/chars/redhulk/redhulk.txt	Jumping one hand suplex	B+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	hulk	Heat Touch	F+A	doc:120	red-hulk	Red_Hulk	data/chars/redhulk/redhulk.txt	Heat Touch	F+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	hulk	Gamma Combination	D F+A	doc:121	red-hulk	Red_Hulk	data/chars/redhulk/redhulk.txt	Gamma Combination	D F+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	hulk	Gamma Tornado	D U+A	doc:122	red-hulk	Red_Hulk	data/chars/redhulk/redhulk.txt	Gamma Tornado	D U+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	hulk	Triple shoot	A	doc:123	red-hulk	Red_Hulk	data/chars/redhulk/redhulk.txt	Triple shoot	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	hulk	Chaser missile	A2	doc:124	red-hulk	Red_Hulk	data/chars/redhulk/redhulk.txt	Chaser missile	A2	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	hulk	Armageddon	D U D+S	doc:125	red-hulk	Red_Hulk	data/chars/redhulk/redhulk.txt	Armageddon	D U D+S	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	mighty-thor	Asgardian Dive	D F A	freespecial	mighty-thor	Mighty_Thor	data/chars/thor/thor.txt	Asgardian Dive	D F A	txt+pak	_Data/Avengers United Battle Force v2.7.5/index.html	0.95
+S	mighty-thor	Mjölnir Rise	D U A	freespecial2	mighty-thor	Mighty_Thor	data/chars/thor/thor.txt	Mjölnir Rise	D U A	txt+pak	_Data/Avengers United Battle Force v2.7.5/index.html	0.95
+S	mighty-thor	Rise attack	U+A	doc:35	mighty-thor	Mighty_Thor	data/chars/thor/thor.txt	Rise attack	U+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	mighty-thor	Mjölnir Dash	A	doc:36	mighty-thor	Mighty_Thor	data/chars/thor/thor.txt	Mjölnir Dash	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	mighty-thor	Fly	S	doc:37	mighty-thor	Mighty_Thor	data/chars/thor/thor.txt	Fly	S	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	mighty-thor	Land	J	doc:38	mighty-thor	Mighty_Thor	data/chars/thor/thor.txt	Land	J	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	mighty-thor	Hammer Attack	A	doc:39	mighty-thor	Mighty_Thor	data/chars/thor/thor.txt	Hammer Attack	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	mighty-thor	Hammer Smash	J	doc:40	mighty-thor	Mighty_Thor	data/chars/thor/thor.txt	Hammer Smash	J	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	mighty-thor	Focused Hammer Blow	D+A	doc:41	mighty-thor	Mighty_Thor	data/chars/thor/thor.txt	Focused Hammer Blow	D+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	mighty-thor	Back Throw	B+A	doc:42	mighty-thor	Mighty_Thor	data/chars/thor/thor.txt	Back Throw	B+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	mighty-thor	Jumping Throw	F+A	doc:43	mighty-thor	Mighty_Thor	data/chars/thor/thor.txt	Jumping Throw	F+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	mighty-thor	Asgard Punishment	D F+A	doc:44	mighty-thor	Mighty_Thor	data/chars/thor/thor.txt	Asgard Punishment	D F+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	mighty-thor	Mighty Spark	D F+A	doc:45	mighty-thor	Mighty_Thor	data/chars/thor/thor.txt	Mighty Spark	D F+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	mighty-thor	Mighty Strike	D U+A	doc:46	mighty-thor	Mighty_Thor	data/chars/thor/thor.txt	Mighty Strike	D U+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	vision	Increase Density Protocol	D U A	freespecial2	vision	Vision	data/chars/vision/vision.txt	Increase Density Protocol	D U A	txt+pak	_Data/Avengers United Battle Force v2.7.5/index.html	0.95
+S	vision	Hover attack	A	doc:47	vision	Vision	data/chars/vision/vision.txt	Hover attack	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	vision	Rise attack	U+A	doc:48	vision	Vision	data/chars/vision/vision.txt	Rise attack	U+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	vision	Dive Attack	A	doc:49	vision	Vision	data/chars/vision/vision.txt	Dive Attack	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	vision	Solar Jewel	D+A	doc:50	vision	Vision	data/chars/vision/vision.txt	Solar Jewel	D+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	vision	Fly	S	doc:51	vision	Vision	data/chars/vision/vision.txt	Fly	S	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	vision	Land	J	doc:52	vision	Vision	data/chars/vision/vision.txt	Land	J	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	vision	Front Throw	F+A	doc:53	vision	Vision	data/chars/vision/vision.txt	Front Throw	F+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	vision	Invisible Throw	B+A	doc:54	vision	Vision	data/chars/vision/vision.txt	Invisible Throw	B+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	vision	Illusion Protocol	D U+A	doc:55	vision	Vision	data/chars/vision/vision.txt	Illusion Protocol	D U+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	vision	Short intangible protocol	S	doc:56	vision	Vision	data/chars/vision/vision.txt	Short intangible protocol	S	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	warmachine	Gatling Gun Barrage	D F A	freespecial	warmachine	War_Machine	data/chars/warmachine/warmachine.txt	Gatling Gun Barrage	D F A	txt+pak	_Data/Avengers United Battle Force v2.7.5/index.html	0.95
+S	warmachine	Rise attack	U+A	doc:57	warmachine	War_Machine	data/chars/warmachine/warmachine.txt	Rise attack	U+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	warmachine	Punches	A	doc:58	warmachine	War_Machine	data/chars/warmachine/warmachine.txt	Punches	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	warmachine	Front Kick	J	doc:59	warmachine	War_Machine	data/chars/warmachine/warmachine.txt	Front Kick	J	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	warmachine	Repulsor Blast	F+A	doc:60	warmachine	War_Machine	data/chars/warmachine/warmachine.txt	Repulsor Blast	F+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	warmachine	Trash Dump	B+A	doc:61	warmachine	War_Machine	data/chars/warmachine/warmachine.txt	Trash Dump	B+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	warmachine	Low Shot	D+A	doc:62	warmachine	War_Machine	data/chars/warmachine/warmachine.txt	Low Shot	D+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	warmachine	Dive attack	A	doc:63	warmachine	War_Machine	data/chars/warmachine/warmachine.txt	Dive attack	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	warmachine	Smart Bomb	D+A	doc:64	warmachine	War_Machine	data/chars/warmachine/warmachine.txt	Smart Bomb	D+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	warmachine	Fly	S	doc:65	warmachine	War_Machine	data/chars/warmachine/warmachine.txt	Fly	S	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	warmachine	Land	J	doc:66	warmachine	War_Machine	data/chars/warmachine/warmachine.txt	Land	J	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	warmachine	Air Battery	D F+A	doc:67	warmachine	War_Machine	data/chars/warmachine/warmachine.txt	Air Battery	D F+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	warmachine	Shoulder Cannon	D F+A	doc:68	warmachine	War_Machine	data/chars/warmachine/warmachine.txt	Shoulder Cannon	D F+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	warmachine	Dodge	S	doc:69	warmachine	War_Machine	data/chars/warmachine/warmachine.txt	Dodge	S	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	quicksilver	Meteor Kick	D F A	freespecial	quicksilver	Quicksilver	data/chars/quicksilver/quicksilver.txt	Meteor Kick	D F A	txt+pak	_Data/Avengers United Battle Force v2.7.5/index.html	0.95
+S	quicksilver	Rise attack	U+A	doc:76	quicksilver	Quicksilver	data/chars/quicksilver/quicksilver.txt	Rise attack	U+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	quicksilver	Tornado Lariat	D F+A	doc:77	quicksilver	Quicksilver	data/chars/quicksilver/quicksilver.txt	Tornado Lariat	D F+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	quicksilver	Dash Attack	A	doc:78	quicksilver	Quicksilver	data/chars/quicksilver/quicksilver.txt	Dash Attack	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	tigra	Dive Slice	D F A	freespecial	tigra	Tigra	data/chars/tigra/tigra.txt	Dive Slice	D F A	txt+pak	_Data/Avengers United Battle Force v2.7.5/index.html	0.95
+S	tigra	Circus Roll	D U A	freespecial3	tigra	Tigra	data/chars/tigra/tigra.txt	Circus Roll	D U A	txt+pak	_Data/Avengers United Battle Force v2.7.5/index.html	0.95
+S	tigra	Rise attack	U+A	doc:132	tigra	Tigra	data/chars/tigra/tigra.txt	Rise attack	U+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	tigra	Claw Slash	A	doc:133	tigra	Tigra	data/chars/tigra/tigra.txt	Claw Slash	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	tigra	Grab attack	A	doc:134	tigra	Tigra	data/chars/tigra/tigra.txt	Grab attack	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	tigra	Double slice	J	doc:135	tigra	Tigra	data/chars/tigra/tigra.txt	Double slice	J	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	tigra	Vault Throw	F+A	doc:136	tigra	Tigra	data/chars/tigra/tigra.txt	Vault Throw	F+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	tigra	Back Slam	B+A	doc:137	tigra	Tigra	data/chars/tigra/tigra.txt	Back Slam	B+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	tigra	Frenzy	U+A	doc:138	tigra	Tigra	data/chars/tigra/tigra.txt	Frenzy	U+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	tigra	Bad Cat	D F+A	doc:139	tigra	Tigra	data/chars/tigra/tigra.txt	Bad Cat	D F+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	tigra	Grab Hook	D F+A	doc:140	tigra	Tigra	data/chars/tigra/tigra.txt	Grab Hook	D F+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	tigra	Hell slash	D U+A	doc:141	tigra	Tigra	data/chars/tigra/tigra.txt	Hell slash	D U+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	wolverine	Drill Claw	D F A	freespecial	wolverine	Wolverine	data/chars/wolverine/wolverine.txt	Drill Claw	D F A	txt+pak	_Data/Avengers United Battle Force v2.7.5/index.html	0.95
+S	wolverine	Vertical Slash	D A	freespecial30	wolverine	Wolverine	data/chars/wolverine/wolverine.txt	Vertical Slash	D A	txt+pak	_Data/Avengers United Battle Force v2.7.5/index.html	0.95
+S	wolverine	Rise attack	U+A	doc:103	wolverine	Wolverine	data/chars/wolverine/wolverine.txt	Rise attack	U+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	wolverine	Cross Slash	A	doc:104	wolverine	Wolverine	data/chars/wolverine/wolverine.txt	Cross Slash	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	wolverine	Horizontal Slash	A	doc:105	wolverine	Wolverine	data/chars/wolverine/wolverine.txt	Horizontal Slash	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	wolverine	Stab	A	doc:106	wolverine	Wolverine	data/chars/wolverine/wolverine.txt	Stab	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	wolverine	Double Slash	J	doc:107	wolverine	Wolverine	data/chars/wolverine/wolverine.txt	Double Slash	J	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	wolverine	Uppercut slash	U+A	doc:108	wolverine	Wolverine	data/chars/wolverine/wolverine.txt	Uppercut slash	U+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	wolverine	Back throw	B+A	doc:109	wolverine	Wolverine	data/chars/wolverine/wolverine.txt	Back throw	B+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	wolverine	Cross Slash	D+A	doc:110	wolverine	Wolverine	data/chars/wolverine/wolverine.txt	Cross Slash	D+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	wolverine	Tornado Claw	D F+A	doc:111	wolverine	Wolverine	data/chars/wolverine/wolverine.txt	Tornado Claw	D F+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	wolverine	Northstar Shoot	A	doc:112	wolverine	Wolverine	data/chars/wolverine/wolverine.txt	Northstar Shoot	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	beast	Wild Slash	D F A	freespecial2	beast	Beast	data/chars/beast/beast.txt	Wild Slash	D F A	txt+pak	_Data/Avengers United Battle Force v2.7.5/index.html	0.95
+S	beast	Rise attack	U+A	doc:70	beast	Beast	data/chars/beast/beast.txt	Rise attack	U+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	beast	Beast Dive	A	doc:71	beast	Beast	data/chars/beast/beast.txt	Beast Dive	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	beast	Knee strikes	A	doc:72	beast	Beast	data/chars/beast/beast.txt	Knee strikes	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	beast	Frontal Kick	J	doc:73	beast	Beast	data/chars/beast/beast.txt	Frontal Kick	J	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	beast	Animal Stomp	F+A	doc:74	beast	Beast	data/chars/beast/beast.txt	Animal Stomp	F+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	beast	Rolling Beast	D F+A	doc:75	beast	Beast	data/chars/beast/beast.txt	Rolling Beast	D F+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	emma-frost	Psychic Mirage	D F A	freespecial	emma-frost	Emma_Frost	data/chars/emma_frost/emma_frost.txt	Psychic Mirage	D F A	txt+pak	_Data/Avengers United Battle Force v2.7.5/index.html	0.95
+S	emma-frost	Psychic Seduction	D U A	freespecial2	emma-frost	Emma_Frost	data/chars/emma_frost/emma_frost.txt	Psychic Seduction	D U A	txt+pak	_Data/Avengers United Battle Force v2.7.5/index.html	0.95
+S	emma-frost	Rise attack	U+A	doc:79	emma-frost	Emma_Frost	data/chars/emma_frost/emma_frost.txt	Rise attack	U+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	emma-frost	Dropkick	A	doc:80	emma-frost	Emma_Frost	data/chars/emma_frost/emma_frost.txt	Dropkick	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	emma-frost	Grab attack	A	doc:81	emma-frost	Emma_Frost	data/chars/emma_frost/emma_frost.txt	Grab attack	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	emma-frost	Knee strike	J	doc:82	emma-frost	Emma_Frost	data/chars/emma_frost/emma_frost.txt	Knee strike	J	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	emma-frost	Front Throw	F+A	doc:83	emma-frost	Emma_Frost	data/chars/emma_frost/emma_frost.txt	Front Throw	F+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	emma-frost	Back Throw	B+A	doc:84	emma-frost	Emma_Frost	data/chars/emma_frost/emma_frost.txt	Back Throw	B+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	emma-frost	Diamond Drop	D F+A	doc:85	emma-frost	Emma_Frost	data/chars/emma_frost/emma_frost.txt	Diamond Drop	D F+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	emma-frost	Let's Dance	D U+A	doc:86	emma-frost	Emma_Frost	data/chars/emma_frost/emma_frost.txt	Let's Dance	D U+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	brand	Rise attack	U+A	doc:126	brand	Brand	data/chars/brand/brand.txt	Rise attack	U+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	brand	Grab attack	A	doc:127	brand	Brand	data/chars/brand/brand.txt	Grab attack	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	brand	Multiple attacks	J	doc:128	brand	Brand	data/chars/brand/brand.txt	Multiple attacks	J	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	brand	Over here	F+A	doc:129	brand	Brand	data/chars/brand/brand.txt	Over here	F+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	brand	Back Throw	B+A	doc:130	brand	Brand	data/chars/brand/brand.txt	Back Throw	B+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	brand	Get Lost	U+A	doc:131	brand	Brand	data/chars/brand/brand.txt	Get Lost	U+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	black-cat	Spidey-like	D F A	freespecial	black-cat	Black_Cat	data/chars/blackcat/blackcat.txt	Spidey-like	D F A	txt+pak	_Data/Avengers United Battle Force v2.7.5/index.html	0.95
+S	black-cat	Rise attack	U+A	doc:87	black-cat	Black_Cat	data/chars/blackcat/blackcat.txt	Rise attack	U+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	black-cat	Knee strikes	A	doc:88	black-cat	Black_Cat	data/chars/blackcat/blackcat.txt	Knee strikes	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	black-cat	Frontal Kick	J	doc:89	black-cat	Black_Cat	data/chars/blackcat/blackcat.txt	Frontal Kick	J	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	black-cat	Double Impact	F+A	doc:90	black-cat	Black_Cat	data/chars/blackcat/blackcat.txt	Double Impact	F+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	black-cat	Back Throw	B+A	doc:91	black-cat	Black_Cat	data/chars/blackcat/blackcat.txt	Back Throw	B+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	black-cat	Cat Flip	U+A	doc:92	black-cat	Black_Cat	data/chars/blackcat/blackcat.txt	Cat Flip	U+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	black-cat	Cat Scratch	D F+A	doc:93	black-cat	Black_Cat	data/chars/blackcat/blackcat.txt	Cat Scratch	D F+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	namor	Mermanus Strike	D F A	freespecial	namor	Namor	data/chars/namor/namor.txt	Mermanus Strike	D F A	txt+pak	_Data/Avengers United Battle Force v2.7.5/index.html	0.95
+S	namor	Rise attack	U+A	doc:94	namor	Namor	data/chars/namor/namor.txt	Rise attack	U+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	namor	Dropkick	A	doc:95	namor	Namor	data/chars/namor/namor.txt	Dropkick	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	namor	Grab attack	A	doc:96	namor	Namor	data/chars/namor/namor.txt	Grab attack	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	namor	Trident Stab	J	doc:97	namor	Namor	data/chars/namor/namor.txt	Trident Stab	J	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	namor	Front Toss	F+A	doc:98	namor	Namor	data/chars/namor/namor.txt	Front Toss	F+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	namor	Back Toss	B+A	doc:99	namor	Namor	data/chars/namor/namor.txt	Back Toss	B+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	namor	Merman Upper	U+A	doc:100	namor	Namor	data/chars/namor/namor.txt	Merman Upper	U+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	namor	Pool cleaning	D+A	doc:101	namor	Namor	data/chars/namor/namor.txt	Pool cleaning	D+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	namor	Atlantean Rush	D F+A	doc:102	namor	Namor	data/chars/namor/namor.txt	Atlantean Rush	D F+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	spider-woman	Spider Flyby*/Web Swing	D F A	freespecial	spider-woman	Spider-Woman	data/chars/spider-woman/spiderwoman.txt	Spider Flyby / Web Swing	D F A	txt+pak	_Data/Avengers United Battle Force v2.7.5/index.html	0.95
+S	spider-woman	Venom Storm	D U D S	freespecial4	spider-woman	Spider-Woman	data/chars/spider-woman/spiderwoman.txt	Venom Storm	D U D S	txt+pak	_Data/Avengers United Battle Force v2.7.5/index.html	0.95
+S	spider-woman	Venom Discharge	A2	freespecial6	spider-woman	Spider-Woman	data/chars/spider-woman/spiderwoman.txt	Venom Discharge	A2	txt+pak	_Data/Avengers United Battle Force v2.7.5/index.html	0.95
+S	spider-woman	Rise attack	U+A	doc:142	spider-woman	Spider-Woman	data/chars/spider-woman/spiderwoman.txt	Rise attack	U+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	spider-woman	Running Attack	A	doc:143	spider-woman	Spider-Woman	data/chars/spider-woman/spiderwoman.txt	Running Attack	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	spider-woman	Fly (venom mode) / Web hang (web mode)	S	doc:144	spider-woman	Spider-Woman	data/chars/spider-woman/spiderwoman.txt	Fly (venom mode) / Web hang (web mode)	S	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	spider-woman	Dive Attack	A	doc:145	spider-woman	Spider-Woman	data/chars/spider-woman/spiderwoman.txt	Dive Attack	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	spider-woman	Land	J	doc:146	spider-woman	Spider-Woman	data/chars/spider-woman/spiderwoman.txt	Land	J	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	spider-woman	Elbow strike	A	doc:147	spider-woman	Spider-Woman	data/chars/spider-woman/spiderwoman.txt	Elbow strike	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	spider-woman	Jumping Knee	J	doc:148	spider-woman	Spider-Woman	data/chars/spider-woman/spiderwoman.txt	Jumping Knee	J	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	spider-woman	Double Knee Strike	F+A	doc:149	spider-woman	Spider-Woman	data/chars/spider-woman/spiderwoman.txt	Double Knee Strike	F+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	spider-woman	Spider Hurricanrana	B+A	doc:150	spider-woman	Spider-Woman	data/chars/spider-woman/spiderwoman.txt	Spider Hurricanrana	B+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	spider-woman	Bitch Slap	U+A	doc:151	spider-woman	Spider-Woman	data/chars/spider-woman/spiderwoman.txt	Bitch Slap	U+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	spider-woman	Venom Blast	D F+A	doc:152	spider-woman	Spider-Woman	data/chars/spider-woman/spiderwoman.txt	Venom Blast	D F+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	spider-woman	Web Grab	D F+A	doc:153	spider-woman	Spider-Woman	data/chars/spider-woman/spiderwoman.txt	Web Grab	D F+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	spider-woman	Venom Spark	A	doc:154	spider-woman	Spider-Woman	data/chars/spider-woman/spiderwoman.txt	Venom Spark	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+D	spider-woman	Triple Shoot	A2	doc:155
+S	spider-woman	Web Swing Carnival	D U D+S	doc:156	spider-woman	Spider-Woman	data/chars/spider-woman/spiderwoman.txt	Web Swing Carnival	D U D+S	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+S	general	Call a random helper	D U+A2	doc:1	general	General		Call a random helper	D U+A2	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45
+A	hulk	Hulk	data/chars/hulk/hulk.txt	Hulk Upper!	U+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45	
+A	hulk	Hulk	data/chars/hulk/hulk.txt	Hulk Smash!	D+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45	
+A	red-hulk	Red_Hulk	data/chars/redhulk/redhulk.txt	Red Hulk Upper!	U+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45	
+A	mighty-thor	Mighty_Thor	data/chars/thor/thor.txt	Jump Dash	J	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45	
+A	mighty-thor	Mighty_Thor	data/chars/thor/thor.txt	To the Heaven!	U+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45	
+A	mighty-thor	Mighty_Thor	data/chars/thor/thor.txt	Heaven Drop	D F+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45	
+A	hawkeye	Hawkeye	data/chars/hawkeye/hawkeye.txt	Kick & Arrow	B+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45	
+A	wolverine	Wolverine	data/chars/wolverine/wolverine.txt	Kick Launcher	F+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45	
+A	black-widow	Black_Widow	data/chars/bwidow/bwidow.txt	Kick Uppercut	U+A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45	
+A	black-cat	Black_Cat	data/chars/blackcat/blackcat.txt	Jump Kick	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45	
+A	brand	Brand	data/chars/brand/brand.txt	Jump Kick	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45	
+A	warmachine	War_Machine	data/chars/warmachine/warmachine.txt	In Your Face	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45	
+A	quicksilver	Quicksilver	data/chars/quicksilver/quicksilver.txt	In Your Face!	A	txt	_Data/Avengers United Battle Force v2.7.5/index.html	0.45	
+G	a5fee44027edb5f4c8c7f9a7fe5db5546b2351a3b0c6d81484607124db29c586	Balance Of Power [V.3.0 Build 4086]
+D	general	"fora dive	A	doc:1
+A	general	General		Rush Attack	D F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Projectile Attack	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Special Move	U F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	9ecebd8838fa1d32558ec6c11ade4c3bd372a6409789de408c9a8bede8a287c2	Bare Knuckle Next Generation [V.3.0 Build 4086]
+D	general	SPCEIAL	D A	doc:1
+D	general	WUoMP KK	D A	doc:2
+A	general	General		Special 2	F+S	image	data/scenes/howto.gif	0.40	
+A	general	General		Jump Kick 2	J D+A	image	data/scenes/howto.gif	0.40	
+A	general	General		Run Attack	F F A	image	data/scenes/howto.gif	0.40	
+G	d4f04b988c4a3c8c8aa4fec95a07ee8002394cd4283bad6b594b64c7ca2461c7	Batman Gotham Knights [V.3.0 Build 4086]
+D	general	PeSSt SUvCh	A	doc:1
+A	general	General		Special Move	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	29ab06d532a43b2bea7ecb2d4f7729e8d3d65a938181010fd85b11aed9cf3b74	Battletoads & Double Dragon The Revenge v9
+D	general	ViaAGEa/ Magic	D J J	doc:1
+A	general	General		Action Attack	D D	image	data/scenes/howto1.gif	0.40	
+G	7ed267a27af4d5596dcdf06d5ae6d769435a8593d52cac38de9631fb671e0b9a	Beast And Blanka In The Violent World [V.3.0 Build 4153]
+D	general	mes , — al E	D+A	doc:1
+D	general	Ena another atlack	U J	doc:2
+A	general	General		Special Attack	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	be7b532afb71e37a84846d2bc9661a8bed33bb73175f095d9bb268e915666def	Beat Of Fighting [V.3.0 Build 4086]
+D	general	ATTACKS MENTION	L A	doc:1
+A	general	General		Throw	F+J	image	data/scenes/howto.gif	0.40	
+G	75b93fa715379f3b623f80c05467ec629927a17ad884474626cbcb32cbd2df3b	Beats Of Rage Alliance Super Sayan [V.3.0 Build 4086]
+D	general	PeSSt SUvCh	A	doc:1
+A	general	General		Special Move	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	03e7e215cc50d4513040b8ef2388b0c29b06df4ad7a6202d3e9c0fc2993e5f65	Beats of Rage Remix - Ladies Edition v1.0
+D	general	¥¥hen jumping	A	doc:1
+D	general	CAUTION	A	doc:2
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	719146f3ba6407cccff3f3f29535bc22fc03091cdf55aac5b306a26f0f862555	Beats Of Rage Rhythm Of Destruction 1 [V.3.0 Build 3366]
+D	general	PeSSt SUvCh	A	doc:1
+A	general	General		Special Move	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	6fba3e0c0aeebf1c012b65fbd77d6c2e2cf3ae62e5310abb41cb0c2135838c18	Beats Of Rage Rhythm Of Destruction 2 Blue Edition
+D	general	¥¥hen jumping	A	doc:1
+D	general	CAUTION	U J	doc:2
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+A	general	General		Free Special	F F A	image	data/scenes/howto.gif	0.40	
+G	7a31f917e07043f05de7760404dcb7b43eb1e35e11346b8d0a9d322db72bd06a	Beats Of Rage Rhythm Of Destruction 2 Green Edition
+D	general	¥¥hen jumping	A	doc:1
+D	general	CAUTION	A	doc:2
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	57e52e1409904c9f96182abc39a765399e171850d4e0a8321bef4dee0c78b9bc	Beats Of Rage Rhythm Of Destruction 2 Street Fighter Edition
+D	general	¥¥hen jumping	A	doc:1
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+A	general	General		Free Special	F F A	image	data/scenes/howto.gif	0.40	
+G	87426952c85a3e3c7240a57c531f0dad29214babbc00ebc87765fca5bb0b7b8d	Beats Of Rage Xtra [V.3.0 Build 3366]
+D	general	PeSSt SUvCh	A	doc:1
+A	general	General		Special Move	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	36e1501f2ca421a18f9554b3adacf1ac5529ec9d85026bbeb8a3e68299d2d81b	Borremix  Street Fighter Edition 2
+D	general	¥¥hen jumping	A	doc:1
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+A	general	General		Free Special	F F A	image	data/scenes/howto.gif	0.40	
+G	be616b71322590e4ff6aae56445652a192b22658d8a0a24b256266df26e63285	Bruce Lee Revenge Of The Dragon [Ver. 2.0][V.3.0 Build 4086]
+D	general	PeSSt SUvCh	A	doc:1
+A	general	General		Special Move	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	b9caae4af70b4c3dd779d7e15e7a95c4de43b511d4567709f60636966fc05416	Burn Kingdom [V.3.0 Build 4086]
+D	general	PeSSt SUvCh	A	doc:1
+A	general	General		Special Move	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	04916b96461370d27a2d7efe89df31698684544918a89c25b585ed64acce004f	Capcom Pocket Brawl (Beta) 2024-05-26
+D	general	Piece	A	doc:1
+A	general	General		Special Move	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	ee8158807ea84f0d726752d325a50caa49db85f2c03bcf616e865d92d5633aff	Castlevania Dracula Lcd Chronicles Deluxe Edition [V.3.0 Build 4426]
+D	player	TRIBNGLE - MIDDLE	A	doc:2
+D	general	er nny quant	J A	doc:1
+G	6fcf7798829e9e84808a238ea65f21f44605f26ffa7ec4937651088a4d2255d7	Castlevania Legacy Of Dracula [V.3.0 Build 4086]
+D	general	F's primary weapon,	J A J	doc:1
+A	general	General		Run Attack	F F A	image	data/scenes/howto/howto.gif	0.40	
+G	26241a9aead7745b97191fb5e67f9f9637c464ddf2383a57f2cf2e49954d9d70	Castlevania Moonlit Nocturne [V.3.0 Build 4086]
+D	general	PeSSt SUvCh	A	doc:1
+A	general	General		Special Move	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	3b1be6ffe419d1e635f199d03970ecdf22d7c2b162df5a93863634832b0932ee	Castlevania Pulse Of Animosity [V.3.0 Build 4086]
+D	general	PeSSt SUvCh	A	doc:1
+A	general	General		Special Move	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	ca4e67ab98f2dd5455516c41b803ff05a3ce79d111482dc93087405bf92f7555	Castlevania, Waltz of Sorrow v1.5
+S	general	Fira Thip (Pood	S	doc:1	ben	Ben	data/chars/ben/ben4.txt	Fire Whip	F+S	image	data/scenes/commandlist1.gif	0.40
+S	general	. Hering Stone Wp	S	doc:2	ben	Ben	data/chars/ben/ben4.txt	Hydro Storm	U+S	image	data/scenes/commandlist1.gif	0.40
+D	general	Specials Laval ©	F S	doc:3
+S	general	Lighting Saad (Porerd	S	doc:4	aki	Aki Sudo	data/chars/aki/aki.txt	Lighting Sword	F+S	image	data/scenes/commandlist2.gif	0.40
+S	general	Adv Slice (kam, Pood	S	doc:5	aki	Aki Sudo	data/chars/aki/aki.txt	Air Slice	D F S	image	data/scenes/commandlist2.gif	0.40
+S	general	Demgn Five Shield	S	doc:6	aki	Aki Sudo	data/chars/aki/aki.txt	Demon Fire Shield	S	image	data/scenes/commandlist2.gif	0.40
+S	general	Int Shieh Oe torn	S	doc:7	aki	Aki Sudo	data/chars/aki/aki.txt	Ice Shield	D+S	image	data/scenes/commandlist22.gif	0.40
+D	general	Denn Ping Shield	S	doc:8
+A	aki	Aki Sudo	data/chars/aki/aki.txt	Angel Frost Sword	U+S	image	data/scenes/commandlist22.gif	0.40	
+A	aki	Aki Sudo	data/chars/aki/aki.txt	Soul Steal	D D U U S	image	data/scenes/commandlist22.gif	0.40	
+A	aki	Aki Sudo	data/chars/aki/aki.txt	Mega Smash	D F U S	image	data/scenes/commandlist22.gif	0.40	
+A	ben	Ben	data/chars/ben/ben4.txt	Ice Hammer	J S	image	data/scenes/commandlist1.gif	0.40	
+A	ben	Ben	data/chars/ben/ben4.txt	Thunder Axe	D+S	image	data/scenes/commandlist1.gif	0.40	
+A	ben	Ben	data/chars/ben/ben4.txt	Holy Cross	S	image	data/scenes/commandlist1.gif	0.40	
+A	ben	Ben	data/chars/ben/ben4.txt	Knife Upper Cut	D U J	image	data/scenes/commandlist1.gif	0.40	
+A	ben	Ben	data/chars/ben/ben4.txt	Knife Charge	D F A	image	data/scenes/commandlist1.gif	0.40	
+A	ben	Ben	data/chars/ben/ben4.txt	Air Knife Charge	J D F A	image	data/scenes/commandlist1.gif	0.40	
+A	general	General		Slide	D+J	image	data/scenes/commandlist1.gif	0.40	
+A	general	General		Holy Water	U+A2	image	data/scenes/commandlist1.gif	0.40	
+A	general	General		Knife	A2	image	data/scenes/commandlist1.gif	0.40	
+A	general	General		Axe	A3	image	data/scenes/commandlist1.gif	0.40	
+A	general	General		Cross	A4	image	data/scenes/commandlist1.gif	0.40	
+G	2ee6210b0493a4d30cbd1f179cb46e2179b78ba979a7c01d4cd86deed0648c20	Chaotix Rage [Ver. 3.4][V.3.0 Build 4086]
+D	general	PeSSt SUvCh	A	doc:1
+A	general	General		Special Move	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	dac83ec763c22d7494317c212e0b5178a6885ea1b4e26a8dc4efa96ea72f57f8	Chaves Streets [V.3.0 Build 4086]
+D	chaves	PeSSt SUvCh	A	doc:1
+A	general	General		Special Move	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	3395f0315344e9858f3716e113f277701141a80e9c1464b8df267942ad368872	Cla Fan Classic Fantasy [Ver. 1.48][V.3.0 Build 4086]
+D	general	PeSSt SUvCh	A	doc:1
+A	general	General		Special Move	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	02b39239d16fc6b8d9fdba72acbcae4bb105ad130166cb81d0835bafa524cfc1	Clafan Advanced Classic Fantasy Advanced [Demo Ver. Alpha 1][V.3.0 Build 4055]
+D	general	Piece	A	doc:1
+A	general	General		Special Move	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	4d0c1a7dbd5ecbe9842eb5db3c64584f84b2ffbc4c0521f0fb01748ce31873d7	Contra Locked 'n Loaded [Ver 2.0][03.11.2013][V.3.0 Build 3789]
+D	general	AIM fi UPWARD	L J	doc:1
+D	general	DIRECTION	L J	doc:2
+D	general	DIRECTION	D A	doc:4
+G	e991c03ba18142a4089e43a808d4af5a4dcf5646b6c5af1beb4e1f27a866e95b	Contra Locked N Loaded Bootleg 4players
+D	general	AIM fi UPWARD	L J	doc:1
+D	general	DIRECTION	L J	doc:2
+D	general	DIRECTION	D A	doc:4
+G	0994ff2ee214e74b025784bd31f6930209d65a6a3b73923839befb2f046d4a18	Crisis Evil 2 (Bootleg)
+D	general	—ii_ INTROOGUCTION —	A	doc:1
+D	general	- — —H ACVANCED TECH	S	doc:2
+D	general	HEALTH	U A	doc:3
+A	general	General		Rise Attack	U+A	image	data/scenes/howto.gif	0.40	
+G	dc91058c934edaa065d4fd6e18be6b310cafd3b2c07812db4210bbd0f50d2bda	Crisis Evil II Remake [V.3.0 Build 4086]
+D	general	—ii_ INTROOGUCTION —	A	doc:1
+G	798949f774a33f30865ac8087df9cf3c42e443681302ae2739c27efdc5bd67e9	Demon Sluga 2021-10-09
+D	general	PeSSt SUvCh	A	doc:1
+A	general	General		Special Move	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	f79258b860725eb8c7fe303def014d3cc2fa6a3c3af859bcba0a00831dcb6377	Demon's Hand [Demo][V.3.0 Build 3366]
+D	general	PeSSt SUvCh	A	doc:1
+A	general	General		Special Move	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	e6c34a159857c6fc722446f948568c830bb29299cc027d87f4167352c02dac30	Denjin Makai Zero [V.3.0 Build 4086]
+D	general	PeSSt SUvCh	A	doc:1
+A	general	General		Special Move	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	af6cfdfb5369e13f36aefa0852f15f9f5c5f6a0bc32036410f08e817fc26417f	Dojo Crasher [v.3.0_Build_4086]
+D	general	Ihe ground,	U A	doc:1
+A	general	General		Projectile	D F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Charging Move	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Uppercut	F D F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Rush Chain	D B F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	90251b5dec2978352f9dc476053d85f448ae764c84ae5b7bd203f9a4ec570ccc	Double Dragon Bangaihen V.1
+D	general	PeSSt SUvCh	A	doc:1
+A	general	General		Special Move	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	f454eebc9dafb13f4d849c06652c3c099d9c94b4e66a3dbaa575b6db9ed77f9f	Double Dragon Extreme [V.3.0 Build 2635]
+D	general	PeSSt SUvCh	A	doc:1
+A	general	General		Special Move	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	ac6987fc2e57e93252e8e9acaba94af282c96e6afb7d808fa2474939711b0237	Double Dragon Genesis 2011 [Ver. 2.0][V.3.0 Build 4086]
+D	billy	PUNEH JUMP	J A2	doc:1
+A	general	General		Back Elbow	U U	image	data/scenes/howto.gif	0.40	
+A	general	General		Stomp Attack	D D	image	data/scenes/howto.gif	0.40	
+A	general	General		Rise Attack	U+A	image	data/scenes/howto.gif	0.40	
+A	general	General		Hyper Knee	D F A	image	data/scenes/howto.gif	0.40	
+G	37c2fb027a4bf95fa0501dcad8db201140eae605eb175fcfd03f644e30c8c92e	Double Dragon Genesis [Ver. 3.0][V.3.0 Build 4086]
+D	general	JUMP KICK	A A	doc:1
+A	general	General		Back Elbow	U U	image	data/scenes/howto.gif	0.40	
+A	general	General		Stomp Attack	D D	image	data/scenes/howto.gif	0.40	
+A	general	General		Rise Attack	U+A	image	data/scenes/howto.gif	0.40	
+A	general	General		Hyper Knee	D F A	image	data/scenes/howto.gif	0.40	
+G	56042f9d02c51fa9c6bcb74bd70e75cda0890e2e26db4bc813cb12f624751211	Double Dragon Renegade [V.3.0 Build 4086]
+D	general	PeSSt SUvCh	A	doc:1
+A	general	General		Special Move	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	08f3a5ca7b78627f08ff5bcf51072aac49e6567b80263a561b183cbf5a092af6	Double Dragon Revolution [V.3.0 Build 4086]
+D	general	PeSSt SUvCh	A	doc:1
+A	general	General		Special Move	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	97526f0fc39f23070a7f6e2e3c718939f9600f4170a7a117a27ac6150cd272f3	Double Dragon Unleashed [v3.0 Build 4086]
+D	general	° ttack	U A	doc:1
+G	6b2361f8977b56361fd1a1542ce942b1d97001a483a909756fb27b5684d67c4a	Double Dragon Unlimited [vC][V.3.0 Build 4086]
+D	general	PeSSt SUvCh	A	doc:1
+A	general	General		Special Move	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	31e66369c35e8be17c4e576bf77fb09d07e987caf43445067100b2dffffaf285	Dragon Ball [V.3.0 Build 4086]
+D	general	PeSSt SUvCh	A	doc:1
+A	general	General		Special Move	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	7e1e4af35d88a4b1a67e7849803560a42020d4809f23ab9a823e1c7b7aafa543	Dragon Ball Z  Gold [Demo][V.3.0 Build 4086]
+D	general	PeSSt SUvCh	A	doc:1
+A	general	General		Special Move	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	67c5079868f1936d059bed1b7b5ae7fbce40bcb9e92c5716ea4411daff493d65	Dragon Ball Z - Attack of the Saiyans v1.022
+D	general	ATaHS) OWLS Je	A	doc:1
+D	general	ATs ACKS Bint Ba	U S	doc:2
+G	c2826273f789a4d49e66e84120731c792363f27e31018ba06dc504799bab6187	Dreams Of Rage [Ver. 1.3.1][V.3.0 Build 4432]
+D	general	BACK, ATTACK	D A	doc:1
+D	general	i, BACK, ATTACK	D A	doc:2
+D	general	DOWAL	U A	doc:3
+D	general	‘he ATTACK	D U A	doc:4
+A	general	General		Strong Attack	D F A	image	data/scenes/howto.gif	0.40	
+A	kincaid	Kincaid	data/chars/kincaid/kin.txt	Suplex	B A	image	data/scenes/howto.gif	0.40	
+A	kincaid	Kincaid	data/chars/kincaid/kin.txt	Choke Slam	D A	image	data/scenes/howto.gif	0.40	
+G	b77ba65cf88c6acebc3a982e047600db94686a17650794ab0717da2a54534683	Dungeon Magic 2021-09-16
+S	ashton	Magnificent Sonic Blade		doc:1	ashton	Ashton	data/chars/ash/ash.txt	Magnificent Sonic Blade		txt	_Data/Dungeon Magic 2021-09-16/movelist.txt	0.35
+S	cisty	Mugiana's Courage		doc:4	cisty	Cisty	data/chars/cisty/cisty.txt	Mugiana's Courage		txt	_Data/Dungeon Magic 2021-09-16/movelist.txt	0.35
+S	vold	Meteor Shower		doc:2	vold	Vold	data/chars/vold/vold.txt	Meteor Shower		txt	_Data/Dungeon Magic 2021-09-16/movelist.txt	0.35
+S	gren	Surging Coyote Rush	F F A	freespecial2	gren	Gren	data/chars/gren/gren.txt	Surging Coyote Rush	F F A	txt+pak	_Data/Dungeon Magic 2021-09-16/movelist.txt	0.95
+D	gren	Trailblazer Slash	F F A	doc:3
+S	melodie	Sprinting Guntrelia Style Leg	U D A	doc:8	melodie	Melodie	data/chars/melodie/melodie.txt	Sprinting Guntrelia Style Leg	U D A	txt	_Data/Dungeon Magic 2021-09-16/movelist.txt	0.45
+S	melodie	Guntrelia Style Hurricane Feet		doc:9	melodie	Melodie	data/chars/melodie/melodie.txt	Guntrelia Style Hurricane Feet		txt	_Data/Dungeon Magic 2021-09-16/movelist.txt	0.35
+S	illatisha	Supreme Twisting Monkey Dance		doc:7	illatisha	Illatisha	data/chars/illatisha/illatisha.txt	Supreme Twisting Monkey Dance		txt	_Data/Dungeon Magic 2021-09-16/movelist.txt	0.35
+S	ranmei	Divine Dragon Wallop		doc:6	ranmei	Ranmei	data/chars/ranmaru/ranmei.txt	Divine Dragon Wallop		txt	_Data/Dungeon Magic 2021-09-16/movelist.txt	0.35
+S	tishera	Slaughterer Gust		doc:10	tishera	Tishera	data/chars/tishera/tishera.txt	Slaughterer Gust		txt	_Data/Dungeon Magic 2021-09-16/movelist.txt	0.35
+S	hideo	Devastating Nebula Rhyme	D U A	doc:11	hideo	Hideo	data/chars/tengu/tengu.txt	Devastating Nebula Rhyme	D U A	txt	_Data/Dungeon Magic 2021-09-16/movelist.txt	0.45
+S	hideo	Leaping Yamabushi Kick		doc:12	hideo	Hideo	data/chars/tengu/tengu.txt	Leaping Yamabushi Kick		txt	_Data/Dungeon Magic 2021-09-16/movelist.txt	0.35
+S	diana	Discernment of the Forest		doc:5	diana	Diana	data/chars/rei/rei.txt	Discernment of the Forest		txt	_Data/Dungeon Magic 2021-09-16/movelist.txt	0.35
+G	f80c0f34ed817ded13d3fbb0e690f4bdf7cd9e9575d0d50873b3493b7c463a1c	Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 Build 4086]
+S	wizard	Oil Flask	A	doc:1	fighter	Fighter	data/chars/fighter/fighter.txt	Oil Flask	D F A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg	0.40
+S	wizard	Fire Ball	A	doc:2	wizard	Wizard	data/chars/wizard/wizard.txt	Fire Ball	F F A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg	0.40
+S	wizard	Charge	A	doc:3	fighter	Fighter	data/chars/fighter/fighter.txt	Running Charge	F F A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg	0.40
+S	wizard	Fire Sword Slash	A	doc:4	fighter	Fighter	data/chars/fighter/fighter.txt	Fire Sword Slash	D U A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg	0.40
+S	wizard	Reverse Gravity	A	doc:5	wizard	Wizard	data/chars/wizard/wizard.txt	Reverse Gravity	D U A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg	0.40
+S	wizard	Blizzard	A	doc:6	wizard	Wizard	data/chars/wizard/wizard.txt	Blizzard	U U A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg	0.40
+S	wizard	Aeteor Storm	A	doc:7	wizard	Wizard	data/chars/wizard/wizard.txt	Meteor Storm	D U D U A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg	0.40
+S	thief	Cure Serious Wounds (himself)	A	doc:8	cleric	Cleric	data/chars/cleric/cleric.txt	Cure Serious Wounds (Himself)	D D A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg	0.40
+S	thief	Hide in shadows	A	doc:9	thief	Thief	data/chars/thief/thief.txt	Hide in Shadows	F F A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg	0.40
+S	thief	Cure Serious Wounds fothers	A	doc:10	cleric	Cleric	data/chars/cleric/cleric.txt	Cure Serious Wounds (Others)	F F A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg	0.40
+S	thief	Earthquake	A	doc:11	cleric	Cleric	data/chars/cleric/cleric.txt	Earthquake	U F A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg	0.40
+D	elf	DV ARF	A	doc:12
+S	elf	Akagic Missile	A	doc:13	elf	Elf	data/chars/elf/elf.txt	Magic Missile	F F A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg	0.40
+S	elf	Throwing Axe	A	doc:14	dwarf	Dwarf	data/chars/dwarf/dwarf.txt	Throwing Axe	D F A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg	0.40
+S	elf	Polirnorph Others	A	doc:15	elf	Elf	data/chars/elf/elf.txt	Polimorph Others	U U A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg	0.40
+S	elf	Tee Ame Roll	A	doc:16	dwarf	Dwarf	data/chars/dwarf/dwarf.txt	Ice Axe Roll	D U A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg	0.40
+S	elf	Projected Image	A	doc:17	elf	Elf	data/chars/elf/elf.txt	Projected Image	D D A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg	0.40
+S	elf	Stone Quake	A	doc:18	dwarf	Dwarf	data/chars/dwarf/dwarf.txt	Stone Quake	U D A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg	0.40
+S	elf	Lightning Balt	A	doc:19	elf	Elf	data/chars/elf/elf.txt	Lightning Bolt	D F A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg	0.40
+S	arthur	Sanie Burst	A	doc:25	bard	Bard	data/chars/bard/bard.txt	Sonic Burst	D F A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg	0.40
+S	arthur	Foree Slash	A	doc:26	arthur	Arthur	data/chars/arthur/arthur.txt	Force Slash	D F A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg	0.40
+S	arthur	Invisibility	A	doc:27	bard	Bard	data/chars/bard/bard.txt	Invisibility	D U A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg	0.40
+S	arthur	Cure Serious Wounds fothers	A	doc:28	bard	Bard	data/chars/bard/bard.txt	Cure Serious Wounds (Others)	F F A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg	0.40
+S	arthur	Cure Serious Wounds (himself)	A	doc:29	bard	Bard	data/chars/bard/bard.txt	Cure Serious Wounds (Himself)	D D A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg	0.40
+D	arthur	PERCEWAL	A	doc:30
+S	arthur	Ground Vrave	A	doc:31	perceval	Perceval	data/chars/perceval/perceval.txt	Ground Wave	D F A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg	0.40
+D	arthur	Slash	A	doc:32
+S	arthur	Sormersault Swing	A	doc:33	lancelot	Lancelot	data/chars/lancelot/lancelot.txt	Somersault Swing	D U A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg	0.40
+S	knight	Rolling Slash	A	doc:34	mordred	Mordred	data/chars/mordred/mordred.txt	Rolling Slash	D U A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg	0.40
+S	knight	Heavy Strike	A	doc:35	knight	Knight	data/chars/knight/knight.txt	Heavy Strike	F F A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg	0.40
+S	knight	Force Viton	A	doc:36	mordred	Mordred	data/chars/mordred/mordred.txt	Force Wave	D F A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg	0.40
+S	knight	Force Swing	A	doc:37	knight	Knight	data/chars/knight/knight.txt	Force Swing	D F A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg	0.40
+S	knight	Whirlwind charge	A	doc:38	mordred	Mordred	data/chars/mordred/mordred.txt	Whirlwind Charge	F F A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg	0.40
+S	knight	Aerial Slash	A	doc:39	knight	Knight	data/chars/knight/knight.txt	Aerial Slash	D U A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg	0.40
+D	general	BARBARLAM	A	doc:20
+S	general	Cure Serious Wounds fothers	A	doc:21	paladin	Paladin	data/chars/paladin/paladin.txt	Cure Serious Wounds (Others)	F F A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg	0.40
+S	general	Barbarie Smash	A	doc:22	barbarian	Barbarian	data/chars/barbar/barbar.txt	Barbaric Smash	D D A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg	0.40
+S	general	Cure Serious Wounds (himself)	A	doc:23	paladin	Paladin	data/chars/paladin/paladin.txt	Cure Serious Wounds (Himself)	D D A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg	0.40
+S	general	Surman Lightnin	A	doc:24	paladin	Paladin	data/chars/paladin/paladin.txt	Summon Lightning	F U A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg	0.40
+A	fighter	Fighter	data/chars/fighter/fighter.txt	Pillars of Flame	F U A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg	0.40	
+A	wizard	Wizard	data/chars/wizard/wizard.txt	Lightning Bolt	D F A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg	0.40	
+A	cleric	Cleric	data/chars/cleric/cleric.txt	Hold Person	D F A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg	0.40	
+A	thief	Thief	data/chars/thief/thief.txt	Spark Bag	D D A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg	0.40	
+A	thief	Thief	data/chars/thief/thief.txt	Backstab Attack	D F A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg	0.40	
+A	thief	Thief	data/chars/thief/thief.txt	Invisibility	D U A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg	0.40	
+A	dwarf	Dwarf	data/chars/dwarf/dwarf.txt	Running Charge	F F A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/03-MOVESET1.jpg	0.40	
+A	paladin	Paladin	data/chars/paladin/paladin.txt	Striking	D F A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg	0.40	
+A	barbarian	Barbarian	data/chars/barbar/barbar.txt	Whirlwind Slash	D F A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg	0.40	
+A	barbarian	Barbarian	data/chars/barbar/barbar.txt	Berserker Rage	D U A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg	0.40	
+A	arthur	Arthur	data/chars/arthur/arthur.txt	Running Slash	F F A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg	0.40	
+A	arthur	Arthur	data/chars/arthur/arthur.txt	Flame of Merlin	D D A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg	0.40	
+A	lancelot	Lancelot	data/chars/lancelot/lancelot.txt	Round Slash	D F A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg	0.40	
+A	lancelot	Lancelot	data/chars/lancelot/lancelot.txt	Spark of Merlin	D D A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg	0.40	
+A	perceval	Perceval	data/chars/perceval/perceval.txt	Running Slash	F F A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg	0.40	
+A	perceval	Perceval	data/chars/perceval/perceval.txt	Shake of Merlin	D D A	image	_Data/Dungeons & Dragons Knights And Dragons The Endless Quest [Ver. 3.3][V.3.0 build 4086]/04-MOVESET2.jpg	0.40	
+G	e5a9d643ae289da6019db7edb41c4f6f08ba55bf570b501561072adbde30bf78	Dungeons & Dragons Strangers Heroes Bootleg (Tmnt Edition) V0.1.0
+D	general	SNLAGEAS VLAGE	D J J	doc:1
+D	general	SN LAGEAS MLAGH	D J J	doc:2
+A	hien	Hien	data/chars/hien/hien.txt	Fire Arrow	U U	image	data/scenes/how/howto.gif	0.40	
+A	hien	Hien	data/chars/hien/hien.txt	Ice Arrow	D D	image	data/scenes/how/howto.gif	0.40	
+A	hien	Hien	data/chars/hien/hien.txt	Ray Arrow	S	image	data/scenes/how/howto.gif	0.40	
+A	hien	Hien	data/chars/hien/hien.txt	Running Attack	F F A	image	data/scenes/how/howto.gif	0.40	
+A	hien	Hien	data/chars/hien/hien.txt	Wind Arrow	A4	image	data/scenes/how/howto.gif	0.40	
+A	hien	Hien	data/chars/hien/hien.txt	Super Jump	A3	image	data/scenes/how/howto.gif	0.40	
+A	avlis	Avlis	data/chars/mordred/mordred.txt	Multiply Attack	D S	image	data/scenes/how/howto.gif	0.40	
+A	avlis	Avlis	data/chars/mordred/mordred.txt	Moon Stryke	A4	image	data/scenes/how/howto.gif	0.40	
+A	avlis	Avlis	data/chars/mordred/mordred.txt	Meteor Stryke	A3	image	data/scenes/how/howto.gif	0.40	
+A	avlis	Avlis	data/chars/mordred/mordred.txt	Holy Stryke	A2	image	data/scenes/how/howto.gif	0.40	
+G	bc0d9d4f694737bed1fa1f78131f4eab06e8ec8f2559ebdee68d2cf47e7afe5a	Dynasty Assassin [V.3.0 Build 4153]
+D	general	Directional Pad	A	doc:1
+D	general	‘ Directional Pad	A	doc:2
+D	general	, Directional Pad	A	doc:3
+S	general	Autumn Surge	D+F+A	doc:7	meiya	Mei_Shuan	data/chars/meiya/meiya.txt	Autumn Surge	D F A	image	data/scenes/howtoplay04.gif	0.40
+S	general	Coiling Windnil Feet	B+A	doc:8	meiya	Mei_Shuan	data/chars/meiya/meiya.txt	Coiling Windmill Feet	D U A	image	data/scenes/howtoplay04.gif	0.40
+D	general	Colng Windall Feet	D+A	doc:10
+S	general	leaning Swakow leg	F+F+A	doc:11	meiya	Mei_Shuan	data/chars/meiya/meiya.txt	Leaping Swallow Leg	F F A	image	data/scenes/howtoplay04.gif	0.40
+D	general	Cloud Somersault	D F A	doc:12
+D	general	Colhg Wiedall Feet	D+A	doc:13
+D	general	leaping Swatow leg	F+F+A	doc:14
+D	general	Cioud Samersautt	D F A	doc:15
+D	general	leaping Swallow Leg	F+F B A	doc:16
+D	general	Goud Somarsault	D F A	doc:17
+D	general	leaning Swallow Leg	F+F+A	doc:18
+D	general	Goud Somersault	D F A	doc:19
+D	general	Cloud Somersauft	F A	doc:20
+D	general	leaping Swallow leg	F+F+A	doc:21
+D	general	Fang Dynasty	R J	doc:22
+D	general	Li Taeshou	R J	doc:23
+D	general	Li Faeeshot)	S S	doc:24
+D	general	Afoon Flash pty Imperial	B F A	doc:26
+D	general	Afoon Flash ery	B F A	doc:27
+D	general	Afoon Flash ey	B F A	doc:28
+D	general	Afoon Flash wey	F A	doc:29
+D	general	Afoon Flash wey	B F A	doc:30
+D	general	Afoon Flash Smpty Imperial	B F A	doc:31
+A	sabutai	Li_Taeshou	data/chars/sabutai/sabutai.txt	Hardened Thunder Blades	D F A	image	data/scenes/howtoplay07.png	0.40	
+A	sabutai	Li_Taeshou	data/chars/sabutai/sabutai.txt	Soaring Heaven Slaughterer	F F A	image	data/scenes/howtoplay07.png	0.40	
+A	abaka	Pang_Jingyi	data/chars/abaka/abaka.txt	Flowing Lotus Wave	D F A	image	data/scenes/howtoplay02.gif	0.40	
+A	abaka	Pang_Jingyi	data/chars/abaka/abaka.txt	Illustrious Method Somersault	D U A	image	data/scenes/howtoplay02.gif	0.40	
+G	1bf115d7e151f8a65b2d2bee9cad42671dea3560e65482b4ff7de162b86a8e9b	Eghtman (Aka 8) [V.3.0 Build 4086]
+D	general	Tole Se	D A	doc:1
+A	general	General		Dash Attack	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Running Jump Attack	F F J A	image	data/scenes/howto.gif	0.40	
+A	general	General		Bidirectional Attack	B+A	image	data/scenes/howto.gif	0.40	
+A	general	General		Mini-Special	A+J	image	data/scenes/howto.gif	0.40	
+A	general	General		Blast Attack	F+A	image	data/scenes/howto.gif	0.40	
+A	general	General		Special 2	F+S	image	data/scenes/howto.gif	0.40	
+A	general	General		Special Move 1	B F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Special Move 2	B F J	image	data/scenes/howto.gif	0.40	
+G	1a5c017b03b050c80a323e8176c9525fe7ab474d690a309e0c2752f79303928b	Eight Man 1.0
+D	general	Tole Se	D A	doc:1
+A	general	General		Dash Attack	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Running Jump Attack	F F J A	image	data/scenes/howto.gif	0.40	
+A	general	General		Bidirectional Attack	B+A	image	data/scenes/howto.gif	0.40	
+A	general	General		Mini-Special	A+J	image	data/scenes/howto.gif	0.40	
+A	general	General		Blast Attack	F+A	image	data/scenes/howto.gif	0.40	
+A	general	General		Special 2	F+S	image	data/scenes/howto.gif	0.40	
+A	general	General		Special Move 1	B F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Special Move 2	B F J	image	data/scenes/howto.gif	0.40	
+G	e19a33b6bfd116b62338df1cb906b6a6fa2771bafe7d3ffc73a87c6d60bf2bed	Eternal Champions The Thin Strings Of Fate [V.3.0 Build 4086]
+D	general	Fa Weak punch	F A	doc:1
+D	general	PO Weak kick ae	J S A	doc:2
+G	18b2028713e19a888b60bf9ddcec6a85a16ddf3c5f010468fc88d1599eeec0ab	Evil Dead 2
+D	ash	PeSSt SUvCh	A	doc:1
+A	general	General		Special Move	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	e94fc33e6786153e0e04d4e38092e67e4d9510c43ec83bcddc892e3f385cd35a	Evil Dead Splatterhouse [V.3.0 Build 4086]
+D	general	PeSSt SUvCh	A	doc:1
+A	general	General		Special Move	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	0cb2e2048290bfb472b86093073955e90bb6df4c927e4fc6af9e653d8d272ce0	Faderhead's Fistful Of Fuck You 2.0
+D	general	PICKUP	A	doc:1
+S	general	ROUNMGHOUSE	S	doc:2	faderhead	Faderhead__	data/chars/faderhead/faderheadmv.txt	Roundhouse	S	image	data/scenes/howto3.gif	0.40
+A	faderhead#1	Faderhead	data/chars/faderhead/faderhead.txt	Crouch Punch	D D	image	data/scenes/howto1.gif	0.40	
+A	faderhead#1	Faderhead	data/chars/faderhead/faderhead.txt	High Kick	F F	image	data/scenes/howto1.gif	0.40	
+A	faderhead#1	Faderhead	data/chars/faderhead/faderhead.txt	Drive Kick	F B+A	image	data/scenes/howto1.gif	0.40	
+A	joe	Joe	data/chars/joe/joe.txt	Firenado	D D	image	data/scenes/howto1.gif	0.40	
+A	nethers	Nethers	data/chars/nethers/nethers.txt	Fireball	F F	image	data/scenes/howto1.gif	0.40	
+A	nethers	Nethers	data/chars/nethers/nethers.txt	Taunt	D D	image	data/scenes/howto1.gif	0.40	
+A	panzermen	Panzermen_	data/chars/panzermen/panzermen_.txt	Cannon 1	A	image	data/scenes/howto1.gif	0.40	
+A	panzermen	Panzermen_	data/chars/panzermen/panzermen_.txt	Cannon 2	S	image	data/scenes/howto1.gif	0.40	
+A	brian	Brian_	data/chars/brian/brian_.txt	Crouch Punch	D D	image	data/scenes/howto1.gif	0.40	
+A	brian	Brian_	data/chars/brian/brian_.txt	Taunt	F F	image	data/scenes/howto1.gif	0.40	
+A	chris	Chris__	data/chars/chris_/chris__.txt	Crouch Punch	D D	image	data/scenes/howto1.gif	0.40	
+A	chris	Chris__	data/chars/chris_/chris__.txt	Bat Throw	F F	image	data/scenes/howto1.gif	0.40	
+A	faderhead	Faderhead__	data/chars/faderhead/faderheadmv.txt	Tickle	D D	image	data/scenes/howto3.gif	0.40	
+A	faderhead	Faderhead__	data/chars/faderhead/faderheadmv.txt	High Kick	F F	image	data/scenes/howto3.gif	0.40	
+A	faderhead	Faderhead__	data/chars/faderhead/faderheadmv.txt	Crouch Punch	F B+A	image	data/scenes/howto3.gif	0.40	
+G	ce7289c91f685f789a56d82698a11d40c6ce404a4555763b700daaa35f03fe25	Fatal Fury Final [Eng][V.3.0 Build 3849]
+D	general	Pe gee ee	A	doc:1
+G	7dc3f9dfb20a39d75c86c999df26fbc221f86022e0895817bc4e44d40ac50321	Fatal Fury Re Bout I [V3.0 Build 2720]
+D	general	roped thvgktasdn	S	doc:1
+G	49fea4b151199337ea9c4e9d1a0485c9f4ec8a823d239031fff476657d62868e	Fighters Rage 3 [V.3.0 Build 4086]
+D	general	Botgo "ATTACK" Faz os	D A	doc:1
+D	general	Hem todos possuem esse	A	doc:2
+G	cd66061073fd8c0ff447032b72d3a31f732f38a030e24b2ede6c4b42923641a0	FightForever Demo 4.7
+D	general	SELECT	START	doc:1
+G	4b390fa1bcf1de02a03decfdec4511c16c4ceba201393c34fcbdf14a9f6d7294	Final Fantasy I [V2.1933]
+D	general	Fighting	A	doc:1
+G	95916351da418d11f5bfcf706aa9d08cd32d78c2d49f2d6e0dcac585fb931ced	Final Fantasy VII Hyper Rage [V.3.0 Build 4086]
+D	general	Et coup de	A	doc:1
+D	general	| ‘Et coup de	A	doc:2
+D	general	"Et coup de	A	doc:3
+D	general	| Et coup de	A	doc:4
+D	general	sur ‘net coup de	A	doc:5
+D	general	sur, inet coup de	A	doc:6
+D	general	sur et coup de	A	doc:8
+D	general	PeSSt SUvCh	A	doc:9
+A	general	General		Special Move	F F A	image	data/scenes/howto4.gif	0.40	
+A	general	General		Throw	B+A	image	data/scenes/howto4.gif	0.40	
+G	aef0f59d2805f3b89d8404e2947c84fbbdd75cc72b992f43c3a916c1d9775422	Final Fight Apocalypse 1st Edition [V.3.0 Build 3366]
+S	cody	Dragon punch	D D+A	doc:8	cody	Cody	data/chars/cody/cody.txt	Dragon Punch	D D+A	image	data/scenes/howto.gif	0.40
+S	cody	Whirlwind upper	F F+A	doc:9	cody	Cody	data/chars/cody/cody.txt	Whirlwind Upper	F F+A	image	data/scenes/howto.gif	0.40
+S	maki	Dragon kick	D D+A	doc:12	maki	Maki	data/chars/maki/maki.txt	Dragon Kick	D D+A	image	data/scenes/howto.gif	0.40
+S	maki	Lightning kick	F F+A	doc:13	maki	Maki	data/chars/maki/maki.txt	Lightning Kick	F F+A	image	data/scenes/howto.gif	0.40
+S	general	Teleport	D D+A	doc:1	guy	Guy	data/chars/guy/guy.txt	Teleport	D D+A	image	data/scenes/howto.gif	0.40
+S	general	Fireball	F F+A	doc:2	guy	Guy	data/chars/guy/guy.txt	Fireball	F F+A	image	data/scenes/howto.gif	0.40
+D	general	Bekgmrpunchdowsclowmawhtaaktack	D A	doc:3
+D	general	Dragon punch	D D+A	doc:4
+D	general	Whirlwind upper	F F+A	doc:5
+D	general	Dragon pitich	D D+A	doc:10
+D	general	Migtithirigc&kigiper	F F+A	doc:11
+D	general	Dragon hick	D D+A	doc:14
+D	general	Lightningd&ick	F F+A	doc:15
+S	general	Arpeorbiour	D D+A	doc:16	haggar	Haggar	data/chars/haggar/haggar.txt	Hyper Blow	D D+A	image	data/scenes/howto.gif	0.40
+D	general	Deshiwonctic	F F+A	doc:17
+D	general	- Haggar -	D D A	doc:18
+S	general	Dash punch	F F+A	doc:19	haggar	Haggar	data/chars/haggar/haggar.txt	Dash Punch	F F+A	image	data/scenes/howto.gif	0.40
+D	general	forward	F+A	doc:20
+D	general	- Genneral moveset -	J A	doc:21
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	f565d816c86e82050d423d690dd9b4ca651ad8158d391ce692b8d6752e8e0ff1	Final Fight Hyper 3 [V.3.0 Build 3366]
+D	general	rOange, OS	A	doc:1
+D	general	den, fed	A	doc:2
+D	general	fwd. dwn	A	doc:3
+G	12037660ee240524b0415114baa741c1495c1dda5e5460edda450adab84e709b	Fire Emblem Castle Defense [V.3.0 Build 2397]
+D	general	_— it eelell ol	A	doc:1
+G	a923dd735bdb3dd7d2c2f126924e8803185a4d1f056e39f451496803dc84fb29	Fists Of Legendary Heroes [Ver. 1.3][V.3.0 Build 3352]
+S	general	Up, Gown	A	doc:1	jax	Jax	data/chars/jax/jax.txt	Ground Pound	U D+A	image	data/scenes/howto/howto014.gif	0.40
+S	general	Raphael Assist	U D+A	doc:2	ninja-turtles	Ninja_Turtles	data/chars/tmnt/don.txt	Raphael Assist	U D+A	image	data/scenes/howto/howto016.gif	0.40
+S	general	Typhoon Gust	D U+A	doc:3	storm	Storm	data/chars/storm/storm.txt	Typhoon Gust	D U+A	image	data/scenes/howto/howto017.gif	0.40
+S	general	. Ki Burst	S	doc:4	vegeta	Vegeta	data/chars/vegeta/vegeta.txt	Ki Burst	S	image	data/scenes/howto/howtov18.gif	0.40
+A	jax	Jax	data/chars/jax/jax.txt	Gotcha Grab	A	image	data/scenes/howto/howto014.gif	0.40	
+A	jax	Jax	data/chars/jax/jax.txt	Uppercut	A2	image	data/scenes/howto/howto014.gif	0.40	
+A	megaman	Megaman	data/chars/megaman/megaman.txt	Mega Buster	A2	image	data/scenes/howto/howto014.gif	0.40	
+A	megaman	Megaman	data/chars/megaman/megaman.txt	Launcher	D U+A	image	data/scenes/howto/howto014.gif	0.40	
+A	megaman	Megaman	data/chars/megaman/megaman.txt	Slide Kick	A	image	data/scenes/howto/howto014.gif	0.40	
+A	goku	Goku	data/chars/goku/goku.txt	Ki Counter	A2	image	data/scenes/howto/howto014.gif	0.40	
+A	goku	Goku	data/chars/goku/goku.txt	Dash Elbow	A	image	data/scenes/howto/howto014.gif	0.40	
+A	goku	Goku	data/chars/goku/goku.txt	Spirit Bomb	D U F+A	image	data/scenes/howto/howto014.gif	0.40	
+A	wolverine	Wolverine	data/chars/wolvy/wolvy.txt	Berserker Barrage	A	image	data/scenes/howto/howto014.gif	0.40	
+A	wolverine	Wolverine	data/chars/wolvy/wolvy.txt	Launcher	D U+A	image	data/scenes/howto/howto014.gif	0.40	
+A	wolverine	Wolverine	data/chars/wolvy/wolvy.txt	Healing Factor	A2	image	data/scenes/howto/howto014.gif	0.40	
+A	alucard	Alucard	data/chars/alucard/alucard.txt	Bat Summon	A2	image	data/scenes/howto/howto014.gif	0.40	
+A	alucard	Alucard	data/chars/alucard/alucard.txt	Rushing Punch	A	image	data/scenes/howto/howto014.gif	0.40	
+A	ninja-turtles	Ninja_Turtles	data/chars/tmnt/don.txt	Tag Out	A2	image	data/scenes/howto/howto016.gif	0.40	
+A	storm	Storm	data/chars/storm/storm.txt	Shocking Burst	A	image	data/scenes/howto/howto017.gif	0.40	
+A	storm	Storm	data/chars/storm/storm.txt	Wind Lift	A2	image	data/scenes/howto/howto017.gif	0.40	
+A	vegeta	Vegeta	data/chars/vegeta/vegeta.txt	Saiyan Starter	A2	image	data/scenes/howto/howtov18.gif	0.40	
+A	vegeta	Vegeta	data/chars/vegeta/vegeta.txt	Aggressive Pummel	A	image	data/scenes/howto/howtov18.gif	0.40	
+A	vegeta	Vegeta	data/chars/vegeta/vegeta.txt	Z Kick	F	image	data/scenes/howto/howtov18.gif	0.40	
+A	vegeta	Vegeta	data/chars/vegeta/vegeta.txt	Victorious Launch	U	image	data/scenes/howto/howtov18.gif	0.40	
+G	74aeee4e4d15a35e56a70d6ec2aaa4fc99d2e0471b13b71793c9462c3360224c	Godzilla Ultraman Gamera 3.0
+S	general	Specium Ray	D F S	doc:82	general	General		Specium Ray	D F S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Cutter	D F A	doc:2	general	General		Cutter	D F A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Atomic Breath	D F S	doc:106	general	General		Atomic Breath	D F S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Tail Whip	D F A	doc:107	general	General		Tail Whip	D F A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Uppercut	D U A	doc:5	general	General		Uppercut	D U A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Ultra Reversal	S	doc:6	general	General		Ultra Reversal	S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Atomic Fire	S	doc:110	general	General		Atomic Fire	S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Punchwalk	S	doc:8	general	General		Punchwalk	S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Fire Breath	D F A	doc:9	general	General		Fire Breath	D F A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Fireball	D F S	doc:10	general	General		Fireball	D F S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Hurricane Winds	D U A	doc:11	general	General		Hurricane Winds	D U A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Poison Powder	D F S	doc:12	general	General		Poison Powder	D F S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Ground Spin	D D S	doc:13	general	General		Ground Spin	D D S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Flying Ram	D U S	doc:14	general	General		Flying Ram	D U S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Antenna Beams	S	doc:15	general	General		Antenna Beams	S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Dive Bomb	S	doc:16	general	General		Dive Bomb	S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Blazing Breakdance	U A	doc:17	general	General		Blazing Breakdance	U A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Larva Summon	U D A	doc:18	general	General		Larva Summon	U D A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Healing Powder	D U S	doc:111	general	General		Healing Powder	D U S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Torch	F F A	doc:20	general	General		Torch	F F A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Oscillary Wave Charge	D F S	doc:21	general	General		Oscillary Wave Charge	D F S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Thunderball	D F A	doc:22	general	General		Thunderball	D F A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Carapace Slam	D F S	doc:23	general	General		Carapace Slam	D F S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Tail Smash	S	doc:24	general	General		Tail Smash	S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Oscillary Wave Blast	D U S	doc:25	general	General		Oscillary Wave Blast	D U S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Tail Whip	S	doc:26	general	General		Tail Whip	S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Hurricane Winds	D F A	doc:27	general	General		Hurricane Winds	D F A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Sonic Boom	D U S	doc:28	general	General		Sonic Boom	D U S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Maser Cannon	D F A	doc:29	general	General		Maser Cannon	D F A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Missiles	D F S	doc:30	general	General		Missiles	D F S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Uranium Heat Beam	D F S	doc:31	general	General		Uranium Heat Beam	D F S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Missile Cover	S	doc:32	general	General		Missile Cover	S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Absolute Zero Cannon	D U S	doc:33	general	General		Absolute Zero Cannon	D U S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Flying Slam	S	doc:34	general	General		Flying Slam	S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Zepillion Ray	D F S	doc:35	general	General		Zepillion Ray	D F S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	MH Hand Slash	D F A	doc:36	general	General		Hand Slash	D F A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Big Smash	S	doc:37	general	General		Big Smash	S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Thunder Throttle	F A	doc:38	general	General		Thunder Throttle	F A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Cartwheel	S	doc:39	general	General		Cartwheel	S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Teleport	F S	doc:40	general	General		Teleport	F S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Delacium Beam	D F S	doc:41	general	General		Delacium Beam	D F S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Mj Mega Heel Strike	D F A	doc:42	general	General		Mega Heel Strike	D F A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Ranbalt Light Bomb	D F S	doc:43	general	General		Ranbalt Light Bomb	D F S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Flying Kick	D F A	doc:44	general	General		Flying Kick	D F A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Power Punch	S	doc:45	general	General		Power Punch	S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Sky Freeze	D U S	doc:46	general	General		Sky Freeze	D U S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Eye Slugger	D F S	doc:47	general	General		Eye Slugger	D F S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Wide Shot	D F A	doc:48	general	General		Wide Shot	D F A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Slugger Slash	S	doc:51	general	General		Slugger Slash	S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Emerium Beam	D U A	doc:52	general	General		Emerium Beam	D U A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Bodyslam	F F A	doc:59	general	General		Bodyslam	F F A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Telekenesis	D U S	doc:55	general	General		Telekenesis	D U S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Atomic Blast	F S	doc:56	general	General		Atomic Blast	F S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Atomic Pulse	S	doc:57	general	General		Atomic Pulse	S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Blue Spiral Ray	F D F S	doc:58	general	General		Blue Spiral Ray	F D F S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Spinning Fury	D F A	doc:60	general	General		Spinning Fury	D F A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Lightning Bolt	D F S	doc:61	general	General		Lightning Bolt	D F S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Napalm	D F A	doc:62	general	General		Napalm	D F A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Laser Beam	D F S	doc:63	general	General		Laser Beam	D F S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Burrow	D D S	doc:64	general	General		Burrow	D D S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Mega Drill Crusher	S	doc:65	general	General		Mega Drill Crusher	S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Vine Whip	D F A	doc:66	general	General		Vine Whip	D F A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Far Vine Whip	F S	doc:67	general	General		Far Vine Whip	F S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Meganula Swarm	D U S	doc:68	general	General		Meganula Swarm	D U S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Flying Stinger	D F A	doc:69	general	General		Flying Stinger	D F A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Plasma Blast	D F S	doc:70	general	General		Plasma Blast	D F S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Vine Stab Up	U U A	doc:71	general	General		Vine Stab Up	U U A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Vine Stab Down	D D A	doc:72	general	General		Vine Stab Down	D D A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Behemoth Bash	S	doc:73	general	General		Behemoth Bash	S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Acid Spit	D F S	doc:74	general	General		Acid Spit	D F S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Stampede	F F A	doc:75	general	General		Stampede	F F A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Uppercut	D F A	doc:76	general	General		Uppercut	D F A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Shoulder Cannon	S	doc:77	general	General		Shoulder Cannon	S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Photon Edge	D F A	doc:78	general	General		Photon Edge	D F A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Quantum Stream	D F S	doc:79	general	General		Quantum Stream	D F S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Gaia Slash	S	doc:80	general	General		Gaia Slash	S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Diving Kick	S	doc:81	general	General		Diving Kick	S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Ultra Lance	D F A	doc:83	general	General		Ultra Lance	D F A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Illusion	S	doc:84	general	General		Illusion	S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Paralysis Beam	D U S	doc:85	general	General		Paralysis Beam	D U S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Ultra Spark	D U S	doc:86	general	General		Ultra Spark	D U S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Ultra Defender	S	doc:87	general	General		Ultra Defender	S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Laser shot	D F S	doc:88	general	General		Laser shot	D F S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Teleport Kick	D F A	doc:89	general	General		Teleport Kick	D F A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Aerial Illusion	S	doc:90	general	General		Aerial Illusion	S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Brutish Punch	S	doc:91	general	General		Brutish Punch	S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Rock Throw	D F A	doc:92	general	General		Rock Throw	D F A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Plasma Cannon	S	doc:93	general	General		Plasma Cannon	S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Tackle	S	doc:94	general	General		Tackle	S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Fire Fist Flurry	D F S	doc:95	general	General		Fire Fist Flurry	D F S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Elbow Rocket	D F A	doc:96	general	General		Elbow Rocket	D F A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Coolant Vent	D U A	doc:97	general	General		Coolant Vent	D U A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Nuclear Yortex Turbine	F S	doc:98	general	General		Nuclear Vortex Turbine	F S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Cutter Beam	S	doc:99	general	General		Cutter Beam	S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Aerial Cutter Beam	S	doc:100	general	General		Aerial Cutter Beam	S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Diving Kick	D F A	doc:104	general	General		Diving Kick	D F A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Reinforcements	D F S	doc:105	general	General		Reinforcements	D F S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Diving Claw Sweep	S	doc:108	general	General		Diving Claw Sweep	S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Slow Descent	S	doc:116	general	General		Slow Descent	S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Gravity Beams	D F S	doc:112	general	General		Gravity Beams	D F S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Triple Headbutt	S	doc:113	general	General		Triple Headbutt	S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Fire Burst	D F S	doc:114	general	General		Fire Burst	D F S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Flying Stomp	D F A	doc:115	general	General		Flying Stomp	D F A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+S	general	Gravity Beam Storm	D U S	doc:117	general	General		Gravity Beam Storm	D U S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40
+D	general	Po theo	A	doc:118
+A	general	General		Fly Away	U U S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40	
+A	general	General		Punch & Tail Combo	D F A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40	
+A	general	General		Rock Chuck	D F A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40	
+A	general	General		Lightning Strike	D U S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40	
+A	general	General		Energy Charge	J+S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40	
+A	general	General		Sky Mode	D U A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40	
+A	general	General		Strength Mode	U D A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40	
+A	general	General		Fly Away	S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40	
+A	general	General		Fly Away	D U A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40	
+A	general	General		Flying Buzzsaw	D U S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40	
+A	general	General		Buzzsaw	S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40	
+A	general	General		Vine Skewer	D U S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40	
+A	general	General		Far Vine Skewer	U D S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40	
+A	general	General		Turbo Mode	D U A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40	
+A	general	General		Ultra Flip	S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40	
+A	general	General		Sword Mode	D F S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40	
+A	general	General		Webbing	D F A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40	
+A	general	General		Stinger	D F S	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40	
+A	general	General		Barrel Roll	D F A	image	_Data/Godzilla Ultraman Gamera 3.0/Movelist.JPG	0.40	
+G	61408710d9a767b075c9a5841a605a4acd12f00bdd02457bff22bf79cc2da8d2	Golden Axe Genesis Bootleg (Tmnt Edition)
+D	general	LAZIONE/ACTION	D J J	doc:1
+A	general	General		Action Attack	D D	image	data/scenes/howto.gif	0.40	
+G	47907f7dd78fa9ad5d9aaf43ae7e8b7c748c141e74e2017de76be3b3ee2a68ab	Guardian Heroes Warpath 2024-12-20
+D	general	Dow Dow	A	doc:1
+G	10443576b7f55ab7c4d846afd5c22eadc12319e72624c6c5a4d2de5bab56dbdd	Guilty Gear The Crusades [V.3.0 Build 4086]
+D	general	PeSSt SUvCh	A	doc:1
+A	general	General		Special Move	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	722ddc93c1fc89f2b0e9d3ebacf4f4f426850b8fade6bd97cdbba33c5c2797f3	Heaven's Anime Girls 5.0
+D	general	¥¥hen jumping	A	doc:1
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+A	general	General		Free Special	F F A	image	data/scenes/howto.gif	0.40	
+G	a77608bc2adc055448a8dc78ae9f9d260405506dbfc293343a8d5bbb4812c4e1	HelluvaBrawl V2.11 Build 5926
+D	general	Piece	A	doc:1
+A	general	General		Special Move	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	96911d0a51f0b6773eb309ed5845600e5aefd1806c6acc15553b446b3c8ecd0e	Hiryu No Ken Ultimate Fight [V.3.0 Build 2727]
+D	general	PeSSt SUvCh	A	doc:1
+A	general	General		Special Move	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	c0f97665257a5c83f3307ed4e48fae696675dc70a684fd0ff610a9960d0c4aa6	Hokuto No Ken Fury Road
+D	general	REL MOVE IST	S D	doc:1
+G	6f19054db64efc8159351cbfe4eeef6ab6debc8227c7fd1a5bcfa1d82e07b904	Hulk Vs. Streets Of Rage [V.3.0 Build 2824]
+D	general	PeSSt SUvCh	A	doc:1
+A	general	General		Special Move	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	40974089732ef0dadf375c6e5270a360dc2a1dea05ae1577de6871ca77286018	Kill Ryu 1 [V.3.0 Build 4086]
+D	general	B EES O ST ee	J	doc:1
+D	general	cae XII PEON.	J	doc:2
+G	7adc48c19e6b8c9300cc975f6731312414456522e05b286703f71911ba409837	Kill Ryu 2 [V.3.0 Build 4086]
+D	general	B EES O ST ee	J	doc:1
+D	general	cae XII PEON.	J	doc:2
+G	72a74b82b732ab73b391481534905ad53c60128ba0b51c662ae2c945c6e57cc7	Kirby Blast [V.3.0 Build 4086]
+D	kirby	PeSSt SUvCh	A	doc:1
+A	general	General		Special Move	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	599fd17333331313e2ad599e5155385a8a63cbc44d507880367ab2b4ce9046fd	Knights Of The Round Annihilation V.03
+S	arthur	Merlin's Benevolent Dragon Burst		doc:1	arthur	Arthur	data/chars/arthur/arthur.txt	Merlin's Benevolent Dragon Burst		txt	_Data/Knights Of The Round Annihilation V.03/movelist.txt	0.35
+S	perceval	Merlin's Steadfast Fissure		doc:3	perceval	Perceval	data/chars/perceval/perceval.txt	Merlin's Steadfast Fissure		txt	_Data/Knights Of The Round Annihilation V.03/movelist.txt	0.35
+S	meimei	Merlin's Mystical Heaven		doc:4	meimei	Gong_Meimei	data/chars/meimei/meimei.txt	Merlin's Mystical Heaven		txt	_Data/Knights Of The Round Annihilation V.03/movelist.txt	0.35
+S	lancelot	Merlin's Tenacious Spark		doc:2	lancelot	Lancelot	data/chars/lancelot/lancelot.txt	Merlin's Tenacious Spark		txt	_Data/Knights Of The Round Annihilation V.03/movelist.txt	0.35
+S	tristan	Merlin's Duplicitous Shadow	F F A	doc:5	tristan	Tristan	data/chars/tristan/tristan.txt	Merlin's Duplicitous Shadow	F F A	txt	_Data/Knights Of The Round Annihilation V.03/movelist.txt	0.45
+S	tristan	Phantasma Surge Wave		doc:6	tristan	Tristan	data/chars/tristan/tristan.txt	Phantasma Surge Wave		txt	_Data/Knights Of The Round Annihilation V.03/movelist.txt	0.35
+S	bedivere	Graceful Offering (All)	U U A	doc:9	bedivere	Bedivere	data/chars/bedivere/bedivere.txt	Graceful Offering (All)	U U A	txt	_Data/Knights Of The Round Annihilation V.03/movelist.txt	0.45
+S	bedivere	Celestial Purge	U F A	doc:10	bedivere	Bedivere	data/chars/bedivere/bedivere.txt	Celestial Purge	U F A	txt	_Data/Knights Of The Round Annihilation V.03/movelist.txt	0.45
+S	xiahou	F button (During	A4	doc:14	xiahou	Xiahou	data/chars/monk/xiahou.txt	Mystical Commandment- Autumn	A4	txt	_Data/Knights Of The Round Annihilation V.03/movelist.txt	0.45
+S	xiahou	U button (During	A4	doc:15	xiahou	Xiahou	data/chars/monk/xiahou.txt	Glaring Imperial Cannon Punt	A4	txt	_Data/Knights Of The Round Annihilation V.03/movelist.txt	0.45
+S	xiahou	Mystical Commandment- Spring		doc:16	xiahou	Xiahou	data/chars/monk/xiahou.txt	Mystical Commandment- Spring		txt	_Data/Knights Of The Round Annihilation V.03/movelist.txt	0.35
+S	xiahou	Expelling Heaven and Earth		doc:17	xiahou	Xiahou	data/chars/monk/xiahou.txt	Expelling Heaven and Earth		txt	_Data/Knights Of The Round Annihilation V.03/movelist.txt	0.35
+S	garland	Immortal Cloud Forcing Edge		doc:13	garland	Garland	data/chars/garland/garland.txt	Immortal Cloud Forcing Edge		txt	_Data/Knights Of The Round Annihilation V.03/movelist.txt	0.35
+S	taliesin	Song of the Salamander	B F A	doc:11	taliesin	Taliesin	data/chars/bard/bard.txt	Song of the Salamander	B F A	txt	_Data/Knights Of The Round Annihilation V.03/movelist.txt	0.45
+S	taliesin	Venomous Forest Cloud		doc:12	taliesin	Taliesin	data/chars/bard/bard.txt	Venomous Forest Cloud		txt	_Data/Knights Of The Round Annihilation V.03/movelist.txt	0.35
+S	mordred	Shining Sonic Blade	A2	doc:7	mordred	Mordred	data/chars/mordred/mordred.txt	Shining Sonic Blade	A2	txt	_Data/Knights Of The Round Annihilation V.03/movelist.txt	0.45
+S	mordred	Boisterous Avian Flux		doc:8	mordred	Mordred	data/chars/mordred/mordred.txt	Boisterous Avian Flux		txt	_Data/Knights Of The Round Annihilation V.03/movelist.txt	0.35
+S	ywain	Merlin's Decisive Tsunami		doc:18	ywain	Ywain	data/chars/ywain/ywain.txt	Merlin's Decisive Tsunami		txt	_Data/Knights Of The Round Annihilation V.03/movelist.txt	0.35
+S	meitian	Twisting Swallowtail Waltz	B F A	doc:22	meitian	Gong_Meitian	data/chars/meitian/meitian.txt	Twisting Swallowtail Waltz	B F A	txt	_Data/Knights Of The Round Annihilation V.03/movelist.txt	0.45
+S	meitian	Kirin's Burning Courage	D F A	doc:23	meitian	Gong_Meitian	data/chars/meitian/meitian.txt	Celestial Focus: Kirin's Burning Courage	D F A	txt	_Data/Knights Of The Round Annihilation V.03/movelist.txt	0.45
+S	meitian	Genbu's Hardened Resolve	D U A	doc:24	meitian	Gong_Meitian	data/chars/meitian/meitian.txt	Celestial Focus: Genbu's Hardened Resolve	D U A	txt	_Data/Knights Of The Round Annihilation V.03/movelist.txt	0.45
+S	gawain	Aerial Sky Dragon Kick	F U A	doc:19	gawain	Gawain	data/chars/gawain/gawain.txt	Aerial Sky Dragon Kick	F U A	txt	_Data/Knights Of The Round Annihilation V.03/movelist.txt	0.45
+S	gawain	Wrath of the Heavens		doc:20	gawain	Gawain	data/chars/gawain/gawain.txt	Wrath of the Heavens		txt	_Data/Knights Of The Round Annihilation V.03/movelist.txt	0.35
+S	ayame	Eight Ancient Heavens Technique		doc:21	ayame	Ayame	data/chars/ayame/ayame.txt	Eight Ancient Heavens Technique		txt	_Data/Knights Of The Round Annihilation V.03/movelist.txt	0.35
+S	vortigern	Salvation Vold of Insanity		doc:26	vortigern	Vortigern	data/chars/vortigern/vortigern.txt	Salvation Vold of Insanity		txt	_Data/Knights Of The Round Annihilation V.03/movelist.txt	0.35
+S	accalon	Honorable Dragon Wave		doc:25	accalon	Accalon	data/chars/accalon/accalon.txt	Honorable Dragon Wave		txt	_Data/Knights Of The Round Annihilation V.03/movelist.txt	0.35
+S	elsamue	Spectral Jinxing Blaze	B F A	doc:27	elsamue	Elsamue	data/chars/rosemary/elsamue.txt	Spectral Jinxing Blaze	B F A	txt	_Data/Knights Of The Round Annihilation V.03/movelist.txt	0.45
+S	elsamue	Resoundment of Damocles' Valley		doc:28	elsamue	Elsamue	data/chars/rosemary/elsamue.txt	Resoundment of Damocles' Valley		txt	_Data/Knights Of The Round Annihilation V.03/movelist.txt	0.35
+S	leodolin	Timeless Haste	B F A	doc:29	leodolin	Leodolin	data/chars/leodolin/leodolin.txt	Timeless Haste	B F A	txt	_Data/Knights Of The Round Annihilation V.03/movelist.txt	0.45
+S	leodolin	Grand Liddington Neutron Crash		doc:30	leodolin	Leodolin	data/chars/leodolin/leodolin.txt	Grand Liddington Neutron Crash		txt	_Data/Knights Of The Round Annihilation V.03/movelist.txt	0.35
+S	awailot	Misunderstood Gargoyle Dive	B F A	freespecial4	awailot	Awailot	data/chars/awailot/awailot.txt	Misunderstood Gargoyle Dive	B F A	txt+pak	_Data/Knights Of The Round Annihilation V.03/movelist.txt	0.95
+S	awailot	Chaotic Swamp Breath	D F D F A	doc:31	awailot	Awailot	data/chars/awailot/awailot.txt	Chaotic Swamp Breath	D F D F A	txt	_Data/Knights Of The Round Annihilation V.03/movelist.txt	0.45
+S	awailot	Vomit of Despair		doc:32	awailot	Awailot	data/chars/awailot/awailot.txt	Vomit of Despair		txt	_Data/Knights Of The Round Annihilation V.03/movelist.txt	0.35
+D	awailot	Brasen Fre	B F+A	doc:34
+D	awailot	Canyon Spitters	B F+A	doc:65
+D	awailot	Thanderous Beron Shock	B F+A	doc:72
+S	laiheres	Ceremony of the Netherworld		doc:33	laiheres	Laiheres	data/chars/laiheres/laiheres.txt	Ceremony of the Netherworld		txt	_Data/Knights Of The Round Annihilation V.03/movelist.txt	0.35
+D	general	Bains Glory Siask	B+A	doc:35
+D	general	Clvaby Bask	F F+A	doc:36
+D	general	Merin's Comascens Hame	U+A	doc:37
+D	general	Bearen Hash Ware	F F+A	doc:38
+D	general	Vaomreus Thunder Somersauit	U+A	doc:39
+D	general	Merin’s Basins Bett BF	A	doc:40
+D	general	Weapon Hand Ave	F A	doc:41
+D	general	Easies Temain Geyser	U F+A	doc:42
+D	general	Shooting Star	U F+A	doc:43
+D	general	Banded Serpent Stabs	U+A	doc:44
+D	general	Aerial Sky vagen Mick	F+A	doc:45
+D	general	Ettch Moon Sarse	U F+A	doc:46
+D	general	Wed arght Stash Mick	U F+A	doc:47
+D	general	Tundral	U U+A	doc:48
+D	general	Counter Waterfall Bast §	A	doc:49
+D	general	Focused Waterspoat Chaim	F F+A	doc:50
+D	general	Pariivies Typhoon Crash	U B+A	doc:51
+D	general	Seraphim Feary	U F+A	doc:52
+D	general	Celesital Purse	F F+A	doc:53
+D	general	Ranting Mountain Glan	U+A	doc:54
+D	general	Mystical Commandment- Suammect	U F F+A	doc:55
+D	general	Mystical Command ment- Winter	F+A	doc:56
+D	general	Weapon Polearm & Earp	F A	doc:57
+D	general	Siydest Sask BL	F+A	doc:58
+D	general	Thandereus Whaplask	B A	doc:59
+D	general	Leaning Eaghe Assault	F+A	doc:60
+D	general	Mamendback Ware	U F+A	doc:61
+D	general	Bearemy Meteor Dunk	U+A	doc:62
+D	general	Comins nasen Hask §	A	doc:63
+D	general	Trabiazer Swipe	F+A	doc:64
+D	general	Wald Adamantine Mask	F B+A	doc:66
+D	general	Seains Valtere Eiade	U+A	doc:67
+D	general	Hame- Hsameac Farguare	F A	doc:68
+D	general	Moon ruption	F+A	doc:69
+D	general	Belesh Vertex	B U+A	doc:70
+D	general	Searing Bastion Wallop	U+A	doc:71
+D	general	Salva Spew-B	F+A	doc:73
+D	general	Leaping Wuvern Naat	F+A	doc:74
+G	fe80403582c258555ef224eb191a8caf1bb4701738d45be0086906e1a6fc1a0d	Legend Of The Double Dragon V1.5 Best Bros Edition
+D	general	STYLES	A	doc:1
+G	d2ca318d1b96aebdd0e7e7fcb9206e7ed7abdd9a79a3f4cec2a3b8db0f83cbf9	Legend Of The Double Dragon v1.5 Cinematic Edition
+D	general	STYLES	A	doc:1
+G	27aedebafa6aea23faa5e5b2a7cec3599a9417c60e548b7334cd14209df3dcf5	Martial Masters [Ver. 2.0][V.3.0 Build 4086]
+D	general	PeSSt SUvCh	A	doc:1
+A	general	General		Special Move	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	96c4d3773d3f9d5f639832deadad14baf12a6e107cd98d64dfb71d7c5dffbc75	Marvel Super Heroes [V.3.0 Build 4086]
+D	general	PeSSt SUvCh	A	doc:1
+A	general	General		Special Move	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	4c72bd2abceb4de9df9b367a84ea0dcfbfa8ce0e9ea6e68fd032ccb822ee4ab3	Marvel Vs Capcom [Ver. 1.0][V.3.0 Build 3366]
+D	general	PeSSt SUvCh	A	doc:1
+A	general	General		Special Move	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	94ce7f59a75fba9b42c33cb833d142f06852a367a6e98e51d05a23e4444607ae	Marvel Vs Dc Comics And Image (Chapter 1 Hydra) (City Of Heroes)
+D	general	bara movimienta	S	doc:1
+G	b0a1e806d880a5477f2488b753e6a5262a6ff8c0105e0b68baf86272b6c15bbd	Masters Of The Universe - Eternian Battle 1.2.0 (Feb 13, 2025)
+S	general	POWER SPIN	D F A	doc:1	general	General		Power Spin	D F A	txt	_Data/Masters of The Universe - Eternian Battle 1.2.0 (Feb 13, 2025)/Practice Mode.pdf	0.45
+S	general	POWER SUMMON	U U A	doc:2	general	General		Power Summon	U U A	txt	_Data/Masters of The Universe - Eternian Battle 1.2.0 (Feb 13, 2025)/Practice Mode.pdf	0.45
+S	general	POWER SOAR	A	doc:3	general	General		Power Soar	J A	txt	_Data/Masters of The Universe - Eternian Battle 1.2.0 (Feb 13, 2025)/Practice Mode.pdf	0.45
+D	general	Piece	A	doc:4
+A	general	General		Slide	D+J	txt	_Data/Masters of The Universe - Eternian Battle 1.2.0 (Feb 13, 2025)/Practice Mode.pdf	0.45	
+A	general	General		Upwards Attack	U+A	txt	_Data/Masters of The Universe - Eternian Battle 1.2.0 (Feb 13, 2025)/Practice Mode.pdf	0.45	
+A	general	General		Downwards Attack	J D+A	txt	_Data/Masters of The Universe - Eternian Battle 1.2.0 (Feb 13, 2025)/Practice Mode.pdf	0.45	
+A	general	General		Special Move	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Throw	B+A	image	data/scenes/howto.gif	0.40	
+G	2a35ebb9beea7388a6823205dad21e1a718da4b5f747ea09792c0a0e719aa2e0	Masters Of The Universe [V.3.0 Build 4086]
+D	he-man	PeSSt SUvCh	A	doc:1
+G	2636d4df2c4b83063bf9254a0d4da3b43db622712296c66f65c026d850b71eeb	Mega Man The Power War Ep. 1 [18.01.2015][V.3.0 Build 4086]
+D	general	Attacking	A	doc:1
+D	general	Attacking	S A	doc:2
+D	general	Helpers	A	doc:3
+D	general	Dodging	A	doc:4
+G	15df48ea57fdf0e3aa1179ed84953d301f5467cea1c8808e69b3561d3946df86	Mega Sonic [Ver. 2.0][V.3.0 Build 3805]
+D	general	PeSSt SUvCh	A	doc:1
+G	f572c3c37ffdfe9f342f21601f4daa545613bc676378ffa3621c9707b7183456	Melty Blood Stimulate [V.3.0 Build 4086]
+D	general	WS Bes	A	doc:1
+D	general	ALSSLICH, iol	A	doc:2
+D	general	CHEAIZILICH	S	doc:3
+G	ffed0365832445e095493b003eeb928b54125f348c9692b7c80f2cb553c7e7f1	Mighty Final Fight Forever v1.00
+S	cody	TORNADO SWEEP		doc:1	cody	Cody	data/chars/cody/cody.txt	Tornado Sweep	D F A	txt	_Data/Mighty Final Fight Forever MOVELIST.pdf	0.35
+S	cody	TORNADO KICK		doc:2	guy	Guy	data/chars/guy/guy.txt	Tornado Kick	F F A	txt	_Data/Mighty Final Fight Forever MOVELIST.pdf	0.35
+S	cody	CRIME AIR KICK		doc:3	cody	Cody	data/chars/cody/cody.txt	Crime Air Kick	J S	txt	_Data/Mighty Final Fight Forever MOVELIST.pdf	0.35
+S	cody	HINJIA STICKLE		doc:4	guy	Guy	data/chars/guy/guy.txt	Ninja Sickle	U U A	txt	_Data/Mighty Final Fight Forever MOVELIST.pdf	0.35
+S	cody	CRIMINAL PUNTSHER		doc:5	cody	Cody	data/chars/cody/cody.txt	Criminal Punisher	F F D A	txt	_Data/Mighty Final Fight Forever MOVELIST.pdf	0.35
+S	cody	BUSHIN HASOKEN		doc:6	guy	Guy	data/chars/guy/guy.txt	Bushin Hasoken	D D F A	txt	_Data/Mighty Final Fight Forever MOVELIST.pdf	0.35
+S	cody	RUNNING CLOTHESLINE		doc:7	haggar	Haggar	data/chars/haggar/haggar.txt	Running Clothesline	D D A	txt	_Data/Mighty Final Fight Forever MOVELIST.pdf	0.35
+S	cody	HAYAGAKE		doc:8	maki	Maki	data/chars/maki/maki.txt	Hayagake	F F	txt	_Data/Mighty Final Fight Forever MOVELIST.pdf	0.35
+S	cody	POWER SPLASH		doc:9	haggar	Haggar	data/chars/haggar/haggar.txt	Power Splash	U U J	txt	_Data/Mighty Final Fight Forever MOVELIST.pdf	0.35
+S	cody	ENPOU TOBT		doc:10	maki	Maki	data/chars/maki/maki.txt	Zenpou Tobi	F F A	txt	_Data/Mighty Final Fight Forever MOVELIST.pdf	0.35
+S	cody	BUSHIN GOU RATHA		doc:11	maki	Maki	data/chars/maki/maki.txt	Bushin Gou Raiha	D U F A	txt	_Data/Mighty Final Fight Forever MOVELIST.pdf	0.35
+S	cody	RAUNDOK IKKU		doc:12	carlos	Carlos	data/chars/carlos/carlos.txt	Raundokikku	D F J	txt	_Data/Mighty Final Fight Forever MOVELIST.pdf	0.35
+S	cody	THUNDER UPPERCUT		doc:13	dean	Dean	data/chars/dean/dean.txt	Thunder Uppercut	F U A	txt	_Data/Mighty Final Fight Forever MOVELIST.pdf	0.35
+S	cody	KIRI NO TATSUJIMN		doc:14	carlos	Carlos	data/chars/carlos/carlos.txt	Kiri No Tatsujin	F D F A	txt	_Data/Mighty Final Fight Forever MOVELIST.pdf	0.35
+S	cody	DENGEKIT NO KEN		doc:15	dean	Dean	data/chars/dean/dean.txt	Dengeki No Ken	F F A2	txt	_Data/Mighty Final Fight Forever MOVELIST.pdf	0.35
+S	lucia	MAYOR'S DROPKICK		doc:16	kyle	Kyle	data/chars/kyle/kyle.txt	Mayor's Dropkick	D U A	txt	_Data/Mighty Final Fight Forever MOVELIST.pdf	0.35
+S	lucia	LEGS OF JUSTICE		doc:17	lucia	Lucia	data/chars/lucia/lucia.txt	Legs Of Justice	U D S	txt	_Data/Mighty Final Fight Forever MOVELIST.pdf	0.35
+S	lucia	METRO CITY BRAWLER		doc:18	kyle	Kyle	data/chars/kyle/kyle.txt	Metro City Brawler	F F D S	txt	_Data/Mighty Final Fight Forever MOVELIST.pdf	0.35
+A	haggar	Haggar	data/chars/haggar/haggar.txt	Hyper Slam	U D F A	txt	_Data/Mighty Final Fight Forever MOVELIST.pdf	0.45	
+A	lucia	Lucia	data/chars/lucia/lucia.txt	Hyper Kicks	F F A	txt	_Data/Mighty Final Fight Forever MOVELIST.pdf	0.45	
+G	fca97a750197113b2dea8671ba5880cf7a199444df3b1c2559c843999861a846	Mobile Suit Z Gundam [Demo][V.3.0 Build 4086]
+D	general	PeSSt SUvCh	A	doc:1
+G	0a592d6adf7c8cedbbb99d5b88da74163a5d11e279c8b2206c68813eb9c5225d	Multiverse Meltdown [DEMO] v6.0
+D	general	Piece	A	doc:1
+G	5e785e6480692eeaf6e53fc833f5324ddb2fe8d9a596224c5e4356455992c580	Neon Lightning Force V1.5.5
+D	general	GENERAL INFORMATION	U R A S	doc:1
+A	isolde	Isolde	data/chars/isolde/isolde.txt	Back High Kick	B A	image	data/scenes/howtoplay/howto1.gif	0.40	
+A	isolde	Isolde	data/chars/isolde/isolde.txt	Jet Uppercut	U U A	image	data/scenes/howtoplay/howto1.gif	0.40	
+A	isolde	Isolde	data/chars/isolde/isolde.txt	Lightning Punch	D D A	image	data/scenes/howtoplay/howto1.gif	0.40	
+A	isolde	Isolde	data/chars/isolde/isolde.txt	Raiha	D U A	image	data/scenes/howtoplay/howto1.gif	0.40	
+A	steven	Steven	data/chars/steven/steven.txt	Triple Air Kick	U U A	image	data/scenes/howtoplay/howto1.gif	0.40	
+A	steven	Steven	data/chars/steven/steven.txt	Blazing Claws	D D A	image	data/scenes/howtoplay/howto1.gif	0.40	
+A	steven	Steven	data/chars/steven/steven.txt	Fire Cyclone	D U A	image	data/scenes/howtoplay/howto1.gif	0.40	
+A	dr-negishi	Dr._Negishi	data/chars/negishi/negishi.txt	Dragon Horn	U U A	image	data/scenes/howtoplay/howto1.gif	0.40	
+A	dr-negishi	Dr._Negishi	data/chars/negishi/negishi.txt	Horn Elbow	D D A	image	data/scenes/howtoplay/howto1.gif	0.40	
+A	dr-negishi	Dr._Negishi	data/chars/negishi/negishi.txt	Drako Flame	D U A	image	data/scenes/howtoplay/howto1.gif	0.40	
+G	5595ad481722c1bf7fa57c0d9137c15f3673dd09e0ed4fd37cff346c6b1f7c3f	Night Slashers X Rebalanced v1.31
+S	general	U U A (or E)	A	doc:1	chris	Chris	data/chars/chris/chris.txt	Punch Combination	U U A	txt	NightSlashersXRebalance_Ver1.31/Manual_data/chris.html	0.45
+S	general	D D A (or E)	A	doc:2	jack	Jack	data/chars/jack/jack.txt	Punch Combination	D D A	txt	NightSlashersXRebalance_Ver1.31/Manual_data/jack.html	0.45
+S	general	D D A (or E)	A2	doc:3	jasmin	Jasmin	data/chars/jasmin/jasmin.txt	Kick Combination	D D A	txt	NightSlashersXRebalance_Ver1.31/Manual_data/jasmin.html	0.45
+G	8b023f4714a801b4aa8800c3087e41e368ac3e29e7a9d6fe5e5ad7d0901ff4de	Ninja [V.3.0 Build 4086]
+D	general	PeSSt SUvCh	A	doc:1
+G	587a1ffdab2df39c5cbfbdf86849fcc19128e5e826f6deb802b8ca05f0a06f9e	Nintendo Vs Sega
+D	general	PeSSt SUvCh	A	doc:1
+G	ae6239e19c845c41df8de06d6575fdbeeb802c9033059fd0ae5ac2c0b55a46e6	One Piece  Grand Line Bout! [Ver. 2.0][V.3.0 Build 4086]
+D	general	PeSSt SUvCh	A	doc:1
+G	ced20d6f752b7e2edffbe99fbd5d97fa585ab85777cffafe8b009e88b54e2ae4	Panda Warriors [V.3.0 Build 4086]
+D	general	Whar jampang yo	A	doc:1
+D	general	SeeRET F IEE" “SRL	A	doc:2
+D	general	pre eel SEA ae re	A	doc:3
+G	cf85815b4a17cea716313618c96202308b7a2dcf0114299232e4b0d1d7235f69	Phantasy Star Online [V.3.0 Build 4086]
+D	general	PeSSt SUvCh	A	doc:1
+G	a9b2b673a5e0b96e83ad5814237591a27180541ebe42fafe1d7b028b49b91319	Pocket Dimensional Clash 2 V2.3.0
+D	general	Uw TU Pon	F L A	doc:1
+A	general	General		Jump Attack	J A	image	data/scenes/howto/howtoplay1.gif	0.40	
+A	general	General		Special 1	D F A	image	data/scenes/howto/howtoplay1.gif	0.40	
+A	general	General		Hyper Move	D D A	image	data/scenes/howto/howtoplay1.gif	0.40	
+A	general	General		Jump Attack 2	J D+A	image	data/scenes/howto/howtoplay1.gif	0.40	
+A	general	General		Back Attack	B A	image	data/scenes/howto/howtoplay1.gif	0.40	
+A	general	General		Rise Attack	A	image	data/scenes/howto/howtoplay1.gif	0.40	
+A	general	General		Special 2	D U A	image	data/scenes/howto/howtoplay1.gif	0.40	
+G	6fad96a4e64277edea5fdbfd8dc0201c43613ae36fee048572455c28580aca83	Pokemon Rumble 2d [V.3.0 Build 4086]
+D	general	PeSSt SUvCh	A	doc:1
+G	0d4f252f2107cdac1769477d071900322ae874479a1bd0bb7dd6478304f5c5ae	Power Rangers Beats Of Power Special Edition v2.0.1][V.3.0 Build 3984]
+S	general	JUMP, ATTACK	D J A	doc:1	general	General		Jump Attack	J A	image	data/scenes/howto01.gif	0.35
+D	general	attack. Requires	A	doc:2
+D	general	‘trequires	A	doc:3
+D	general	PeSSt SUvCh	A	doc:4
+D	general	£ - Dodge	- A	doc:5
+A	general	General		Jump Down Attack	J D+A	image	data/scenes/howto01.gif	0.40	
+G	f99c57acff0bc8b2ea615517d1e52c3d5193dedbb73ce4692cdfcbe387408795	Project FGC [Demo] v1.4.0
+S	general	Hadouken	S	doc:1	ryu	Ryu	data/chars/cvsryu/ryu.txt	Hadouken	S	txt	project-fgc-ver-1.4.0/movelist.txt	0.45
+S	general	Shoryuken	D+S	doc:2	ryu	Ryu	data/chars/cvsryu/ryu.txt	Shoryuken	D+S	txt	project-fgc-ver-1.4.0/movelist.txt	0.45
+S	general	Tatsumaki Senpuu Kyaku	S	doc:3	ryu	Ryu	data/chars/cvsryu/ryu.txt	Tatsumaki Senpuu Kyaku	S	txt	project-fgc-ver-1.4.0/movelist.txt	0.45
+S	general	Kyakuretsukyaku	S	doc:4	chun-li	Chun_Li	data/chars/cvschunli/chunli.txt	Kyakuretsukyaku	S	txt	project-fgc-ver-1.4.0/movelist.txt	0.45
+S	general	Flash Kick	D+S	doc:5	guile	Guile	data/chars/cvsguile/guile.txt	Flash Kick	D+S	txt	project-fgc-ver-1.4.0/movelist.txt	0.45
+S	general	Somersault Justice	S	doc:6	guile	Guile	data/chars/cvsguile/guile.txt	Somersault Justice	A	txt	project-fgc-ver-1.4.0/movelist.txt	0.45
+S	general	Axel Spinning Knuckle	D+S	doc:7	cammy	Cammy	data/chars/sfz_camila/cammy.txt	Axel Spinning Knuckle	S	txt	project-fgc-ver-1.4.0/movelist.txt	0.45
+S	general	Reverse Shaft Breaker	S	doc:8	cammy	Cammy	data/chars/sfz_camila/cammy.txt	Reverse Shaft Breaker	A	txt	project-fgc-ver-1.4.0/movelist.txt	0.45
+S	general	Shadow Blade	D+S	doc:9	morrigan	Morrigan	data/chars/morrigan/morrigan.txt	Shadow Blade	D+S	txt	project-fgc-ver-1.4.0/movelist.txt	0.45
+S	general	Silhouette Blade	S	doc:10	morrigan	Morrigan	data/chars/morrigan/morrigan.txt	Silhouette Blade	A	txt	project-fgc-ver-1.4.0/movelist.txt	0.45
+S	general	Rolling Buckler	D+S	doc:11	felicia	Felicia	data/chars/felicia/felicia.txt	Rolling Buckler	S	txt	project-fgc-ver-1.4.0/movelist.txt	0.45
+S	general	Cat Spike	S	doc:12	felicia	Felicia	data/chars/felicia/felicia.txt	Cat Spike	S	txt	project-fgc-ver-1.4.0/movelist.txt	0.45
+S	general	Crack Shoot	R+S	doc:13	terry	Terry	data/chars/cvsterry/terry.txt	Crack Shoot	S	txt	project-fgc-ver-1.4.0/movelist.txt	0.45
+S	general	Rising Tackle	D+S	doc:14	terry	Terry	data/chars/cvsterry/terry.txt	Rising Tackle	D+S	txt	project-fgc-ver-1.4.0/movelist.txt	0.45
+S	general	Power Dunk	S	doc:15	terry	Terry	data/chars/cvsterry/terry.txt	Power Dunk	S	txt	project-fgc-ver-1.4.0/movelist.txt	0.45
+S	general	Hissatsu Shinobi Bachi	D+S	doc:16	mai	Mai	data/chars/mai/mai.txt	Hissatsu Shinobi Bachi	S	txt	project-fgc-ver-1.4.0/movelist.txt	0.45
+S	general	Psycho Ball	S	doc:17	athena	Athena	data/chars/athena_xi/athena.txt	Psycho Ball	S	txt	project-fgc-ver-1.4.0/movelist.txt	0.45
+S	general	Psycho Teleport	D+S	doc:18	athena	Athena	data/chars/athena_xi/athena.txt	Psycho Teleport	S	txt	project-fgc-ver-1.4.0/movelist.txt	0.45
+S	general	Phoenix Arrow	S	doc:19	athena	Athena	data/chars/athena_xi/athena.txt	Phoenix Arrow	S	txt	project-fgc-ver-1.4.0/movelist.txt	0.45
+S	general	Flame Pillar	D+S	doc:20	scorpion	Scorpion	data/chars/scorpion/scorpion.txt	Flame Pillar	S	txt	project-fgc-ver-1.4.0/movelist.txt	0.45
+S	general	Inferno	S	doc:21	scorpion	Scorpion	data/chars/scorpion/scorpion.txt	Inferno	A	txt	project-fgc-ver-1.4.0/movelist.txt	0.45
+S	general	Gauntlet Hades	D+S	doc:22	ragna	Ragna	data/chars/ragna/ragna.txt	Gauntlet Hades	S	txt	project-fgc-ver-1.4.0/movelist.txt	0.45
+S	general	Devoured by Darkness	S	doc:23	ragna	Ragna	data/chars/ragna/ragna.txt	Devoured by Darkness	A	txt	project-fgc-ver-1.4.0/movelist.txt	0.45
+S	general	Torpedo	S	doc:24	taokaka	Taokaka	data/chars/taokaka/taokaka.txt	Torpedo	S	txt	project-fgc-ver-1.4.0/movelist.txt	0.45
+S	general	Getsurin	R+S	doc:25	kasumi	Kasumi	data/chars/kasumi/kasumi.txt	Getsurin	S	txt	project-fgc-ver-1.4.0/movelist.txt	0.45
+S	general	Kiren	D+S	doc:26	kasumi	Kasumi	data/chars/kasumi/kasumi.txt	Kiren	D+S	txt	project-fgc-ver-1.4.0/movelist.txt	0.45
+S	general	Ten Getsurin	S	doc:27	kasumi	Kasumi	data/chars/kasumi/kasumi.txt	Ten Getsurin	A	txt	project-fgc-ver-1.4.0/movelist.txt	0.45
+S	general	Slash Cross	D+S	doc:28	nightmare	Nightmare	data/chars/nightmare/nightmare.txt	Slash Cross	S	txt	project-fgc-ver-1.4.0/movelist.txt	0.45
+S	general	Dark Crush	S	doc:29	nightmare	Nightmare	data/chars/nightmare/nightmare.txt	Dark Crush	A	txt	project-fgc-ver-1.4.0/movelist.txt	0.45
+S	general	Shield Rush	D+S	doc:30	sophitia	Sophitia	data/chars/sophitia/sophitia.txt	Shield Rush	S	txt	project-fgc-ver-1.4.0/movelist.txt	0.45
+S	general	Ascending Splash	S	doc:31	sophitia	Sophitia	data/chars/sophitia/sophitia.txt	Ascending Splash	S	txt	project-fgc-ver-1.4.0/movelist.txt	0.45
+S	general	Red-Clad Craver	D+S	doc:32	hyde	Hyde	data/chars/hyde/hyde.txt	Red-Clad Craver	D+S	txt	project-fgc-ver-1.4.0/movelist.txt	0.45
+G	7f541003ec992129b765460cb98e031df31d8b255e5b3945f4d78c1b9cedc8df	Rage Of The Dragons [V.3.0 Build 4086]
+D	general	PeSSt SUvCh	A	doc:1
+G	0a8d9b217066f80719407ea03fdad5194c4a734ef7ac430acf0afb3fbbe4bd37	Rage Of The Streets Megapack [Ver. 5.0][V.3.0 Build 4086]
+D	general	y ar Dawn	A	doc:1
+A	general	General		Special Attack	F F A	image	data/scenes/howto.gif	0.40	
+G	5a1ca3d3d7458fe20eae884b40b08218e63e3b2638c4d1f81f97920e881a86c7	Rage Of The Streets V1.2
+D	general	y ar Dawn	A	doc:1
+G	5794d4db7df260b294769ab7a523e3fd4543b8cd372ed04d02613ffade761173	Rage Of The Streets V1.2 Jedicho Edit Megapack V5
+D	general	y ar Dawn	A	doc:1
+A	general	General		Special Attack	F F A	image	data/scenes/howto.gif	0.40	
+G	f69f69e6cfe3eb96c624288a624d74ae1649803108a0f8256c64412ee4a31a57	Rage Of The Streets V1.2 Jedicho Edit V5
+D	general	y ar Dawn	A	doc:1
+A	general	General		Special Attack	F F A	image	data/scenes/howto.gif	0.40	
+G	d03a4b00952cb5ffe26a8b91541d29544f58ede0ccab4f7d7ce1d9db7bba40f9	Rage Of The Wolves [V.3.0 Build 4086]
+D	general	Taunt	U A	doc:1
+D	general	ROBERT GARCIA	U S	doc:2
+D	general	‘jangle	J	doc:4
+D	general	*bck, fwd	S	doc:5
+D	general	*bck, dwn, fwd	A	doc:6
+D	general	*dwn, fwd	S	doc:7
+D	general	*fwd, dwn, fwd	A	doc:8
+D	general	wh, fwd	J	doc:10
+D	general	wn, fad	A	doc:11
+D	general	p, dwn, fwd	S	doc:12
+D	general	wh, bck, up, fwd	S	doc:13
+D	general	“fwd, dwn, fwd	J	doc:14
+D	general	*bck, dwn, fwd	S	doc:15
+D	general	*bck, dwn, up, fwd	S	doc:16
+D	general	“fwd, dwn, bck, up, fwd	S	doc:17
+D	general	*fwd, dwn	A	doc:18
+G	753cf9236353c2659e99eac11169033352464f400ed576c5d1f3012f95a8b5c8	Real Bout Pro Wrestling V5.24.23
+S	yung	Rapidly Press	A	doc:1	yung	Reiko	data/chars/yung/yung.txt	Vermillion Heat Combo	A A A A A A	txt	_Data/Real Bout Pro Wrestling v5.24.23/movelist.txt	0.45
+D	general	Fighting Sivie- Shoot Westies	- F F A	doc:2
+D	general	Tser Lariat	F F+A	doc:3
+D	general	Lansley	- F A	doc:4
+D	general	Flow Fa Fisy	- F F A	doc:5
+D	general	Fghting Sivie- Rardcere	- F A	doc:6
+G	93bfbb01caf8652a73ff2f709e6de99756621e41f8f38a39a8e6b9924f618096	Red Cyclone Zangief [V.3.0 Build 4086]
+D	general	° ttack	U A	doc:1
+G	8dba9ba07e5fe60b1f34942c466227d1708efd789cb20d72a874dd4d36a70529	Red Earth [V.3.0 Build 4086]
+D	general	PeSSt SUvCh	A	doc:1
+G	10cf7113795112938e7052fd55d5d630e840a87f173361ca02b03910cb491a86	Resident Evil Survive v3.0.0
+S	general	Jumping Slash		doc:1	jill	Jill	data/chars/jill/jill.txt	Jumping Slash	F F J A	txt	_Data/Resident Evil Survive v.3.0.0.pdf	0.35
+S	general	Cartwheel		doc:2	jill	Jill	data/chars/jill/jill.txt	Cartwheel	F S	txt	_Data/Resident Evil Survive v.3.0.0.pdf	0.35
+S	general	Rocket Launcer		doc:3	jill	Jill	data/chars/jill/jill.txt	Rocket Launcer	D F S	txt	_Data/Resident Evil Survive v.3.0.0.pdf	0.35
+S	general	Change Clothes		doc:4	jill	Jill	data/chars/jill/jill.txt	Change Clothes	D F A	txt	_Data/Resident Evil Survive v.3.0.0.pdf	0.35
+S	general	Uppercut Slash		doc:5	jill	Jill	data/chars/jill/jill.txt	Uppercut Slash	D F A2	txt	_Data/Resident Evil Survive v.3.0.0.pdf	0.35
+S	general	Closer		doc:6	jill	Jill	data/chars/jill/jill.txt	Closer	D F A4	txt	_Data/Resident Evil Survive v.3.0.0.pdf	0.35
+S	general	Iron Fist		doc:7	chris	Chris	data/chars/chris/chris.txt	Iron Fist	D F A	txt	_Data/Resident Evil Survive v.3.0.0.pdf	0.35
+S	general	Flip Kick		doc:8	jill	Jill	data/chars/jill/jill.txt	Flip Kick	F S	txt	_Data/Resident Evil Survive v.3.0.0.pdf	0.35
+S	general	Hot Dogger		doc:9	jill	Jill	data/chars/jill/jill.txt	Hot Dogger	D F A2	txt	_Data/Resident Evil Survive v.3.0.0.pdf	0.35
+S	general	Rai-den		doc:10	jill	Jill	data/chars/jill/jill.txt	Rai-den	D F A3	txt	_Data/Resident Evil Survive v.3.0.0.pdf	0.35
+S	general	Alibi		doc:11	jill	Jill	data/chars/jill/jill.txt	Alibi	D F A4	txt	_Data/Resident Evil Survive v.3.0.0.pdf	0.35
+S	general	Rail Gun		doc:12	jill	Jill	data/chars/jill/jill.txt	Rail Gun	D F S	txt	_Data/Resident Evil Survive v.3.0.0.pdf	0.35
+S	general	Stab		doc:13	hunk	Hunk	data/chars/hunk/hunk.txt	Stab	A A A	txt	_Data/Resident Evil Survive v.3.0.0.pdf	0.35
+S	general	Head Bash		doc:14	barry	Barry	data/chars/barry/barry.txt	Head Bash	A	txt	_Data/Resident Evil Survive v.3.0.0.pdf	0.35
+S	general	Hookshot Swing		doc:15	ada	Ada	data/chars/ada/ada.txt	Hookshot Swing	D F A	txt	_Data/Resident Evil Survive v.3.0.0.pdf	0.35
+S	general	Hookshot Stab		doc:16	ada	Ada	data/chars/ada/ada.txt	Hookshot Stab	F S	txt	_Data/Resident Evil Survive v.3.0.0.pdf	0.35
+S	general	Rising Kick		doc:17	ada	Ada	data/chars/ada/ada.txt	Rising Kick	U A	txt	_Data/Resident Evil Survive v.3.0.0.pdf	0.35
+S	general	Green Herb		doc:18	rebecca	Rebecca	data/chars/rebecca/rebecca.txt	Green Herb	F S	txt	_Data/Resident Evil Survive v.3.0.0.pdf	0.35
+S	general	Drop Kick		doc:19	billy	Billy	data/chars/billy/billy.txt	Drop Kick	F F J A	txt	_Data/Resident Evil Survive v.3.0.0.pdf	0.35
+S	general	Straight Punch		doc:20	carlos	Carlos	data/chars/carlos/carlos.txt	Straight Punch	D F S	txt	_Data/Resident Evil Survive v.3.0.0.pdf	0.35
+D	general	WEAPON	A	doc:21
+A	general	General		Dodge Up	U U	txt	_Data/Resident Evil Survive v.3.0.0.pdf	0.45	
+A	general	General		Dodge Down	D D	txt	_Data/Resident Evil Survive v.3.0.0.pdf	0.45	
+A	general	General		Slide	D J	txt	_Data/Resident Evil Survive v.3.0.0.pdf	0.45	
+A	general	General		Run Attack	F F A	txt	_Data/Resident Evil Survive v.3.0.0.pdf	0.45	
+A	general	General		Jump Attack	J A	txt	_Data/Resident Evil Survive v.3.0.0.pdf	0.45	
+A	cindy	Cindy	data/chars/cindy/cindy.txt	Partner Assist: Kevin	D F A2	txt	_Data/Resident Evil Survive v.3.0.0.pdf	0.45	
+A	cindy	Cindy	data/chars/cindy/cindy.txt	Partner Assist: Alyssa	D F A3	txt	_Data/Resident Evil Survive v.3.0.0.pdf	0.45	
+A	cindy	Cindy	data/chars/cindy/cindy.txt	Partner Assist: Mark	D F A4	txt	_Data/Resident Evil Survive v.3.0.0.pdf	0.45	
+A	carlos	Carlos	data/chars/carlos/carlos.txt	Partner Assist: Mikhail	D F A2	txt	_Data/Resident Evil Survive v.3.0.0.pdf	0.45	
+G	9b7d089bb88cf9b29ac33a03910262f685273c21f2c0993b3f2fe7280ed92f3a	Rhythm Of Destruction 2 Blue Edition  Beats Of Rage [January 21, 2016][V.3.0 Build 3366]
+D	general	¥¥hen jumping	A	doc:1
+D	general	CAUTION	U J	doc:2
+G	a81a5b94d48b36372bcc66870fff9c2df6408ad3125576bc4d9a982d891108ac	Rhythm Of Destruction 2 Green Edition  Beats Of Rage [January 21, 2016][V.3.0 Build 3366]
+D	general	¥¥hen jumping	A	doc:1
+D	general	CAUTION	A	doc:2
+G	ad653fee9284fc7a37f883137f358f2bd557a30a624d747e8822f482ccfd96ba	Rhythm Of Destruction Beats Of Rage Remix 2  Red Edition
+D	general	¥¥hen jumping	A	doc:1
+D	general	CAUTION	A	doc:2
+G	ce5b25bb4323793f83a1602bf533e4b5ad5bae6674871b9df79701f65f2c5ada	Rhythm Of Destruction V1.0
+D	general	PeSSt SUvCh	A	doc:1
+G	914f9e31da1946f1825f04ef91baa5c177781e54f4cc9db9f035d2c5cb3c4a3d	Road Rash Revolution [V.3.0 Build 2397]
+D	general	BUTTOH	A	doc:1
+G	30c1123e190bffbe1ef70f2ab20466e4eac8d65440b36e1107322f46daf42086	Rushing Beat 1.0
+D	general	PeSSt SUvCh	A	doc:1
+G	98a3616ff9ad96c0f166ae3e23e7ae6eda3f12a461d112497849d8320375fbc1	S.C.U. Special Criminal Unit [Demo Ver. 2.0][V.3.0 Build 4086]
+D	general	Attack	J S	doc:1
+D	general	re Attack	S	doc:2
+A	terry	RICKY	data/chars/terry/terry.txt	Back Thrust	U F A	image	data/scenes/howto.gif	0.40	
+A	terry	RICKY	data/chars/terry/terry.txt	Bam!	F D A	image	data/scenes/howto.gif	0.40	
+A	terry	RICKY	data/chars/terry/terry.txt	Eat This!	D F A	image	data/scenes/howto.gif	0.40	
+A	terry	RICKY	data/chars/terry/terry.txt	Arcobatic Revolution	F D F J	image	data/scenes/howto.gif	0.40	
+A	terry	RICKY	data/chars/terry/terry.txt	Ground Pound	D F D F S	image	data/scenes/howto.gif	0.40	
+A	terry	RICKY	data/chars/terry/terry.txt	Brawler's Fury!	U F U F S	image	data/scenes/howto.gif	0.40	
+A	gambit	Gambit	data/chars/gambit/gambit.txt	RoundHouse	U F A	image	data/scenes/howto.gif	0.40	
+A	gambit	Gambit	data/chars/gambit/gambit.txt	Time To Fly!	D U A	image	data/scenes/howto.gif	0.40	
+A	gambit	Gambit	data/chars/gambit/gambit.txt	Agent Slash	F D A	image	data/scenes/howto.gif	0.40	
+A	gambit	Gambit	data/chars/gambit/gambit.txt	Kinetic Card	D F S	image	data/scenes/howto.gif	0.40	
+A	gambit	Gambit	data/chars/gambit/gambit.txt	Trick Card	D F J	image	data/scenes/howto.gif	0.40	
+A	gambit	Gambit	data/chars/gambit/gambit.txt	Royal Flush!	D F D F S	image	data/scenes/howto.gif	0.40	
+A	general	General		Taunt	U D A	image	data/scenes/howto.gif	0.40	
+G	9d5f74cf6d634b5b6ab42c19d2f56cc788ab7832e47be90643b66d10ee875eb7	Sailor Moon [V.3.0 Build 4086]
+D	general	ME rprprerprns	F A	doc:1
+G	1c6d65bbad6774a5ea123dca4c06bdca2c8dd03ae89b62cb2dc07a32225ae138	Sailor Moon Classic 08-15-2012
+D	general	Yeu Gel	A	doc:1
+G	458817aeb3b42926cee1f95badb628f2eaf9c3e4f02734aad1f7239607701fc1	Sailor Moon Plus [V.3.0 Build 4086]
+D	general	ME rprprerprns	F A	doc:1
+D	general	Satewine Savhews	J	doc:2
+D	general	Sotbewoos Satbewsed Soribewooe Sotewces	R A	doc:3
+D	general	Sedhwwcone Sodbuwe Sedhwwcone Sedbuwes	A	doc:4
+D	general	Sedwmcoce Secuenced Sedwmcoce Seclnense	A	doc:5
+G	03a16c71e1dc0bc01a741ead3b479bb0344739534d426772b204c84ab99e1c16	Sailor Moon R Plus [V.3.0 Build 4086]
+D	general	ME rprprerprns	F A	doc:1
+G	14a9e95c78c8a27cea7f0c8b114b0a1fe74313eac5eed4c2e983c22ca1e73e66	Sega Brawlers Megamix [Ver. 8.8][57 Chars][V.3.0 Build 4086]
+D	general	Piece	A	doc:1
+G	b2ee6d36fa8be5f3cdcf95f22ec7402e9727aa8b96057d5122ec0b9423b219ce	Shock Troopers  The Living Daylights [V.3.0 Build 3984]
+D	jackal	MOVEMENTS	A	doc:1
+A	general	General		Run Attack	F F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Knife Attack	U U	image	data/scenes/howto.gif	0.40	
+G	963b48a1a1f24df4606eb3dd4f9811125b9e7b464fef16f9f57eb75a0db1ce0f	Silver Night's Crusaders Bootleg
+S	general	Sliding	A4 A	doc:1	sheeba#1	Sheeba	data/chars/sheeba/sheeba.txt	Sliding	D J	image	data/scenes/howto.gif	0.35
+D	general	FS ek listede nF	A4 A	doc:2
+A	sheeba#1	Sheeba	data/chars/sheeba/sheeba.txt	Rising Slash	F F A	image	data/scenes/howto.gif	0.40	
+A	ethan#1	Ethan	data/chars/ethan/ethan.txt	Impulse	F F A	image	data/scenes/howto.gif	0.40	
+A	fran#1	Fran	data/chars/fran/fran.txt	Infernal Fire	U S	image	data/scenes/howto.gif	0.40	
+A	ethan#1	Ethan	data/chars/ethan/ethan.txt	Pyre Uppercut	U U A	image	data/scenes/howto.gif	0.40	
+G	be742cebb554f547968703127a01d7475a594ad4f109f6f9e01512becf7500c5	Silver Night's Crusaders V1.6
+S	general	Sliding	A	doc:1	sheeba	Sheeba	data/chars/sheeba/sheeba.txt	Sliding	D J	image	data/scenes/howto.gif	0.35
+D	general	Ethan	S	doc:2
+A	sheeba	Sheeba	data/chars/sheeba/sheeba.txt	Rising Slash	F F A	image	data/scenes/howto.gif	0.40	
+A	ethan	Ethan	data/chars/ethan/ethan.txt	Pyre Uppercut	U U A	image	data/scenes/howto.gif	0.40	
+A	fran	Fran	data/chars/fran/fran.txt	Infernal Fire	U S	image	data/scenes/howto.gif	0.40	
+A	ethan	Ethan	data/chars/ethan/ethan.txt	Impulse	F F A	image	data/scenes/howto.gif	0.40	
+G	64bcfa669a1d06ce5ca1c6d66d5eaa1ed615d05fd0205da1aef7a947d6fe705b	Sonic Adventure Revolution V14
+D	general	Piece	A	doc:1
+G	1c1026b0658402c776128a67378fb2107c08e7c9f9dcb064a3dfda6fa54d200d	Sonic Defense [V.3.0 Build]
+D	general	PeSSt SUvCh	A	doc:1
+G	7cf3367e1566ee1c53c6f8b7344dabb1ad0b5f3be1b2adc2014c2a05f40dd1b5	Sonic Revolution V12
+D	general	Piece	A	doc:1
+G	8aa388193ad7b508a156e5c0a3397ec031905aa381a0a6c0bf6bdded7681ecb8	Sonic Satam Liberations
+D	general	Affacking	A	doc:1
+G	b1196ce2fad1d6b8f2f493c83cc31823b9b2c8f5fb3e8953a4293a054226dabf	Sprunki - The Beat Em' Up Game - Skyki - Sky's Siblings Mayhem v0.2.4
+D	general	Piece	A	doc:1
+G	f91e3bf3b7672821ec7be6d7b155c7a7e343afba97d1fd280b5535bf8bd26c6b	Sprunki The Beat Em' Up Game 2026-04-12
+D	general	Piece	A	doc:1
+G	368d5b525f38c957741ac7fb4408ff068c8e96b59c20ec2330e78d8b4e805a17	Stains Of Deception [Ver. 2.0][V.3.0 Build 4086]
+D	layne	PeSSt SUvCh	A	doc:1
+G	6b78350c05d06290cd5a94923d9037b023694ab7a643fff95676941ed1c5e2d7	Street Fighter Beats Of Rage Remix Ii [V.3.0 Build 4086]
+D	general	¥¥hen jumping	A	doc:1
+G	3bc9ff170287d870dd4013e32f719341032d3dfec49a4c583e569851fb102acd	Street Fighter Legends [V.3.0 Build 4086]
+D	general	PeSSt SUvCh	A	doc:1
+G	f99b055a12287167bf7515240923cfc4fe9c3bc2ecc8441f1143d24f1ea56053	Street Fighter Victory [V.3.0 Build 4086]
+D	general	PeSSt SUvCh	A	doc:1
+G	cc53aa41573d8ba93cfc26f2510be86487931b00eca0744896010994da76cc9a	Street Fighter VS The King Of Fighters V1.3
+D	general	FIT TRICE COUTTS FIT	A	doc:1
+A	general	General		Run Attack	F F+A	image	data/scenes/howto/howtoplay2.png	0.40	
+A	general	General		Roll	U+A	image	data/scenes/howto/howtoplay2.png	0.40	
+A	general	General		Counter	A+J	image	data/scenes/howto/howtoplay2.png	0.40	
+G	06a49e47920cef107f4a92b37fd6ad8496c18b95d916ac26520e7a9aebf9ac23	Street Fury [V.3.0 Build 4086]
+D	general	PeSSt SUvCh	A	doc:1
+G	e848869da7241fd4a007d651d54f8df958a4579881ce2e2ef81f0be1070b39b2	Street Knightz [Ver. 3.51][V.3.0 Build 4086]
+D	general	PeSSt SUvCh	A	doc:1
+G	6295c17db9f2ee5f97beab07c7122462e204ee7a4b4c9fadad0f30fe1320415c	Streets Of Fighting Final Edition 1.0
+D	general	PeSSt SUvCh	A	doc:1
+G	e1e49af1bfd03c7da6c37cad3de3132741d601514fba76e8d896aa1421aacb7c	Streets Of Rage 4 OpenBor
+D	general	x — cas;	D+A	doc:1
+G	6a8068af748eef5e021eb2b5d10efbdc98f877b42e8c75a186d1925593025a5f	Streets Of Rage IV [Ver. 0.99][V.3.0 Build 4086]
+D	general	y ar Dawn	A	doc:1
+G	9c605e449d66cdc00ba07dec6c5dbe39957a7d794e8f8d46763aa2064dc09a09	Streets Of Rage XXX [Ver. 2018][V.3.0 Build 4153]
+D	general	y ar Dawn	A	doc:1
+A	general	General		Special Attack	F F A	image	data/scenes/howto.gif	0.40	
+G	606ceac43d69edb751b3e69937136051f67ef01a42a9a891ffdf1f740fd2e7f3	Strider 2 [V.3.0 Build 3366]
+D	strider	PeSSt SUvCh	A	doc:1
+G	82ae98ad2a30358f7eed8222f3cce3174beb570ef1c76794a6da68d40f9298b4	Supah! Princess Defender [Demo Ver 1.0][V.3.0 Build 4086]
+D	general	PeSSt SUvCh	A	doc:1
+G	fdddb754bd3c9b43a630d3f4c711131a51c0d867f2381c73e393c04254f814ac	Super Smash Wars  Sega Vs. Nintendo [V.3.0 Build 3805]
+D	general	PeSSt SUvCh	A	doc:1
+G	bb3027c098334774eb4ff02df995862a28b3a3f99da1d1428b28a607bfaefe4b	Tales Of Fantasy I [Demo][V.3.0 Build 4086]
+D	general	PeSSt SUvCh	A	doc:1
+G	d08e562ce9df8facf4f187da70c06bb2303ec621c25afdf6f7b2e28a8769b76b	Tales Of Phantasia [V.3.0 Build 4086]
+D	cless	PeSSt SUvCh	A	doc:1
+G	27c623c318dac01672f2b4ab0e2244cc174c7a2ff823e2d7d4e1fa3f8d0e07da	Teenage Mutant Ninja Turtles 8 Bit [V.3.0 Build 4086]
+S	general	“og fas, iY	U D - A	doc:1	raph	Raph	data/chars/raph/raph.txt	Drop Kick	U D A	image	data/scenes/howto.gif	0.35
+S	general	Par ee,	D D - A	doc:2	mike	Mike	data/chars/mike/mike.txt	Head Spank	D D A	image	data/scenes/howto.gif	0.35
+S	general	D.F,dume - Push	U A2	doc:3	mike	Mike	data/chars/mike/mike.txt	Push Up Kick	D F J	image	data/scenes/howto.gif	0.40
+S	general	F,D,Attack - Gowabunga	D D A	doc:4	mike	Mike	data/chars/mike/mike.txt	Cowabunga	F D A	image	data/scenes/howto.gif	0.35
+A	leo	Leo	data/chars/leon/leon.txt	Endless Screw	D U A	image	data/scenes/howto.gif	0.40	
+A	leo	Leo	data/chars/leon/leon.txt	Jumping Slash	D F A	image	data/scenes/howto.gif	0.40	
+A	leo	Leo	data/chars/leon/leon.txt	Stone Cutter	U D A	image	data/scenes/howto.gif	0.40	
+A	raph	Raph	data/chars/raph/raph.txt	Sai Shanker	D U A	image	data/scenes/howto.gif	0.40	
+A	raph	Raph	data/chars/raph/raph.txt	Upper Cutter	D F A	image	data/scenes/howto.gif	0.40	
+A	mike	Mike	data/chars/mike/mike.txt	Rising Thunder	D F A	image	data/scenes/howto.gif	0.40	
+G	f9ab7a086263f9e9e5d439388b2f69c85b4f054b1663e4f3f2b81dc6a951e182	Teenage Mutant Ninja Turtles [V.3.0 Build 4153]
+D	leo	PeSSt SUvCh	A	doc:1
+G	421db582921da638fb260a14a6ac010ff6ecfe9d723e7366d4b1672386a18c9a	Teenage Mutant Ninja Turtles III The Manhattan Project [V.3.0 Build 4086]
+D	general	ea Argail	U A	doc:1
+G	a3b3f1e5848b8ed4b16e782474f4d391252358b511c1004b21184c2c5ab60d0a	Teenage Mutant Ninja Turtles Shell Shocked [Rev. 5853][V.3.0 Build 4xxx]
+D	foot-soldier	DEFENSE HOrES	A	doc:1
+D	foot-soldier	DEFENSE HOFES	A	doc:3
+D	foot-soldier	DEFENSE HOrES	F A	doc:5
+D	foot-soldier	DEFENSE HOFES	A A	doc:9
+D	general	DEFENSE HOFES	A	doc:2
+D	general	DEFENSE HOrES	A	doc:8
+G	de71ec8d5f479cf8c1cf018f662ae1af04dfc9b2b2b6b42782b467334d2e358f	The Adventure Of Nick & Dumdum [Demo Ver. 2.0][V.3.0 Build 4086]
+D	general	PeSSt SUvCh	A	doc:1
+G	15aeaa5abca75d8a276da3748da90761f4759d32f94f60951f31598a3ad95927	The City Of Kaos [Ver. 0.1][V3.0 Build 4453]
+D	general	UPI Pt PLA	D A	doc:1
+S	general	JUMP ATTACK	D A	doc:2	general	General		Jump Attack	J A	image	data/scenes/howto.gif	0.35
+D	general	F on sunp F	D A	doc:3
+D	general	MO YE SPECIALS	J A	doc:4
+D	general	MO YE SPECIALS	D A	doc:5
+D	general	PU YOCoPCLIAL	A	doc:6
+D	general	-ALS ofp HLA	D A	doc:7
+A	mike	Mike	data/chars/1p-mike/mike.txt	Move Special 2	D F A2 A2 A2	image	data/scenes/howto.gif	0.40	
+A	mike	Mike	data/chars/1p-mike/mike.txt	Move Special 3	D F A A A	image	data/scenes/howto.gif	0.40	
+A	don	Don	data/chars/1p-don/don.txt	Move Special 2	D F A2 A2 A2	image	data/scenes/howto.gif	0.40	
+A	don	Don	data/chars/1p-don/don.txt	Move Special 3	D D A A A A	image	data/scenes/howto.gif	0.40	
+A	don	Don	data/chars/1p-don/don.txt	Move Special 4	D F A	image	data/scenes/howto.gif	0.40	
+A	kane	Kane	data/chars/1p-kane/kane.txt	Move Special 2	D F A2 A2	image	data/scenes/howto.gif	0.40	
+A	kane	Kane	data/chars/1p-kane/kane.txt	Move Special 3	D D A	image	data/scenes/howto.gif	0.40	
+A	kane	Kane	data/chars/1p-kane/kane.txt	Move Special 4	D F A	image	data/scenes/howto.gif	0.40	
+A	yuki	Yuki	data/chars/1p-yuki/yuki.txt	Move Special 2	D F A2 A2	image	data/scenes/howto.gif	0.40	
+A	yuki	Yuki	data/chars/1p-yuki/yuki.txt	Move Special 3	D F A	image	data/scenes/howto.gif	0.40	
+A	yuki	Yuki	data/chars/1p-yuki/yuki.txt	Move Special 4	F F A A	image	data/scenes/howto.gif	0.40	
+A	meira	Meira	data/chars/1p-meira/meira.txt	Move Special 2	D F A2 A2 A	image	data/scenes/howto.gif	0.40	
+A	meira	Meira	data/chars/1p-meira/meira.txt	Move Special 3	D D A A A	image	data/scenes/howto.gif	0.40	
+A	lily	Lily	data/chars/1p-lia/lia.txt	Move Special 2	D F A2 A2 A2	image	data/scenes/howto.gif	0.40	
+A	lily	Lily	data/chars/1p-lia/lia.txt	Move Special 3	D F A A2	image	data/scenes/howto.gif	0.40	
+A	lily	Lily	data/chars/1p-lia/lia.txt	Move Special 4	D D A A A	image	data/scenes/howto.gif	0.40	
+A	chris	Chris	data/chars/1p-chris/chris.txt	Move Special 2	D F A2 A2	image	data/scenes/howto.gif	0.40	
+A	chris	Chris	data/chars/1p-chris/chris.txt	Move Special 3	D F A A2	image	data/scenes/howto.gif	0.40	
+A	chris	Chris	data/chars/1p-chris/chris.txt	Move Special 4	D D A A	image	data/scenes/howto.gif	0.40	
+A	chris	Chris	data/chars/1p-chris/chris.txt	Move Special 5	F F A A	image	data/scenes/howto.gif	0.40	
+A	jane	jane	data/chars/1p-jane/jane.txt	Move Special 2	D F A2 A2 A2	image	data/scenes/howto.gif	0.40	
+A	jane	jane	data/chars/1p-jane/jane.txt	Move Special 3	D F A2 A A2	image	data/scenes/howto.gif	0.40	
+A	jane	jane	data/chars/1p-jane/jane.txt	Move Special 4	D D A	image	data/scenes/howto.gif	0.40	
+A	jane	jane	data/chars/1p-jane/jane.txt	Move Special 5	D F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Jump Attack 2	J D+A	image	data/scenes/howto.gif	0.40	
+G	d75ca3ebf8d00a8602f67e64ff35319ba2134701c86795b1200cdcbe6e162b60	The Fearless Warriors [V.3.0 Build 4086]
+D	roland	Ve ast AsbAal	S	doc:1
+A	roland	Roland	data/chars/roland/roland.txt	Thunder Strike	D F A	image	data/scenes/howto.gif	0.40	
+A	roland	Roland	data/chars/roland/roland.txt	Freeze Kick	F F A	image	data/scenes/howto.gif	0.40	
+A	torque	Torque	data/chars/torque/torque.txt	Chaingun Shoot	F D A	image	data/scenes/howto.gif	0.40	
+A	torque	Torque	data/chars/torque/torque.txt	Headbutt	F F A	image	data/scenes/howto.gif	0.40	
+A	ranzou	Ranzou	data/chars/ranzou/ranzou.txt	Ninja Star	F U A	image	data/scenes/howto.gif	0.40	
+A	ranzou	Ranzou	data/chars/ranzou/ranzou.txt	Slide	F F A	image	data/scenes/howto.gif	0.40	
+A	kormus	Kormus	data/chars/kormus/kormus.txt	Icepicks	D U A	image	data/scenes/howto.gif	0.40	
+A	kormus	Kormus	data/chars/kormus/kormus.txt	Dagger Assault	F F A	image	data/scenes/howto.gif	0.40	
+G	63efadfa728a6f8976c807e308f360189a39925b7d5375cc91e57e0d587f6d72	The Girls Special 2
+D	general	PeSSt SUvCh	A	doc:1
+G	d6cd847b376784d42abd0dc3ce9df2d223d39fac67952881d4379dd569a2c062	The Search For Athena [V.3.0 Build 4086]
+D	general	PeSSt SUvCh	A	doc:1
+G	5ec58703d39216246ef3296187abd95ef99a523193b84dd57573f923b9d8d56a	The Simpsons  In Monster Mash [Demo][V.3.0 Build 4153]
+D	general	PeSSt SUvCh	A	doc:1
+G	adf9348bb7ae0fa04981b77625349c4e134b3c1e634b2f1f056b5b82ec9046d9	The Ultimate Cross Clash 2.0
+D	general	Movements	S A	doc:1
+S	general	Jump attack	S A	doc:2	general	General		Jump Attack	J A	image	data/scenes/howto.gif	0.35
+D	general	Jump attack	D A	doc:3
+S	general	Freespecial Upper	B D A	doc:4	general	General		Upper	D D A	image	data/scenes/howto.gif	0.35
+S	general	Freespecial	A	doc:5	general	General		Freespecial	D F A	image	data/scenes/howto.gif	0.35
+A	general	General		Super Move	D F D F A	image	data/scenes/howto.gif	0.40	
+A	general	General		Run Attack	F F A	image	data/scenes/howto.gif	0.40	
+G	b4a8bfcffded1ef43efbe4db40e0614d0511aad7afbfe2d31e47432746b17b7b	Tides Before The Tragedy 20220312
+D	general	wartia arts aid fights	S	doc:1
+S	general	Iwring Waltz	F+F+A	doc:2	zeldia	Aloura	data/chars/zeldia/zeldia.txt	Twirling Waltz	F F A	image	data/scenes/howtoplay06.gif	0.40
+D	general	Tering Walfz	F+F+A	doc:3
+D	general	Teting Waltz	F+F+A	doc:4
+D	general	Tering Waltz	F+F+A	doc:7
+D	general	Qiews	A	doc:8
+D	general	y, . tional Pad	A	doc:9
+D	general	«oh bes	F A	doc:10
+D	general	Release	A	doc:11
+D	general	d) , ectional Pad	A	doc:12
+D	general	fers tional Fad	A	doc:13
+D	general	J ectional Pad ¢	A	doc:14
+D	general	J) , ectional Pad	A	doc:15
+D	general	Nathan Valenztite	S	doc:16
+D	general	Nathan Valenzie	S	doc:17
+D	general	defected irom	A4	doc:19
+D	general	Mihrlwind Screw	F A	doc:21
+D	general	Deeps	A	doc:22
+D	general	DaFrea	D F A	doc:23
+D	general	DarkeaA	F A	doc:24
+D	general	Wielwid Screw	D F A	doc:25
+D	general	Whelwid Screw	D F A	doc:26
+D	general	DakFkeaA	D F A	doc:27
+D	general	DaFkeA	D F A	doc:28
+S	general	Pokerface Surge	A	doc:29	melania	Melania	data/chars/melania/melania.txt	Pokerface Surge	D F A	image	data/scenes/howtoplay14.gif	0.40
+A	makai	Arnold	data/chars/makai/makai.txt	Sonic Surge Fist	D F A	image	data/scenes/howtoplay01.gif	0.40	
+A	makai	Arnold	data/chars/makai/makai.txt	Rising Blaze Fist	D U A	image	data/scenes/howtoplay01.gif	0.40	
+A	makai	Arnold	data/chars/makai/makai.txt	Blazing Leg Wallop	F F A	image	data/scenes/howtoplay01.gif	0.40	
+A	bobby	Jamal	data/chars/bobby/bobby.txt	Monster Jam Uppercut	D U A	image	data/scenes/howtoplay01.gif	0.40	
+A	bobby	Jamal	data/chars/bobby/bobby.txt	Flying Windmill Kick	F F A	image	data/scenes/howtoplay01.gif	0.40	
+A	zeldia	Aloura	data/chars/zeldia/zeldia.txt	Sonata Of The Raptoress	D U A	image	data/scenes/howtoplay06.gif	0.40	
+A	zeldia	Aloura	data/chars/zeldia/zeldia.txt	Dashing Talon Slice	D F A	image	data/scenes/howtoplay06.gif	0.40	
+A	tulks	Sergio	data/chars/tulks/tulks.txt	Flaming Geta Strike	D F A	image	data/scenes/howtoplay01.gif	0.40	
+A	tulks	Sergio	data/chars/tulks/tulks.txt	Flying Torpedo Lariat	D U A	image	data/scenes/howtoplay01.gif	0.40	
+A	tulks	Sergio	data/chars/tulks/tulks.txt	Spinning Clothesline Lariat	D D A	image	data/scenes/howtoplay01.gif	0.40	
+A	rou	Nathan	data/chars/rou/rou.txt	Lightning Hook Shot	D F A	image	data/scenes/howtoplay01.gif	0.40	
+A	rou	Nathan	data/chars/rou/rou.txt	Mystical Sutra Barrage	D D A	image	data/scenes/howtoplay01.gif	0.40	
+A	rou	Nathan	data/chars/rou/rou.txt	Spinning Sai Strike	D U A	image	data/scenes/howtoplay01.gif	0.40	
+A	melania	Melania	data/chars/melania/melania.txt	Cherry Blossom Somersault	D D A	image	data/scenes/howtoplay14.gif	0.40	
+A	melania	Melania	data/chars/melania/melania.txt	Unruly Reality Check	D U A	image	data/scenes/howtoplay14.gif	0.40	
+A	melania	Melania	data/chars/melania/melania.txt	Valentine Revolver	D F D F A	image	data/scenes/howtoplay14.gif	0.40	
+G	5ab522f463dd0b7d208f1b7d805d419a0710c69e33ff10b21bac7a4b029822b9	Touhou Madness Wrath [V.3.0 Build 4453]
+D	general	PeSSt SUvCh	A	doc:1
+G	6c56e36e5a65a17d36cc06e5cf3be6f9c7514eb7c67820b0a3b0c2487081e1b5	Ultimate Super Mega Beatdown [V.3.0 Build 4086]
+D	general	PeSSt SUvCh	A	doc:1
+G	4be2594d56ca3907066dc38e03c1b18926d703828616ba8b6692ec5fe6a7069b	Unamed Project Demo
+D	yuki	¥¥hen jumping	A	doc:1
+D	yuki	CAUTION	A	doc:2
+G	3a26f5b3fff2fb4f3b33918d2453b1cdbf5017d746a9725d6c9dadfce6dd8d9f	Valdivia City Ransom [V.3.0 Build 3366]
+S	general	JUMP Kick	J+A	doc:1	general	General		Jump Kick	J+A	image	data/scenes/howto.gif	0.40
+G	8740e231a0f02094c21f97ac8fb60e4713d77490a053b7b75e8c9c4e78c10ad7	Vampire Rage Hide [V.3.0 Build 4086]
+D	general	Poa in	S	doc:1
+G	cb2c1875643633967c3575b2cad6549ee0d58551fe19a31d0e95d209f9999a93	Vampires Rage [V.3.0 Build 4086]
+D	general	Poa in	S	doc:1
+G	33f9709d672c5cd844be44e8113a7cbfd6bd7e0d7d7f5a912ea356fb6f9b6070	Vendetta The World Warrior [V.3.0 Build 4086]
+D	torch	PeSSt SUvCh	A	doc:1
+G	3f45cf0b3531ef9ff736c2f83f1ce2a210e80e6e1aad3cf603420a59c31e6674	Warrior Frenzy  Warriors Of Doom [V.3.0 Build 4086]
+D	general	¥¥hen jumping	A	doc:1
+D	general	CAUTION	A	doc:2
+G	3f2135c05c178a1a8acec2c7af944fcbdd4ae1b9df753d5ee4f6a3c42bc32fbd	Womens War [V.3.0 Build 4153]
+S	general	Dow Dow	A	doc:1	general	General		Special Move	D D A	image	data/scenes/howto.gif	0.40
+A	general	General		Special Move	U U A	image	data/scenes/howto.gif	0.40	
+G	538a3feb2ddf75320513288d43c5c4981e7bc7871cda0f971941d3ec9d4d2c74	World Heroes Supreme Justice Extra (Bootleg)
+S	ryoko	expansion slam	D A	doc:2	ryoko	RYOKO	data/chars/ryoko/ryoko.txt	expansion slam	D A	txt	_Data/World Heroes Supreme Justice Extra moves_list.txt	0.45
+S	ryoko	expansion slam	J D A2	doc:3	ryoko	RYOKO	data/chars/ryoko/ryoko.txt	Kick Stomp	J D A2	txt	_Data/World Heroes Supreme Justice Extra moves_list.txt	0.45
+S	ryoko	expansion slam	D A2	doc:4	mpower	mpower	data/chars/mpower/mpower.txt	expansion slam	D A2	txt	_Data/World Heroes Supreme Justice Extra moves_list.txt	0.45
+S	fuuma	Air grab/throw	J D A	doc:1	fuuma	FUUMA	data/chars/fuuma/fuuma.txt	Air grab/throw	J D A	txt	_Data/World Heroes Supreme Justice Extra moves_list.txt	0.45
+S	gokuu	Stone Drop	J D A	doc:5	gokuu	gokuu	data/chars/gokuu/gokuu.txt	Stone Drop	J D A	txt	_Data/World Heroes Supreme Justice Extra moves_list.txt	0.45
+S	gokuu	expansion slam	D A	doc:6	kisarah	kisarah	data/chars/kisarah/kisarah.txt	expansion slam	D A	txt	_Data/World Heroes Supreme Justice Extra moves_list.txt	0.45
+S	gokuu	expansion slam	J D A2	doc:7	kisarah	kisarah	data/chars/kisarah/kisarah.txt	Kick Stomp	J D A2	txt	_Data/World Heroes Supreme Justice Extra moves_list.txt	0.45
+A	janne	janne	data/chars/janne/janne.txt	Sword Stomp	J D A	txt	_Data/World Heroes Supreme Justice Extra moves_list.txt	0.45	
+G	6e8fdb11b43c0dab8922ca2dc6e0cd390d179b0f5977ab02fb8e11e19e7a199c	World Heroes Supreme Justice Extra 19-06-2025
+S	ryoko	expansion slam	D A	doc:2	ryoko	RYOKO	data/chars/ryoko/ryoko.txt	expansion slam	D A	txt	_Data/World Heroes Supreme Justice Extra moves_list.txt	0.45
+S	ryoko	expansion slam	J D A2	doc:3	ryoko	RYOKO	data/chars/ryoko/ryoko.txt	Kick Stomp	J D A2	txt	_Data/World Heroes Supreme Justice Extra moves_list.txt	0.45
+S	ryoko	expansion slam	D A2	doc:4	mpower	mpower	data/chars/mpower/mpower.txt	expansion slam	D A2	txt	_Data/World Heroes Supreme Justice Extra moves_list.txt	0.45
+S	fuuma	Air grab/throw	J D A	doc:1	fuuma	FUUMA	data/chars/fuuma/fuuma.txt	Air grab/throw	J D A	txt	_Data/World Heroes Supreme Justice Extra moves_list.txt	0.45
+S	gokuu	Stone Drop	J D A	doc:5	gokuu	gokuu	data/chars/gokuu/gokuu.txt	Stone Drop	J D A	txt	_Data/World Heroes Supreme Justice Extra moves_list.txt	0.45
+S	gokuu	expansion slam	D A	doc:6	kisarah	kisarah	data/chars/kisarah/kisarah.txt	expansion slam	D A	txt	_Data/World Heroes Supreme Justice Extra moves_list.txt	0.45
+S	gokuu	expansion slam	J D A2	doc:7	kisarah	kisarah	data/chars/kisarah/kisarah.txt	Kick Stomp	J D A2	txt	_Data/World Heroes Supreme Justice Extra moves_list.txt	0.45
+A	janne	janne	data/chars/janne/janne.txt	Sword Stomp	J D A	txt	_Data/World Heroes Supreme Justice Extra moves_list.txt	0.45	
+G	e4b7454e4dd4cb7fc6bb90f78c67358a8f4cacaaa8627a491740098284220023	Xmen [V.3.0 Build 4086]
+D	general	Fray et neers,	U A	doc:1
+G	dda1ef7c63f79e5b3a15b73c3c6ff2ae1168cb20cb268c4f37c84e8614195397	Xmen Sagas [V.3.0 Build 4086]
+D	general	y ar Dawn	A	doc:1
+G	d64aa3f924672e954666dcdca228aa5643deac5566ee38800206dca6c75c42de	Xmen Vs. Street Fighter [V.3.0 Build 4086]
+D	general	PeSSt SUvCh	A	doc:1
+G	d5f404b81a1f3e677358e0bad7a6db9045d48965033c43403042ee8a4bfd7109	Xuanyuan Sword [Demo][V.3.0 Build 4086]
+D	septem	MOVELEFT MOVERIGHT	F A	doc:1
+D	septem	MAGIC	F A	doc:2
+D	septem	Consumes MP	F A	doc:3
+D	septem	RUN ATTACK	F A	doc:4
+D	septem	Consumes HP	F A	doc:5
+A	general	General		Special Attack	F U A	image	data/scenes/howto.gif	0.40	

@@ -42,6 +42,7 @@ typedef struct stat g_stat_t;
 #include "gameinfo_extract.h"
 #include "gameinfo_ocr.h"
 #include "../common/ob_json.h"
+#include "gameinfo_reviewed.h"
 
 #ifndef PATH_MAX
 #define PATH_MAX 4096
@@ -5516,6 +5517,7 @@ typedef struct
     int ocr_images;
     int ocr_frames;
     int ocr_ok_frames;
+    unsigned long long reviewed;    /* gi_reviewed_hash() last applied */
 } g_meta;
 
 typedef struct
@@ -5584,6 +5586,7 @@ static void g_meta_load(const char *path, g_meta *meta)
         if (g_meta_find_str(text, "ocr_images", tmp, sizeof(tmp))) meta->ocr_images = atoi(tmp);
         if (g_meta_find_str(text, "ocr_frames", tmp, sizeof(tmp))) meta->ocr_frames = atoi(tmp);
         if (g_meta_find_str(text, "ocr_ok_frames", tmp, sizeof(tmp))) meta->ocr_ok_frames = atoi(tmp);
+        if (g_meta_find_str(text, "reviewed", tmp, sizeof(tmp))) meta->reviewed = strtoull(tmp, NULL, 10);
     }
     free(text);
 }
@@ -5593,9 +5596,12 @@ static int g_meta_write(const char *path, const g_meta *meta)
     FILE *f = fopen(path, "wb");
     if (!f) return 0;
     fprintf(f, "{\"pak_sha256\":\"%s\",\"pak_size\":%llu,\"pak_mtime\":%lld,"
-               "\"data_mtime\":%lld,\"ocr_images\":%d,\"ocr_frames\":%d,\"ocr_ok_frames\":%d}\n",
+               "\"data_mtime\":%lld,\"ocr_images\":%d,\"ocr_frames\":%d,\"ocr_ok_frames\":%d",
             meta->sha, meta->pak_size, meta->pak_mtime, meta->data_mtime,
             meta->ocr_images, meta->ocr_frames, meta->ocr_ok_frames);
+    if (meta->reviewed)
+        fprintf(f, ",\"reviewed\":%llu", meta->reviewed);
+    fputs("}\n", f);
     return fclose(f) == 0;
 }
 
@@ -5786,6 +5792,8 @@ static int g_extract_game(const char *source_path, const char *out_dir,
     g_meta meta;
     g_source src;
     g_data_root roots[4];
+    char reviewed_file[2048];
+    unsigned long long reviewed_hash;
     int root_count = 0;
     g_doc_list docs;
     g_img_list images;
@@ -5861,6 +5869,10 @@ static int g_extract_game(const char *source_path, const char *out_dir,
         g_mtime_tree_quick(abs_src, &src_mtime);
     }
 
+    reviewed_file[0] = 0;
+    if (exe_dir && exe_dir[0])
+        g_join(reviewed_file, sizeof(reviewed_file), exe_dir, GI_REVIEWED_FILE);
+
     g_meta_load(meta_path, &meta);
     if (!force && meta.valid && !source_is_dir &&
         meta.pak_size == src_size && meta.pak_mtime == (long long)src_mtime)
@@ -5906,6 +5918,20 @@ static int g_extract_game(const char *source_path, const char *out_dir,
         gi_info loaded;
         if (gi_load_files(info_path, NULL, &loaded))
         {
+            /* reviewed names added or changed since the file was built:
+             * apply them to it without reading the game again */
+            reviewed_hash = gi_reviewed_hash(sha, reviewed_file);
+            if (reviewed_hash != meta.reviewed)
+            {
+                if (!gi_reviewed_apply(&loaded, sha, reviewed_file) ||
+                    g_write_info_json(info_path, &loaded))
+                {
+                    meta.reviewed = reviewed_hash;
+                    g_meta_write(meta_path, &meta);
+                }
+                else
+                    fprintf(stderr, "extract-info: %s: could not write reviewed names\n", game);
+            }
             g_count_info(&loaded, &res);
             res.cached = 1;
             res.ocr_images = meta.ocr_images;
@@ -6131,6 +6157,7 @@ static int g_extract_game(const char *source_path, const char *out_dir,
 
     g_apply_doc_moves(&gi.info, &dms, &doc_counter, &doc_matches, &doc_unmatched);
     (void)doc_matches;
+    gi_reviewed_apply(&gi.info, sha, reviewed_file);
     {
         int keep_oi = res.ocr_images, keep_of = res.ocr_frames, keep_ok = res.ocr_ok_frames;
         g_count_info(&gi.info, &res);
@@ -6161,6 +6188,7 @@ static int g_extract_game(const char *source_path, const char *out_dir,
     meta.ocr_images = res.ocr_images;
     meta.ocr_frames = res.ocr_frames;
     meta.ocr_ok_frames = res.ocr_ok_frames;
+    meta.reviewed = gi_reviewed_hash(sha, reviewed_file);
     g_meta_write(meta_path, &meta);
     res.seconds = difftime(time(NULL), t0);
     g_stats_append(stats_csv, game, key, 1, &res);

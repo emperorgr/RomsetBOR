@@ -254,6 +254,11 @@ static char *gi_mj_parse_string(gi_mj_parser *ps)
     while (*ps->p && *ps->p != '"')
     {
         unsigned char c = (unsigned char)*ps->p++;
+        if (c < 0x20)
+        {
+            ps->error = 1;      /* raw control character (escaped ones are fine) */
+            break;
+        }
         if (c == '\\')
         {
             char e = *ps->p++;
@@ -294,11 +299,6 @@ static char *gi_mj_parse_string(gi_mj_parser *ps)
                 ps->error = 1;
                 break;
             }
-        }
-        if (c < 0x20)
-        {
-            ps->error = 1;
-            break;
         }
         if (used + 8 >= cap)
         {

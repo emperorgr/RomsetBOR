@@ -316,6 +316,8 @@ STANDALONE_OBJECTS := \
 	$(OBJDIR)/$(ENGINE_SET)/standalone/detect_build.o \
 	$(OBJDIR)/$(ENGINE_SET)/standalone/gameinfo_extract.o \
 	$(OBJDIR)/$(ENGINE_SET)/standalone/gameinfo_ocr.o \
+	$(OBJDIR)/$(ENGINE_SET)/standalone/gameinfo_reviewed.o \
+	$(OBJDIR)/$(ENGINE_SET)/standalone/reviewed_names_table.o \
 	$(OBJDIR)/$(ENGINE_SET)/standalone/self_update.o \
 	$(OBJDIR)/$(ENGINE_SET)/standalone/save_prompt.o \
 	$(OBJDIR)/$(ENGINE_SET)/standalone/hotkeys.o \

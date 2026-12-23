@@ -413,3 +413,5 @@ real extraction plus one `user.json` override fixture:
 - `sample4-dungeon-magic.user.json` — example Romset Studio override for
   `sample1` (character name plus `moves[char][moveid]` and
   `moves["char/moveid"]` name/input overrides; read-only for RomsetBOR).
+
+Hand corrections are lost when a file is rebuilt; see [reviewed-names.md](reviewed-names.md).
