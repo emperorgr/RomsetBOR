@@ -43159,6 +43159,10 @@ entity *knife_spawn(entity *parent, s_projectile *projectile)
 	/* Set up behavior flags. */
     projectile_entity->spawntype = SPAWN_TYPE_PROJECTILE_NORMAL;
     projectile_entity->owner = parent;
+    if(parent->modeldata.type & TYPE_PLAYER)
+    {
+        projectile_entity->playerindex = parent->playerindex;
+    }
     projectile_entity->nograb = 1;
     projectile_entity->attacking = ATTACKING_ACTIVE;
     projectile_entity->think = common_think;
@@ -43406,6 +43410,10 @@ entity *bomb_spawn(entity *parent, s_projectile *projectile)
     ent->spawntype = SPAWN_TYPE_PROJECTILE_BOMB;
     ent->attacking = ATTACKING_ACTIVE;
     ent->owner = parent;                                                     
+    if(parent->modeldata.type & TYPE_PLAYER)
+    {
+        ent->playerindex = parent->playerindex;
+    }
     ent->nograb = 1;                                                       
     ent->toexplode |= (EXPLODE_PREPARE_TOUCH | EXPLODE_PREPARE_GROUND);    
         
@@ -43568,6 +43576,10 @@ int star_spawn(entity *parent, s_projectile *projectile)
 
         ent->takedamage = arrow_takedamage;
         ent->owner = parent;
+        if(parent->modeldata.type & TYPE_PLAYER)
+        {
+            ent->playerindex = parent->playerindex;
+        }
         ent->attacking = ATTACKING_ACTIVE;
         ent->nograb = 1;
         
