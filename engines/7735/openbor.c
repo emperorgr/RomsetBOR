@@ -12729,7 +12729,7 @@ s_model *load_cached_model(char *name, char *owner, char unload)
 
     ArgList arglist;
 
-    int ani_id = ANI_NONE;
+    int ani_id = -1;
     int script_id = -1;
     int frm_id = -1;
     int i = 0;
