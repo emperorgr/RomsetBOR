@@ -9,7 +9,8 @@ group.
   player closes the pause menu, searches the level (enemies, exits, jumps,
   other lanes), advances in-level cutscenes and dialogue, and leaves a
   training-only game mode for the next one. Standing dummies that can neither
-  move nor attack no longer count as a fight. New option
+  move nor attack no longer count as a fight,
+  even when the player hits them. New option
   `--explore-extra-seconds` (default 0). Normal play is unaffected.
 
 ## RomsetBOR 1.0 beta 6 (2026-12-22)

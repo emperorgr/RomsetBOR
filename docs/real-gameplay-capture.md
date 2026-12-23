@@ -35,8 +35,9 @@ A frame is counted as real gameplay only while all of these are true:
   text level, player entity present, and no game-over/select/title screen).
 * An enemy that can neither move (`nomove` / no walk speed or walk animation)
   nor attack (no animation that hits, throws or spawns), such as a standing
-  dummy on a select screen, does not count until it has taken damage or been
-  in contact with the player.
+  dummy on a select screen or a punching bag, does not count until it has
+  really damaged the player. Being hit by the player or merely touching the
+  player does not count.
 * At least one live enemy (`TYPE_ENEMY`, not a player, alive with health > 0)
   has a drawable sprite on its current animation frame (`sprite >= 0`, not
   `frame none`) and is inside the screen bounds (camera

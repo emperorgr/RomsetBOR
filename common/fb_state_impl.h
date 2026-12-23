@@ -434,6 +434,7 @@ static int fb_cap_prev_anim;
 static void fb_cap_reset_input(const void *lvl, const char *name)
 {
     fb_cap_last_level_ptr = lvl;
+    memset(fb_damagers, 0, sizeof(fb_damagers));
     fb_cap_last_set = current_set;
     fb_cap_last_idx = current_level;
     snprintf(fb_cap_last_level_name, sizeof(fb_cap_last_level_name), "%s",
@@ -446,8 +447,8 @@ static void fb_cap_reset_input(const void *lvl, const char *name)
 
 /* A live opponent for the fight test must be able to move or to attack.  An
  * entity with no walk speed (or nomove) and no animation that hits, throws or
- * spawns (a standing dummy) only counts once it was actually hit or hit the
- * player. */
+ * spawns (a standing dummy, a punching bag) only counts once it has really
+ * damaged the player; being hit by the player does not count. */
 static int fb_cap_anim_offends(const s_anim *a)
 {
     if (!a)
@@ -469,7 +470,7 @@ static int fb_cap_anim_offends(const s_anim *a)
 
 static int fb_cap_entity_opponent(entity *e)
 {
-    int i, p;
+    int i;
 #if OB_ENGINE_NUM >= 7555
     if (!(e->modeldata.aimove & AIMOVE1_NOMOVE) && e->modeldata.speed.x > 0 &&
 #else
@@ -482,10 +483,8 @@ static int fb_cap_entity_opponent(entity *e)
     for (i = 0; i < max_animations; i++)
         if (fb_cap_anim_offends(e->modeldata.animation[i]))
             return 1;
-    if (fb_cap_entity_health(e) < e->modeldata.health)
-        return 1;
-    for (p = 0; p < MAX_PLAYERS; p++)
-        if (player[p].ent && player[p].ent->opponent == e)
+    for (i = 0; i < FB_DAMAGERS; i++)
+        if (fb_damagers[i] == e)
             return 1;
     return 0;
 }
@@ -585,6 +584,7 @@ int fb_engine_get_capture_info(fb_capture_info *info)
             first_player_anim = (int)e->animnum;
             have_player_pos = 1;
         }
+        fb_note_damage(p, e, fb_cap_entity_health(e));
         player_spawned = 1;
 #if OB_ENGINE_NUM == 6330 || OB_ENGINE_NUM >= 6391
         if (!e->frozen && player[p].disablekeys == 0)

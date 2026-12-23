@@ -870,6 +870,28 @@ static void fb_force_gameover_apply(void)
 #endif
 }
 
+/* Test player only (read by fb_engine_get_capture_info): remember entities that
+ * really damaged a player.  Health has to drop while the player is in pain or
+ * falling from that opponent, so special-move costs and being touched or hit by
+ * the player do not count.  Sampled before the health cheat refills. */
+#define FB_DAMAGERS 16
+static entity *fb_damagers[FB_DAMAGERS];
+static int fb_damager_next;
+static int fb_seen_health[MAX_PLAYERS];
+static entity *fb_seen_player[MAX_PLAYERS];
+
+static void fb_note_damage(int p, entity *e, int health)
+{
+    if (fb_seen_player[p] == e && health < fb_seen_health[p] &&
+        (e->inpain || e->falling) && e->opponent && e->opponent != e)
+    {
+        fb_damagers[fb_damager_next] = e->opponent;
+        fb_damager_next = (fb_damager_next + 1) % FB_DAMAGERS;
+    }
+    fb_seen_player[p] = e;
+    fb_seen_health[p] = health;
+}
+
 /* Applied at the start of update_ents(): before the engine/scripts process a
  * frame, so a script that lowers lives/health is overwritten on the next one. */
 void fb_cheats_apply(void)
@@ -980,7 +1002,9 @@ void fb_cheats_apply(void)
                 {
                     fb_blocked_health[p] = 0;
                 }
+                fb_note_damage(p, e, cur_health);
                 fb_set_player_health(e, maxhp);
+                fb_seen_health[p] = maxhp;
             }
         }
     }
