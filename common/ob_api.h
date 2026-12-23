@@ -75,6 +75,7 @@ typedef struct ob_engine_settings
     int allow_cheats;
     int skip_intro;
     int auto_start;
+    int bot_mode;               /* test player: preselect this level set (0 = off) */
     int skip_outro;
     int skip_endings;
     int quick_exit;             /* implies skip_outro */

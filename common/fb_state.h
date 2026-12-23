@@ -44,6 +44,13 @@ typedef struct fb_capture_info
     int enemies_visible;     /* live enemies with a drawable sprite (onscreen or not) */
     int real_fight;          /* strict single-frame real-fight predicate */
     char level_name[128];    /* level->name (empty when no level) */
+    /* Fields used by the automatic test player (read only). */
+    int enemies_inert;       /* on screen but can neither move nor attack, and never hit */
+    int paused;              /* the pause menu is open */
+    int num_modes;           /* level sets offered by the game mode menu (0 = not seen) */
+    int goal_kind;           /* 0 none, 1 nearest live enemy, 2 end-of-level entity */
+    float goal_dx;           /* goal position minus player position */
+    float goal_dz;
 } fb_capture_info;
 
 #endif

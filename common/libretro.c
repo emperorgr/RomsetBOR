@@ -309,6 +309,7 @@ void fartsbor_force_quick_exit(void)
     settings.allow_cheats = gameplay_options.allow_cheats;
     settings.skip_intro = gameplay_options.skip_intro;
     settings.auto_start = gameplay_options.auto_start;
+    settings.bot_mode = gameplay_options.bot_mode;
     settings.quick_exit = 1;
     settings.skip_outro = 1;
     settings.skip_endings = gameplay_options.skip_endings;
@@ -333,6 +334,13 @@ void fartsbor_force_gameover(void)
 /* Runtime toggle for the capture bot: lets the engine's own auto-start
  * navigation drive custom level-based menus once requested pre-game states
  * (title/select/stage) have been captured. */
+void fartsbor_set_bot_mode(int mode)
+{
+    gameplay_options.bot_mode = mode;
+    /* Re-send the settings with the current auto-start choice. */
+    fartsbor_set_auto_start(gameplay_options.auto_start);
+}
+
 void fartsbor_set_auto_start(int enabled)
 {
     ob_engine_settings settings;
@@ -345,6 +353,7 @@ void fartsbor_set_auto_start(int enabled)
     settings.allow_cheats = gameplay_options.allow_cheats;
     settings.skip_intro = gameplay_options.skip_intro;
     settings.auto_start = gameplay_options.auto_start;
+    settings.bot_mode = gameplay_options.bot_mode;
     settings.quick_exit = gameplay_options.quick_exit;
     settings.skip_outro = gameplay_options.skip_outro || gameplay_options.quick_exit;
     settings.skip_endings = gameplay_options.skip_endings;
@@ -1341,6 +1350,8 @@ static int start_engine(int idx, const char *pak, const char *root_dir, const ch
         settings.allow_cheats = gameplay_options.allow_cheats;
         settings.skip_intro = gameplay_options.skip_intro;
         settings.auto_start = gameplay_options.auto_start;
+        settings.bot_mode = gameplay_options.bot_mode;
+    settings.bot_mode = gameplay_options.bot_mode;
         settings.quick_exit = gameplay_options.quick_exit;
         settings.skip_outro = gameplay_options.skip_outro || gameplay_options.quick_exit;
         settings.skip_endings = gameplay_options.skip_endings;

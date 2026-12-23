@@ -865,6 +865,9 @@ static int auto_clip_pending(void)
     return opt_auto_clip_seconds > 0 && !auto_clip_done;
 }
 
+static int ex_engaged;
+static int opt_explore_extra_seconds; /* added to the time limits once exploring */
+
 static int capture_time_limit(void)
 {
     int limit = opt_capture_max_seconds > 0 ? opt_capture_max_seconds : 180;
@@ -882,6 +885,8 @@ static int capture_time_limit(void)
         if (capture_gameplay_seen)
             limit += 5; /* finish the ~1-2 s screenshot window */
     }
+    if (ex_engaged)
+        limit += opt_explore_extra_seconds;
     return limit;
 }
 
@@ -947,6 +952,9 @@ static void capture_gameplay_failure_detail(char *out, size_t size)
                  capture_info.level_name);
     else if (!capture_info.input_response)
         snprintf(out, size, "player did not respond to input in level '%s'",
+                 capture_info.level_name);
+    else if (capture_info.enemies_onscreen < 1 && capture_info.enemies_inert > 0)
+        snprintf(out, size, "only inert enemies (cannot move or attack) in level '%s'",
                  capture_info.level_name);
     else if (capture_info.enemies_onscreen < 1)
         snprintf(out, size, "no visible live enemy on screen in level '%s' (%d alive, %d visible)",
@@ -1252,7 +1260,202 @@ static uint16_t auto_walk_mask(const fb_capture_info *info)
     return left ? left_bit : right_bit;
 }
 
+/* ------------------------------------------------------------------------ */
+/* Extended auto-play: only for runs the normal routine has not got into a
+ * fight.  It takes over after a level has been tried for a while, when the
+ * game sits in the pause menu, or when only a training stage is reached. */
+#define EX_STALL_FRAMES (30 * 60)    /* normal level */
+#define EX_STALL_SPECIAL (20 * 60)   /* intro/menu level with a player in it */
+#define EX_TRAINING_FRAMES (25 * 60)
+#define EX_PHASE_FRAMES (7 * 60)
+#define EX_MAX_MODES 3
+
+static int ex_level_frames, ex_pause_frames, ex_training_frames;
+static int ex_mode, ex_restart_frames, ex_blocked, ex_jump;
+static float ex_last_x;
+static char ex_level[128];
+
+#define EX_BIT(x) ((uint16_t)(1u << RETRO_DEVICE_ID_JOYPAD_##x))
+#define EX_PULSE(period, at) ((ex_level_frames % (period)) >= (at) && \
+                              (ex_level_frames % (period)) < (at) + 4)
+
+/* Returns 1 and sets *out when the explorer replaces this frame's input. */
+static int auto_explore(int state, const fb_capture_info *info, uint16_t *out)
+{
+    uint16_t b = 0;
+    int phase, special, fwd, back;
+    float dx;
+
+    if (!info || capture_gameplay_seen)
+        return 0;
+
+    if (!info->level_loaded)
+    {
+        ex_restart_frames = 0;
+        ex_level_frames = ex_pause_frames = 0;
+        ex_level[0] = 0;
+        return 0;
+    }
+    if (strcmp(ex_level, info->level_name) != 0)
+    {
+        snprintf(ex_level, sizeof(ex_level), "%s", info->level_name);
+        ex_level_frames = ex_training_frames = ex_blocked = ex_jump = 0;
+    }
+
+    /* Pause menu: nothing happens until it is closed.  When leaving a training
+     * stage, choose "End Game" (one step down) instead of "Continue". */
+    if (info->paused)
+    {
+        ex_pause_frames++;
+        if (ex_restart_frames)
+        {
+            if (ex_pause_frames >= 20 && ex_pause_frames < 24)
+                b = EX_BIT(DOWN);
+            if (ex_pause_frames >= 50 && ex_pause_frames < 54)
+                b = EX_BIT(START);
+            if (ex_pause_frames >= 90)
+                ex_pause_frames = 0;
+        }
+        else if (ex_pause_frames > 90 && (ex_pause_frames % 60) < 4)
+            b = EX_BIT(START);
+        *out = b;
+        return 1;
+    }
+    ex_pause_frames = 0;
+
+    if (ex_restart_frames)
+    {
+        /* Ask for the pause menu; give up after 10 s (mods without one). */
+        if (++ex_restart_frames > 10 * 60)
+            ex_restart_frames = 0;
+        else
+        {
+            *out = (ex_restart_frames % 45) < 4 ? EX_BIT(START) : 0;
+            return 1;
+        }
+    }
+
+    if (state == CAP_STATE_TITLE || state == CAP_STATE_SELECT ||
+        state == CAP_STATE_STAGE || state == CAP_STATE_GAMEOVER)
+        return 0;
+
+    /* Only a training stage so far: start again with the next game mode. */
+    if (info->level_training && !capture_fight_frames &&
+        ++ex_training_frames >= EX_TRAINING_FRAMES && info->num_modes > 1 &&
+        ex_mode < EX_MAX_MODES && ex_mode < info->num_modes - 1)
+    {
+        ex_mode++;
+        ex_engaged = 1;
+        gameplay_test_set_exploring();
+        ex_training_frames = 0;
+        ex_restart_frames = 1;
+        fartsbor_set_bot_mode(ex_mode);
+        fb_trace("explore: training stage '%s', restarting with game mode %d of %d",
+                 info->level_name, ex_mode + 1, info->num_modes);
+        return 0;
+    }
+
+    special = info->level_intro || info->level_menu || info->level_worldmap ||
+              info->level_type == 2;
+    ex_level_frames++;
+    if (ex_level_frames < (special ? EX_STALL_SPECIAL : EX_STALL_FRAMES))
+        return 0;
+    if (!ex_engaged)
+        fb_trace("explore: no fight in level '%s', trying other inputs", info->level_name);
+    ex_engaged = 1;
+    gameplay_test_set_exploring();
+
+    if (info->text_active || info->scene_active || !info->player_spawned)
+    {
+        /* Dialogue, cutscene or a select screen built as a level: press the
+         * buttons one at a time with pauses, sometimes moving the cursor. */
+        if (EX_PULSE(120, 0))
+            b |= EX_BIT(Y);
+        if (EX_PULSE(120, 30))
+            b |= EX_BIT(START);
+        if (EX_PULSE(120, 60))
+            b |= EX_BIT(B);
+        if (EX_PULSE(360, 90))
+            b |= EX_BIT(RIGHT);
+        if (EX_PULSE(360, 210))
+            b |= EX_BIT(DOWN);
+        if (EX_PULSE(600, 100))
+            b |= EX_BIT(A);
+        *out = b;
+        return 1;
+    }
+
+    fwd = info->scroll_left ? 0 : 1; /* 1 = right */
+    back = !fwd;
+    phase = (ex_level_frames / EX_PHASE_FRAMES) % 6;
+    /* Mostly forward, so that progress is not walked back again. */
+    if ((phase % 2) == 0 && info->goal_kind)
+    {
+        /* Walk up to the nearest enemy, or the exit/door. */
+        if (info->goal_dx > 24.0f)
+            b |= EX_BIT(RIGHT);
+        else if (info->goal_dx < -24.0f)
+            b |= EX_BIT(LEFT);
+        if (info->goal_dz > 8.0f)
+            b |= EX_BIT(DOWN);
+        else if (info->goal_dz < -8.0f)
+            b |= EX_BIT(UP);
+    }
+    else
+    {
+        int lane = (ex_level_frames / 75) % 4; /* up, straight, down, straight */
+        int right = (phase == 5) ? back : fwd;
+        if (phase == 2 || phase == 4)
+        {
+            /* Doors and paths above or below: mostly vertical, sweeping across. */
+            b |= phase == 2 ? EX_BIT(UP) : EX_BIT(DOWN);
+            if ((ex_level_frames % 150) < 90)
+                b |= right ? EX_BIT(RIGHT) : EX_BIT(LEFT);
+        }
+        else
+        {
+            b |= right ? EX_BIT(RIGHT) : EX_BIT(LEFT);
+            if (lane == 0)
+                b |= EX_BIT(UP);
+            else if (lane == 2)
+                b |= EX_BIT(DOWN);
+        }
+    }
+
+    /* Blocked while walking sideways: jump over it. */
+    dx = info->player_x - ex_last_x;
+    ex_last_x = info->player_x;
+    if ((b & (EX_BIT(LEFT) | EX_BIT(RIGHT))) && dx < 0.25f && dx > -0.25f)
+        ex_blocked++;
+    else
+        ex_blocked = 0;
+    if (ex_blocked >= 30)
+    {
+        ex_blocked = 0;
+        ex_jump = 6;
+    }
+    if (ex_jump)
+    {
+        ex_jump--;
+        b |= EX_BIT(B);
+    }
+    else if (EX_PULSE(50, 0))
+        b |= EX_BIT(Y); /* attack, talk, open */
+    *out = b;
+    return 1;
+}
+
+static void auto_present_input(int state, const fb_capture_info *info);
+
 static void auto_synthetic_input(int state, const fb_capture_info *info)
+{
+    uint16_t b;
+    auto_present_input(state, info);
+    if (auto_explore(state, info, &b))
+        synthetic_buttons[0] = b;
+}
+
+static void auto_present_input(int state, const fb_capture_info *info)
 {
     uint16_t b = 0;
     int f = capture_state_frames;
@@ -3484,6 +3687,12 @@ static int set_option(const char *key0, const char *value)
             opt_capture_gameover_timeout = 30;
         }
     }
+    else if (!strcmp(key, "explore_extra_seconds"))
+    {
+        int n = atoi(value);
+        opt_explore_extra_seconds = n > 0 ? n : 0;
+        gameplay_test_set_extra_seconds(opt_explore_extra_seconds);
+    }
     else if (!strcmp(key, "capture_max_seconds"))
     {
         int n = atoi(value);
@@ -4028,6 +4237,8 @@ static void usage(const char *argv0)
             "  --capture-play-seconds <n> auto-play time for gameplay (default 20)\n"
             "  --capture-timeout <sec>   explicit total auto-capture timeout\n"
             "  --capture-max-seconds <n> hard cap for auto-play/capture (default 180)\n"
+            "  --explore-extra-seconds <n> extra time for the test player once it has\n"
+            "                            to search for the fight (default 0)\n"
             "  --capture-force-gameover  force game over once gameplay is captured\n"
             "  --capture-exit            exit after auto-capture/auto-clip\n"
             "  --capture-shader          capture post-shader output where possible\n"
@@ -4299,6 +4510,8 @@ int main(int argc, char **argv)
             set_option("capture_play_seconds", argv[++i]);
         else if (!strcmp(argv[i], "--capture-timeout") && i + 1 < argc)
             set_option("capture_timeout", argv[++i]);
+        else if (!strcmp(argv[i], "--explore-extra-seconds") && i + 1 < argc)
+            set_option("explore_extra_seconds", argv[++i]);
         else if (!strcmp(argv[i], "--capture-max-seconds") && i + 1 < argc)
             set_option("capture_max_seconds", argv[++i]);
         else if (!strcmp(argv[i], "--capture-force-gameover"))

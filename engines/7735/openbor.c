@@ -48372,6 +48372,7 @@ int menu_difficulty()
             }
         }
     }
+    FB_BOT_PICK_MODE(selector, num_difficulties);
 
     while(!quit)
     {

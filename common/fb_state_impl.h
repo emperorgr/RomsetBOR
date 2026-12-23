@@ -444,6 +444,52 @@ static void fb_cap_reset_input(const void *lvl, const char *name)
     fb_cap_prev_anim = -1;
 }
 
+/* A live opponent for the fight test must be able to move or to attack.  An
+ * entity with no walk speed (or nomove) and no animation that hits, throws or
+ * spawns (a standing dummy) only counts once it was actually hit or hit the
+ * player. */
+static int fb_cap_anim_offends(const s_anim *a)
+{
+    if (!a)
+        return 0;
+#if OB_ENGINE_NUM >= 7555
+    return a->collision_attack || a->projectile || a->sub_entity_spawn ||
+           a->sub_entity_summon || a->child_spawn;
+#elif OB_ENGINE_NUM >= 6330 && OB_ENGINE_NUM != 4153
+    return a->collision_attack || a->spawnframe || a->summonframe ||
+           a->subentity >= 0 || (int)a->projectile.throwframe > 0;
+#elif OB_ENGINE_NUM == 4153
+    return a->attacks || a->spawnframe || a->summonframe ||
+           a->subentity >= 0 || a->projectile.throwframe > 0;
+#else
+    return a->attacks || a->spawnframe || a->summonframe ||
+           a->subentity >= 0 || a->throwframe >= 0;
+#endif
+}
+
+static int fb_cap_entity_opponent(entity *e)
+{
+    int i, p;
+#if OB_ENGINE_NUM >= 7555
+    if (!(e->modeldata.aimove & AIMOVE1_NOMOVE) && e->modeldata.speed.x > 0 &&
+#else
+    if (!e->modeldata.nomove && e->modeldata.speed > 0 &&
+#endif
+        e->modeldata.animation && e->modeldata.animation[ANI_WALK])
+        return 1;
+    if (!e->modeldata.animation)
+        return 1; /* unknown model layout: keep the old behaviour */
+    for (i = 0; i < max_animations; i++)
+        if (fb_cap_anim_offends(e->modeldata.animation[i]))
+            return 1;
+    if (fb_cap_entity_health(e) < e->modeldata.health)
+        return 1;
+    for (p = 0; p < MAX_PLAYERS; p++)
+        if (player[p].ent && player[p].ent->opponent == e)
+            return 1;
+    return 0;
+}
+
 int fb_engine_get_capture_info(fb_capture_info *info)
 {
     int entities = 0;
@@ -461,6 +507,7 @@ int fb_engine_get_capture_info(fb_capture_info *info)
     float first_px = 0.0f, first_pz = 0.0f;
     int have_player_pos = 0;
     const char *level_name;
+    float best_goal = 0.0f;
 
     if (!info)
         return 0;
@@ -603,10 +650,50 @@ int fb_engine_get_capture_info(fb_capture_info *info)
                 continue;
             enemies_visible++;
             fb_cap_entity_pos(e, &ex, &ez, &ea);
+            if (!fb_cap_entity_opponent(e))
+            {
+                if (fb_cap_entity_onscreen(ex, ez, ea))
+                    info->enemies_inert++;
+                continue;
+            }
             if (fb_cap_entity_onscreen(ex, ez, ea))
                 enemies_onscreen++;
+            if (have_player_pos)
+            {
+                float dx = ex - first_px, dz = ez - first_pz;
+                float dist = (dx < 0 ? -dx : dx) + (dz < 0 ? -dz : dz);
+                if (!info->goal_kind || dist < best_goal)
+                {
+                    info->goal_kind = 1;
+                    info->goal_dx = dx;
+                    info->goal_dz = dz;
+                    best_goal = dist;
+                }
+            }
         }
     }
+
+    /* No enemy left to walk to: head for an end-of-level entity (door, exit). */
+    if (level_loaded && ent_list && have_player_pos && !info->goal_kind)
+        for (i = 0; i < ent_max; i++)
+        {
+            entity *e = ent_list[i];
+            float ex, ez, ea;
+            if (!e || !e->exists || !(e->modeldata.type & TYPE_ENDLEVEL))
+                continue;
+            fb_cap_entity_pos(e, &ex, &ez, &ea);
+            info->goal_kind = 2;
+            info->goal_dx = ex - first_px;
+            info->goal_dz = ez - first_pz;
+            break;
+        }
+
+#if OB_ENGINE_NUM >= 6330 && OB_ENGINE_NUM != 4153
+    info->paused = (_pause == 2);
+#else
+    info->paused = (pause == 2);
+#endif
+    info->num_modes = fb_bot_modes;
 
     info->player_spawned = player_spawned;
     info->player_controllable = player_controllable;

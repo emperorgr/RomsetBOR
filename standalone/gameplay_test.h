@@ -26,6 +26,8 @@ int gameplay_test_should_quit(void);
 void gameplay_test_frame(int state, int entities, const unsigned int *fb, int width, int height,
                          const fb_capture_info *info);
 void gameplay_test_engine_ready(void);
+void gameplay_test_set_extra_seconds(int seconds);
+void gameplay_test_set_exploring(void);
 void gameplay_test_log(const char *line);
 void gameplay_test_engine_exit(int status);
 void gameplay_test_end(const char *reason);

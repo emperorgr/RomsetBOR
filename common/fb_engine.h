@@ -20,6 +20,12 @@ extern "C" {
 extern int fb_allow_cheats;
 extern int fb_skip_intro;
 extern int fb_auto_start;
+/* Test player only; both stay 0 in normal play. */
+extern int fb_bot_mode;
+extern int fb_bot_modes;
+#define FB_BOT_PICK_MODE(selector, count) \
+    do { fb_bot_modes = (count); \
+         if (fb_bot_mode > 0 && (count) > 1) (selector) = fb_bot_mode % (count); } while (0)
 extern int fb_skip_outro;
 extern int fb_skip_endings;
 extern int fb_cheat_lives;

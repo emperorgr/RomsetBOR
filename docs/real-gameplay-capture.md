@@ -33,6 +33,10 @@ A frame is counted as real gameplay only while all of these are true:
   `disablekeys == 0` alone are no longer enough.
 * The HUD/life bar is visible for that playable level (not a screen/cutscene/
   text level, player entity present, and no game-over/select/title screen).
+* An enemy that can neither move (`nomove` / no walk speed or walk animation)
+  nor attack (no animation that hits, throws or spawns), such as a standing
+  dummy on a select screen, does not count until it has taken damage or been
+  in contact with the player.
 * At least one live enemy (`TYPE_ENEMY`, not a player, alive with health > 0)
   has a drawable sprite on its current animation frame (`sprite >= 0`, not
   `frame none`) and is inside the screen bounds (camera
@@ -82,6 +86,27 @@ game-over-only force and give-up timing.
 
 A timeout or hard-cap end saves whatever candidates exist and logs
 `capture: timeout after N s, saving available states`.
+
+## Extended auto-play
+
+The routine above runs first and unchanged. The test player tries other inputs
+only when it is stalled (never in normal play):
+
+* **Pause menu open** for 1.5 s: press Start to close it (the normal routine can
+  pause a stage whose name says intro/menu and stay there).
+* **Same level for 30 s** (20 s for an intro/menu level) without a fight: walk
+  to the nearest enemy or end-of-level entity, otherwise mostly forward with
+  lane changes, up/down for doors, now and then back; jump when blocked. In
+  cutscenes, dialogue and select screens built as levels, press Attack, Start,
+  Jump and Special one at a time with pauses.
+* **Training stage for 25 s** when the game has more than one game mode: leave
+  through the pause menu and start the next mode (up to 3 more). Training
+  stages still never count as a fight.
+
+A 60 s `--gameplay-test` leaves little time for this;
+`--explore-extra-seconds <n>` (config key `explore_extra_seconds`, default 0)
+extends the gameplay-test and capture limits only for runs that reached the
+extended routine. `test/test_autoplay.py` checks it on synthetic mods.
 
 ## Gameplay screenshot
 
@@ -202,6 +227,7 @@ fields.
 | Option | Default | Meaning |
 |---|---|---|
 | `--auto-capture <states>` | off | Capture `title,select,gameplay,gameover,stage`. Gameplay only counts real fights. |
+| `--explore-extra-seconds <n>` | `0` | Extra time once the extended auto-play is in use. |
 | `--capture-max-seconds <n>` | `180` | Hard cap for auto-play/capture until the fight; an active video snap adds its own length before exit. Config key `capture_max_seconds`. |
 | `--capture-timeout <sec>` | not set | Explicit compatibility total timeout (also used as the game-over wait). |
 | `--capture-play-seconds <n>` | `20` | Compatibility auto-play/game-over-only timing. |

@@ -53,6 +53,7 @@ typedef struct fb_gameplay_options
     int allow_cheats;
     int skip_intro;
     int auto_start;
+    int bot_mode;               /* test player only, 0 = off */
     int quick_exit;
     int skip_outro;
     int skip_endings;
@@ -122,6 +123,7 @@ void fartsbor_force_gameover(void);
 /* Called by the standalone capture bot to enable/disable the engine auto-start
  * navigation while a capture run is in progress. */
 void fartsbor_set_auto_start(int enabled);
+void fartsbor_set_bot_mode(int mode); /* automatic test player only */
 
 #ifdef __cplusplus
 }

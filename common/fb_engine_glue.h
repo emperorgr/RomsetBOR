@@ -16,6 +16,8 @@
 int fb_allow_cheats;
 int fb_skip_intro;
 int fb_auto_start;
+int fb_bot_mode;
+int fb_bot_modes;
 int fb_skip_outro;
 int fb_skip_endings;
 int fb_cheat_lives;
@@ -52,6 +54,7 @@ static void glue_set_settings(const ob_engine_settings *settings)
     fb_allow_cheats = settings->allow_cheats;
     fb_skip_intro = settings->skip_intro;
     fb_auto_start = settings->auto_start;
+    fb_bot_mode = settings->bot_mode;
     fb_skip_outro = settings->skip_outro || settings->quick_exit;
     fb_skip_endings = settings->skip_endings;
     fb_cheat_lives = settings->cheat_lives;

@@ -56,6 +56,8 @@ static Uint32 gt_black_ms;
 static SDL_TimerID gt_timer = 0;
 static int gt_stop_after_fight_enabled;
 static int gt_stop_after_fight_ms;
+static int gt_extra_seconds;
+static int gt_exploring;
 static fb_capture_info gt_last_info;
 static fb_capture_info gt_last_playable_info;
 static int gt_have_last_playable;
@@ -123,6 +125,10 @@ static void write_result(void)
             else if (!li->input_response)
                 snprintf(gt_failure, sizeof(gt_failure),
                          "player did not respond to input in level '%s'", li->level_name);
+            else if (li->enemies_onscreen < 1 && li->enemies_inert > 0)
+                snprintf(gt_failure, sizeof(gt_failure),
+                         "only inert enemies (cannot move or attack) in level '%s'",
+                         li->level_name);
             else if (li->enemies_onscreen < 1)
                 snprintf(gt_failure, sizeof(gt_failure),
                          "no visible live enemy on screen in level '%s' (%d alive, %d visible)",
@@ -261,6 +267,7 @@ int gameplay_test_begin(const char *path, int seconds, int exit_after)
     memset(&gt_last_info, 0, sizeof(gt_last_info));
     memset(&gt_last_playable_info, 0, sizeof(gt_last_playable_info));
     gt_seconds = seconds > 0 ? seconds : 60;
+    gt_exploring = 0;
     gt_exit_after = exit_after ? 1 : 0;
     gt_started = gt_finished = gt_quit = 0;
     gt_reached_level = gt_real_fight = gt_training_seen = 0;
@@ -303,6 +310,16 @@ void gameplay_test_set_stop_after_fight_ms(int ms)
     }
 }
 
+void gameplay_test_set_extra_seconds(int seconds)
+{
+    gt_extra_seconds = seconds > 0 ? seconds : 0;
+}
+
+void gameplay_test_set_exploring(void)
+{
+    gt_exploring = 1;
+}
+
 void gameplay_test_engine_ready(void)
 {
     if (gt_ready || !gameplay_test_active())
@@ -341,6 +358,7 @@ void gameplay_test_frame(int state, int entities, const unsigned int *fb, int wi
     unsigned mean = 0;
     uint32_t hash;
     fb_capture_info fallback;
+    int limit;
 
     if (!gameplay_test_active())
         return;
@@ -463,9 +481,10 @@ void gameplay_test_frame(int state, int entities, const unsigned int *fb, int wi
             set_failure("game over right after the fight started");
     }
 
-    if ((int)((now - gt_start_ticks) / 1000) >= gt_seconds &&
+    limit = gt_seconds + (gt_exploring ? gt_extra_seconds : 0);
+    if ((int)((now - gt_start_ticks) / 1000) >= limit &&
         (gt_reached_level || gt_real_fight ||
-         (int)((now - gt_start_ticks) / 1000) >= gt_seconds + 30))
+         (int)((now - gt_start_ticks) / 1000) >= limit + 30))
         write_result();
     if (gt_stop_after_fight_enabled && gt_real_fight &&
         gt_gameplay_ms >= (Uint32)gt_stop_after_fight_ms)
