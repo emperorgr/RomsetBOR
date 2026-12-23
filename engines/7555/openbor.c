@@ -25555,11 +25555,11 @@ int testmove(entity *ent, float sx, float sz, float x, float z)
     // If the "testmove" function has a equal or bigger range than the "common_trymove" function, sometimes the entities will stuck
     if(ent->modeldata.move_config_flags & MOVE_CONFIG_SUBJECT_TO_SCREEN)
     {
-        if(x < advancex + 5)
+        if((x + 0.5f) < advancex + 5)
         {
             return 0;
         }
-        else if(x > advancex + (videomodes.hRes - 5))
+        else if((x - 0.5f) > advancex + (videomodes.hRes - 5))
         {
             return 0;
         }

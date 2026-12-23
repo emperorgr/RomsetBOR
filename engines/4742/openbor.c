@@ -19097,11 +19097,11 @@ int testmove(entity *ent, float sx, float sz, float x, float z)
     // screen checking
     if(ent->modeldata.subject_to_screen > 0)
     {
-        if(x < advancex + 10)
+        if((x + 0.5f) < advancex + 10)
         {
             return 0;
         }
-        else if(x > advancex + (videomodes.hRes - 10))
+        else if((x - 0.5f) > advancex + (videomodes.hRes - 10))
         {
             return 0;
         }
