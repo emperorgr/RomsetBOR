@@ -19,7 +19,7 @@
 #include "self_update.h"
 
 #ifndef ROMSETBOR_VERSION
-#define ROMSETBOR_VERSION "1.0 beta 6"
+#define ROMSETBOR_VERSION "1.0 beta 7"
 #endif
 
 #define SU_API_DEFAULT "https://api.github.com"
@@ -1166,7 +1166,7 @@ static int http_get_common(const char *url0, unsigned char **mem_out, size_t *me
     }
     su_copy(url, sizeof(url), url0);
 
-    hSession = WinHttpOpen(L"RomsetBOR/1.0 beta 6",
+    hSession = WinHttpOpen(L"RomsetBOR/1.0 beta 7",
                            WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
                            WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
     if (!hSession)
@@ -1182,7 +1182,7 @@ static int http_get_common(const char *url0, unsigned char **mem_out, size_t *me
         wchar_t whost[256], wpath[4096];
         HINTERNET hConnect = NULL, hRequest = NULL;
         static const wchar_t headers[] =
-            L"Accept: application/vnd.github+json\r\nUser-Agent: RomsetBOR/1.0 beta 6\r\n";
+            L"Accept: application/vnd.github+json\r\nUser-Agent: RomsetBOR/1.0 beta 7\r\n";
         DWORD status = 0, slen = sizeof(status);
         int got = 0;
 
