@@ -99,8 +99,10 @@ void spriteq_add_sprite(int x, int y, int z, int id, s_drawmethod *pdrawmethod, 
 {
     extern s_sprite_map *sprite_map;
     s_sprite *loadsprite2(char * filename, int * width, int * height);
+    extern uint64_t sprites_loaded;
     s_sprite *frame;
-    if(id < 0)
+    // no such sprite (e.g. -1: never loaded)
+    if(id < 0 || (uint64_t)id >= sprites_loaded || !sprite_map || !sprite_map[id].node)
     {
         return;
     }

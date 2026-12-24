@@ -69,7 +69,14 @@ void spriteq_add_frame(int x, int y, int z, s_sprite* frame, s_drawmethod* pdraw
 void spriteq_add_sprite(int x, int y, int z, int id, s_drawmethod* pdrawmethod, int sortid){
 	extern s_sprite_map *sprite_map;
 	s_sprite* loadsprite2(char *filename, int* width, int* height); 
-	s_sprite *frame = sprite_map[id].node->sprite;
+	extern unsigned int sprites_loaded;
+	s_sprite *frame;
+	// no such sprite (e.g. -1: never loaded)
+	if(id < 0 || (unsigned int)id >= sprites_loaded || !sprite_map || !sprite_map[id].node)
+	{
+	    return;
+	}
+	frame = sprite_map[id].node->sprite;
 	if(frame == NULL) {
 		sprite_map[id].node->sprite = frame = loadsprite2(sprite_map[id].node->filename, NULL, NULL);
 	}

@@ -31269,7 +31269,7 @@ void draw_scrolled_bg()
 
     s_drawmethod screenmethod = plainmethod, *pscreenmethod = &screenmethod;
 
-    for(i = 0; i < level->numholes; i++)
+    for(i = 0; holesprite >= 0 && i < level->numholes; i++)
     {
         spriteq_add_sprite((int)(level->holes[i].x - screenx + gfx_x_offset), (int)(level->holes[i].z - level->holes[i].depth - screeny + gfx_y_offset), HOLE_Z, holesprite, pscreenmethod, 0);
     }
