@@ -5,6 +5,11 @@ group.
 
 ## Unreleased
 
+* **8025 / 8025_webm: `translate`, `loadtranslation`, `loadfont`**: script
+  functions of a private extension of OpenBOR 4.0 build 8028 that Open Galaxy
+  uses; it stopped with "can't find function 'translate'". `loadfont` returns 0
+  for an index or flags out of range. Scripts' own functions of the same names
+  still come first.
 * **Old widescreen leftovers in `data/video.txt`**: `scenes`, `backgrounds`,
   `levels` and `models` lines that name nothing in the game are now ignored (and
   logged) instead of stopping with "Error loading level list" (Battle Arena

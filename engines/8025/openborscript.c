@@ -34,6 +34,7 @@
 #include "globals.h"
 #include "ImportCache.h"
 #include "models.h"
+#include "translation.h"
 #include "scriptcommon.h"
 #ifdef FAB
 #include "fab/fab_heap.h"
@@ -1442,6 +1443,76 @@ drawstring_error:
 }
 
 //use screen_printf
+//translate(key);
+// The string of the loaded catalogue, or the key itself.
+HRESULT openbor_translate(ScriptVariant **varlist , ScriptVariant **pretvar, int paramCount)
+{
+    int result;
+
+    if(paramCount != 1 || varlist[0]->vt != VT_STR)
+    {
+        printf("translate(key): expected one string.\n");
+        *pretvar = NULL;
+        return E_FAIL;
+    }
+
+    result = StrCache_CreateNewFrom(ob_lookuptrans(StrCache_Get(varlist[0]->strVal)));
+    ScriptVariant_ChangeType(*pretvar, VT_STR);
+    (*pretvar)->strVal = result;
+    return S_OK;
+}
+
+//loadtranslation(path);
+// Replace the catalogue with a msgid/msgstr file; 1 on success, else 0.
+HRESULT openbor_loadtranslation(ScriptVariant **varlist , ScriptVariant **pretvar, int paramCount)
+{
+    int result;
+
+    if(paramCount != 1 || varlist[0]->vt != VT_STR)
+    {
+        printf("loadtranslation(path): expected one string.\n");
+        *pretvar = NULL;
+        return E_FAIL;
+    }
+
+    result = ob_reloadtrans(StrCache_Get(varlist[0]->strVal));
+    ScriptVariant_ChangeType(*pretvar, VT_INTEGER);
+    (*pretvar)->lVal = result;
+    return S_OK;
+}
+
+//loadfont(index, path, flags {optional});
+// flags: 1 monospace, 2 multibyte (path is a folder of pages). 1 on success, else 0.
+HRESULT openbor_loadfont(ScriptVariant **varlist , ScriptVariant **pretvar, int paramCount)
+{
+    LONG index, flags = 0;
+    int result = 0;
+
+    if(paramCount < 2 || paramCount > 3 || varlist[1]->vt != VT_STR
+            || FAILED(ScriptVariant_IntegerValue(varlist[0], &index))
+            || (paramCount > 2 && FAILED(ScriptVariant_IntegerValue(varlist[2], &flags))))
+    {
+        printf("loadfont(index, path, flags): invalid argument.\n");
+        *pretvar = NULL;
+        return E_FAIL;
+    }
+
+    if(index >= 0 && index < MAX_FONTS && flags >= 0 && flags <= (FONT_MONO | FONT_MBS)
+            && strlen(StrCache_Get(varlist[1]->strVal)) < MAX_BUFFER_LEN)
+    {
+        spriteq_clear();    // queued text still points at the old glyphs
+        result = font_load((int)index, StrCache_Get(varlist[1]->strVal), packfile, (int)flags);
+    }
+    else
+    {
+        printf("loadfont(%d, ...): index or flags out of range.\n", (int)index);
+    }
+
+    ScriptVariant_ChangeType(*pretvar, VT_INTEGER);
+    (*pretvar)->lVal = result;
+    return S_OK;
+}
+
 //drawstringtoscreen(screen, x, y, font, string);
 HRESULT openbor_drawstringtoscreen(ScriptVariant **varlist , ScriptVariant **pretvar, int paramCount)
 {

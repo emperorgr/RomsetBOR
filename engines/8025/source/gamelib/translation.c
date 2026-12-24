@@ -4,6 +4,13 @@
 
 static List *transList = NULL;
 
+/* Catalogue chosen by the script function loadtranslation(); empty: default */
+static char selectedTrans[MAX_BUFFER_LEN] = "";
+
+/* ob_gettrans() remembers its last call by address */
+static char *lastid = NULL;
+static char *laststr = NULL;
+
 
 static char *__consume_str(char *buf, ptrdiff_t *pos, size_t size)
 {
@@ -13,6 +20,10 @@ static char *__consume_str(char *buf, ptrdiff_t *pos, size_t size)
     result[0] = 0;
     while(*pos < size)
     {
+        if(len > 998)
+        {
+            len = 998;    //drop the rest of an oversized string
+        }
         if(!stron)
         {
             if(buf[*pos] == '\"')
@@ -99,7 +110,14 @@ static int ob_loadtrans()
         Otherwise you will need to rollback the english file every time another language is used and then removed
         This operation is needed only if the english translation file uses some custom menu texts for english language too
     */
-    if(buffer_pakfile("translation/translation.txt", &buf, &size) != 1)
+    if(selectedTrans[0])
+    {
+        if(buffer_pakfile(selectedTrans, &buf, &size) != 1)
+        {
+            return 0;
+        }
+    }
+    else if(buffer_pakfile("translation/translation.txt", &buf, &size) != 1)
         if(buffer_pakfile("data/translation.txt", &buf, &size) != 1) // if above fails, try other location, too
         {
             return 0;
@@ -123,6 +141,7 @@ static int ob_loadtrans()
             tmp = __consume_str(buf, &pos, size);
             if(isid)
             {
+                free(id);
                 id = tmp;
             }
             else
@@ -165,8 +184,11 @@ static int ob_loadtrans()
     return 1;
 }
 
+static void ob_freetrans();
+
 void ob_inittrans()
 {
+    ob_freetrans();
     transList = malloc(sizeof(List));
     List_Init(transList);
     if(!ob_loadtrans())
@@ -177,7 +199,43 @@ void ob_inittrans()
 
 void ob_termtrans()
 {
+    ob_freetrans();
+    selectedTrans[0] = 0;
+}
+
+/* Replace the catalogue with a msgid/msgstr file from the game. A missing file
+   keeps the current one. */
+int ob_reloadtrans(const char *path)
+{
+    char *buf = NULL;
+    size_t size;
+
+    if(!path || !path[0] || strlen(path) >= sizeof(selectedTrans)
+            || buffer_pakfile((char *)path, &buf, &size) != 1)
+    {
+        return 0;
+    }
+    free(buf);
+    strcpy(selectedTrans, path);
+    ob_inittrans();
+    return transList != NULL;
+}
+
+/* For script strings, whose addresses are reused: no last-call cache */
+const char *ob_lookuptrans(const char *id)
+{
+    if(transList && List_FindByName(transList, (char *)id))
+    {
+        return (const char *)List_Retrieve(transList);
+    }
+    return id;
+}
+
+static void ob_freetrans()
+{
     int i, size;
+    lastid = NULL;
+    laststr = NULL;
     if(NULL == transList)
     {
         return;
@@ -207,9 +265,6 @@ void ob_addtrans(char *id, char *str)
 
 char *ob_gettrans(char *id)
 {
-    static char *lastid = NULL;
-    static char *laststr = NULL;
-
     if(lastid == id)
     {
         return laststr;    //deal with some menu text macros

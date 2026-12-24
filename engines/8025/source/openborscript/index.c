@@ -140,6 +140,18 @@ const char *Script_GetFunctionName(void *functionRef)
     {
         return "drawstringtoscreen";
     }
+    else if (functionRef == ((void *)openbor_translate))
+    {
+        return "translate";
+    }
+    else if (functionRef == ((void *)openbor_loadtranslation))
+    {
+        return "loadtranslation";
+    }
+    else if (functionRef == ((void *)openbor_loadfont))
+    {
+        return "loadfont";
+    }
     else if (functionRef == ((void *)openbor_log))
     {
         return "log";
@@ -1357,6 +1369,12 @@ void Script_LoadSystemFunctions()
                      (void *)openbor_drawstring, "drawstring");
     List_InsertAfter(&theFunctionList,
                      (void *)openbor_drawstringtoscreen, "drawstringtoscreen");
+    List_InsertAfter(&theFunctionList,
+                     (void *)openbor_translate, "translate");
+    List_InsertAfter(&theFunctionList,
+                     (void *)openbor_loadtranslation, "loadtranslation");
+    List_InsertAfter(&theFunctionList,
+                     (void *)openbor_loadfont, "loadfont");
     List_InsertAfter(&theFunctionList,
                      (void *)openbor_log, "log");
     List_InsertAfter(&theFunctionList,

@@ -149,6 +149,9 @@ HRESULT openbor_systemvariant(ScriptVariant **varlist , ScriptVariant **pretvar,
 HRESULT openbor_setsystemvariant(ScriptVariant **varlist , ScriptVariant **pretvar, int paramCount);
 HRESULT openbor_drawstring(ScriptVariant **varlist , ScriptVariant **pretvar, int paramCount);
 HRESULT openbor_drawstringtoscreen(ScriptVariant **varlist , ScriptVariant **pretvar, int paramCount);
+HRESULT openbor_translate(ScriptVariant **varlist , ScriptVariant **pretvar, int paramCount);
+HRESULT openbor_loadtranslation(ScriptVariant **varlist , ScriptVariant **pretvar, int paramCount);
+HRESULT openbor_loadfont(ScriptVariant **varlist , ScriptVariant **pretvar, int paramCount);
 HRESULT openbor_drawsprite(ScriptVariant **varlist , ScriptVariant **pretvar, int paramCount);
 HRESULT openbor_drawspritetoscreen(ScriptVariant **varlist , ScriptVariant **pretvar, int paramCount);
 HRESULT openbor_log(ScriptVariant **varlist , ScriptVariant **pretvar, int paramCount);

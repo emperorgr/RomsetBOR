@@ -358,6 +358,15 @@ int font_load(int which, char *filename, char *packfile, int flags)
 
     if(sets[0] == NULL)
     {
+        // font_unload() frees only the first page without it
+        for(i = 1; i < max; i++)
+        {
+            if(sets[i])
+            {
+                _font_unload(sets[i]);
+                sets[i] = NULL;
+            }
+        }
         font_unload(which);
         return 0;
     }
