@@ -12110,6 +12110,13 @@ void lcmHandleCommandWeapons(ArgList *arglist, s_model *newchar)
         return;
     }
 
+    // a second "weapons" line with more entries needs a larger table
+    if(newchar->weapon_properties.weapon_list && (newchar->weapon_properties.weapon_state & WEAPON_STATE_HAS_LIST)
+            && weapon_index > newchar->weapon_properties.weapon_count)
+    {
+        free(newchar->weapon_properties.weapon_list);
+        newchar->weapon_properties.weapon_list = NULL;
+    }
     newchar->weapon_properties.weapon_count = weapon_index;
 
     if(!newchar->weapon_properties.weapon_list)

@@ -4784,6 +4784,12 @@ void lcmHandleCommandWeapons(ArgList* arglist, s_model* newchar) {
 
 	if(!weap) return;
 
+	// a second "weapons" line with more entries needs a larger table
+	if(newchar->weapon && newchar->ownweapons && weap > newchar->numweapons)
+	{
+	    free(newchar->weapon);
+	    newchar->weapon = NULL;
+	}
 	newchar->numweapons = weap;
 
 	if(!newchar->weapon)
