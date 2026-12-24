@@ -400,6 +400,11 @@ int                 max_follows         = MAX_FOLLOWS;
 int                 max_attacks         = MAX_ATTACKS;
 int                 max_animations      = MAX_ANIS;
 
+// Animation numbers from model text can be beyond the tables set by models.txt
+// (maxidles, maxattacks, ...): such an animation gets no slot.
+#define ANI_OVER_LIMIT ((animation_id_t)(ANIMATION_ID_INVALID - 1))
+#define ANI_LOOKUP(table, count, i) ((i) >= 0 && (i) < (count) ? (table)[i] : ANI_OVER_LIMIT)
+
 // -------dynamic animation indexes-------
 animation_id_t  *animdowns           = NULL;
 animation_id_t  *animups             = NULL;
@@ -12607,7 +12612,7 @@ static animation_id_t translate_ani_id(const char *value, s_model *newchar, s_an
     if(starts_with_num(value, "idle"))
     {
         get_tail_number(tempInt, value, "idle");
-        ani_id = animidles[tempInt - 1];
+        ani_id = ANI_LOOKUP(animidles, max_idles, tempInt - 1);
     }
     else if(stricmp(value, "waiting") == 0)
     {
@@ -12624,7 +12629,7 @@ static animation_id_t translate_ani_id(const char *value, s_model *newchar, s_an
     else if(starts_with_num(value, "walk"))
     {
         get_tail_number(tempInt, value, "walk");
-        ani_id = animwalks[tempInt - 1];
+        ani_id = ANI_LOOKUP(animwalks, max_walks, tempInt - 1);
         newanim->sync = ANI_WALK;
 
     }
@@ -12643,19 +12648,19 @@ static animation_id_t translate_ani_id(const char *value, s_model *newchar, s_an
     else if(starts_with_num(value, "up"))
     {
         get_tail_number(tempInt, value, "up");
-        ani_id = animups[tempInt - 1];
+        ani_id = ANI_LOOKUP(animups, max_ups, tempInt - 1);
         newanim->sync = ANI_WALK;
     }
     else if(starts_with_num(value, "down"))
     {
         get_tail_number(tempInt, value, "down");
-        ani_id = animdowns[tempInt - 1];
+        ani_id = ANI_LOOKUP(animdowns, max_downs, tempInt - 1);
         newanim->sync = ANI_WALK;
     }
     else if(starts_with_num(value, "backwalk"))
     {
         get_tail_number(tempInt, value, "backwalk");
-        ani_id = animbackwalks[tempInt - 1];
+        ani_id = ANI_LOOKUP(animbackwalks, max_backwalks, tempInt - 1);
         newanim->sync = ANI_WALK;
     }
     else if(stricmp(value, "jump") == 0)
@@ -12721,7 +12726,7 @@ static animation_id_t translate_ani_id(const char *value, s_model *newchar, s_an
             {
                 tempInt = MAX_ATKS - STA_ATKS + 1;
             }
-            ani_id = animpains[tempInt + STA_ATKS - 1];
+            ani_id = ANI_LOOKUP(animpains, max_attack_types, tempInt + STA_ATKS - 1);
         }
     }
     else if(starts_with_num(value, "backpain"))
@@ -12773,7 +12778,7 @@ static animation_id_t translate_ani_id(const char *value, s_model *newchar, s_an
             {
                 tempInt = MAX_ATKS - STA_ATKS + 1;
             }
-            ani_id = animbackpains[tempInt + STA_ATKS - 1];
+            ani_id = ANI_LOOKUP(animbackpains, max_attack_types, tempInt + STA_ATKS - 1);
         }
     }
     else if(stricmp(value, "spain") == 0)   // If shock attacks don't knock opponent down, play this
@@ -12841,7 +12846,7 @@ static animation_id_t translate_ani_id(const char *value, s_model *newchar, s_an
             {
                 tempInt = MAX_ATKS - STA_ATKS + 1;
             }
-            ani_id = animfalls[tempInt + STA_ATKS - 1];
+            ani_id = ANI_LOOKUP(animfalls, max_attack_types, tempInt + STA_ATKS - 1);
         }
         newanim->bounce_factor = ANIMATION_BOUNCE_FACTOR_DEFAULT;
     }
@@ -12894,7 +12899,7 @@ static animation_id_t translate_ani_id(const char *value, s_model *newchar, s_an
             {
                 tempInt = MAX_ATKS - STA_ATKS + 1;
             }
-            ani_id = animbackfalls[tempInt + STA_ATKS - 1];
+            ani_id = ANI_LOOKUP(animbackfalls, max_attack_types, tempInt + STA_ATKS - 1);
         }
         newanim->bounce_factor = ANIMATION_BOUNCE_FACTOR_DEFAULT;
     }
@@ -12967,7 +12972,7 @@ static animation_id_t translate_ani_id(const char *value, s_model *newchar, s_an
             {
                 tempInt = MAX_ATKS - STA_ATKS + 1;
             }
-            ani_id = animdies[tempInt + STA_ATKS - 1];
+            ani_id = ANI_LOOKUP(animdies, max_attack_types, tempInt + STA_ATKS - 1);
         }
     }
     else if(starts_with_num(value, "backdeath"))
@@ -13019,7 +13024,7 @@ static animation_id_t translate_ani_id(const char *value, s_model *newchar, s_an
             {
                 tempInt = MAX_ATKS - STA_ATKS + 1;
             }
-            ani_id = animbackdies[tempInt + STA_ATKS - 1];
+            ani_id = ANI_LOOKUP(animbackdies, max_attack_types, tempInt + STA_ATKS - 1);
         }
     }
     else if(stricmp(value, "sdie") == 0)
@@ -13111,7 +13116,7 @@ static animation_id_t translate_ani_id(const char *value, s_model *newchar, s_an
             {
                 tempInt = MAX_ATKS - STA_ATKS + 1;
             }
-            ani_id = animrises[tempInt + STA_ATKS - 1];
+            ani_id = ANI_LOOKUP(animrises, max_attack_types, tempInt + STA_ATKS - 1);
         }
     }
     else if(starts_with_num(value, "backrise"))
@@ -13163,7 +13168,7 @@ static animation_id_t translate_ani_id(const char *value, s_model *newchar, s_an
             {
                 tempInt = MAX_ATKS - STA_ATKS + 1;
             }
-            ani_id = animbackrises[tempInt + STA_ATKS - 1];
+            ani_id = ANI_LOOKUP(animbackrises, max_attack_types, tempInt + STA_ATKS - 1);
         }
     }
     else if(stricmp(value, "riseattackb") == 0)
@@ -13231,7 +13236,7 @@ static animation_id_t translate_ani_id(const char *value, s_model *newchar, s_an
             {
                 tempInt = MAX_ATKS - STA_ATKS + 1;
             }
-            ani_id = animriseattacks[tempInt + STA_ATKS - 1];
+            ani_id = ANI_LOOKUP(animriseattacks, max_attack_types, tempInt + STA_ATKS - 1);
         }
     }
     else if(starts_with_num(value, "backriseattack"))
@@ -13283,7 +13288,7 @@ static animation_id_t translate_ani_id(const char *value, s_model *newchar, s_an
             {
                 tempInt = MAX_ATKS - STA_ATKS + 1;
             }
-            ani_id = animbackriseattacks[tempInt + STA_ATKS - 1];
+            ani_id = ANI_LOOKUP(animbackriseattacks, max_attack_types, tempInt + STA_ATKS - 1);
         }
     }
     else if(stricmp(value, "select") == 0)
@@ -13293,7 +13298,7 @@ static animation_id_t translate_ani_id(const char *value, s_model *newchar, s_an
     else if(starts_with_num(value, "attack"))
     {
         get_tail_number(tempInt, value, "attack");
-        ani_id = animattacks[tempInt - 1];
+        ani_id = ANI_LOOKUP(animattacks, max_attacks, tempInt - 1);
     }
     else if(stricmp(value, "throwattack") == 0)
     {
@@ -13538,7 +13543,7 @@ static animation_id_t translate_ani_id(const char *value, s_model *newchar, s_an
     else if(starts_with_num(value, "follow"))
     {
         get_tail_number(tempInt, value, "follow");
-        ani_id = animfollows[tempInt - 1];
+        ani_id = ANI_LOOKUP(animfollows, max_follows, tempInt - 1);
     }
     else if(stricmp(value, "chargeattack") == 0)
     {
@@ -13641,7 +13646,7 @@ static animation_id_t translate_ani_id(const char *value, s_model *newchar, s_an
             {
                 tempInt = MAX_ATKS - STA_ATKS + 1;
             }
-            ani_id = animblkpains[tempInt + STA_ATKS - 1];
+            ani_id = ANI_LOOKUP(animblkpains, max_attack_types, tempInt + STA_ATKS - 1);
         }
     }
     else if(stricmp(value, "backblockpainb") == 0)
@@ -13701,7 +13706,7 @@ static animation_id_t translate_ani_id(const char *value, s_model *newchar, s_an
             {
                 tempInt = MAX_ATKS - STA_ATKS + 1;
             }
-            ani_id = animbackblkpains[tempInt + STA_ATKS - 1];
+            ani_id = ANI_LOOKUP(animbackblkpains, max_attack_types, tempInt + STA_ATKS - 1);
         }
     }
     else if(stricmp(value, "duckattack") == 0)
@@ -17792,6 +17797,13 @@ s_model *load_cached_model(char *name, char *owner, char unload)
                     sizeof(alert_buffer)
                 );
 
+                // a number beyond maxfreespecials: load the block without a slot
+                if(freespecial_error && freespecial_recognized && value[11] >= '1' && value[11] <= '9'
+                        && strspn(value + 11, "0123456789") == strlen(value + 11)) {
+                    freespecial_error = NULL;
+                    freespecial_number = 0;
+                }
+
                 if(freespecial_error) {
                     shutdownmessage = freespecial_error;
                     goto lCleanup;
@@ -17903,7 +17915,7 @@ s_model *load_cached_model(char *name, char *owner, char unload)
                 newanim->sync                   = FRAME_NONE;
 
                 if(freespecial_recognized) {
-                    ani_id = animspecials[freespecial_number - 1];
+                    ani_id = ANI_LOOKUP(animspecials, max_freespecials, freespecial_number - 1);
 
                 } else {
                     ani_id = translate_ani_id(value, newchar, newanim);
@@ -17916,7 +17928,16 @@ s_model *load_cached_model(char *name, char *owner, char unload)
                     goto lCleanup;
                 }
 
-                newchar->animation[ani_id] = newanim;
+                if(ani_id >= (animation_id_t)max_animations)
+                {
+                    // no slot; still on the anim list, so it is freed with the model
+                    printf("Warning: animation '%s' in model '%s' is beyond the limits of models.txt; not used\n", value, newchar->name);
+                    ani_id = max_animations + newanim->index; // for @cmd and cancel: a number no entity has
+                }
+                else
+                {
+                    newchar->animation[ani_id] = newanim;
+                }
             }
             break;
             case CMD_MODEL_LOOP:
