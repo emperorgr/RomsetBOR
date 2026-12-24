@@ -67,7 +67,7 @@ Linux x64 and macOS (arm64/x64) packages are BETA builds; see README.md for
 dependencies, the unsigned macOS Right-click -> Open / xattr instructions and
 the Windows-only self-update note. Self-update does not exist on Linux/macOS.
 
-More options: README.md, RELEASE-NOTES-1.0-beta6.md and docs/ROMSETBOR_OPTIONS.md.
+More options: README.md, RELEASE-NOTES-1.0-beta7.md and docs/ROMSETBOR_OPTIONS.md.
 Save states: F5 save, F6 next slot, F7 load (10 slots per game; all 43 builds;
 docs/savestates.md). In the standalone program .pak slots follow pak content (a
 renamed or moved .pak keeps its slots); unpacked folders and ZIP games use

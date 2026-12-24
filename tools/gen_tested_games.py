@@ -286,7 +286,7 @@ def render(data, items, start_map):
     gameplay_passes = sum(1 for r in rows if r["gameplay"] == "Yes")
 
     lines = []
-    lines.append("# Tested games — RomsetBOR 1.0 beta 6")
+    lines.append("# Tested games — RomsetBOR 1.0 beta 7")
     lines.append("")
     lines.append(
         "Compatibility results recorded by RomsetBOR test runs and exported to the "
@@ -296,7 +296,8 @@ def render(data, items, start_map):
     version = data.get("version") or "unknown"
     generated = data.get("generated") or "unknown"
     lines.append(f"- Test-results version: **{version}** (generated {generated})")
-    lines.append("- Release label: **RomsetBOR 1.0 beta 6**")
+    lines.append("- Release label: **RomsetBOR 1.0 beta 7**")
+    lines.append("- The results were recorded with earlier builds; the games were not all run again for beta 7.")
     lines.append("- Columns: game name, pak version from the file name, engine used, gameplay pass, log score, cheats passed.")
     lines.append("")
     lines.append("## Summary")

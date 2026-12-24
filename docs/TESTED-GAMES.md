@@ -1,9 +1,10 @@
-# Tested games — RomsetBOR 1.0 beta 6
+# Tested games — RomsetBOR 1.0 beta 7
 
 Compatibility results recorded by RomsetBOR test runs and exported to the sanitized Romset Studio test-results database. No file paths are included.
 
 - Test-results version: **2026-12-22** (generated 2026-12-22)
-- Release label: **RomsetBOR 1.0 beta 6**
+- Release label: **RomsetBOR 1.0 beta 7**
+- The results were recorded with earlier builds; the games were not all run again for beta 7.
 - Columns: game name, pak version from the file name, engine used, gameplay pass, log score, cheats passed.
 
 ## Summary

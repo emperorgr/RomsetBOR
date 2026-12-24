@@ -3,8 +3,22 @@
 Everything below happened after the FartsBOR fork, newest first within each
 group.
 
-## Unreleased
+## RomsetBOR 1.0 beta 7 (2026-12-24)
 
+* **Version / updater**: release label **1.0 beta 7**, tag `v1.0-beta7`
+  (semver `1.0.0-beta.7`). The self-updater ranks beta 7 newer than beta 6 and
+  never picks a libretro zip or another platform's zip as the program update.
+* **Faster loading of big games**: faster sprite name lookup, sprite clipping
+  and encoding, and a faster memory allocator. All engines.
+* **Crash and freeze fixes**: long save-folder path at start (builds
+  4432-6212); out-of-range values from scripts, models and levels (table
+  indexes, entity types, alpha, numbered animations, sprite numbers, weapon
+  lists); unknown names in `allowselect`; 3711 freeing 65535 or more sprites;
+  builds 7530/7555/7735 accept `@script` before the first animation.
+* **Engine fixes adapted from
+  [gonzalomvp/openbor](https://github.com/gonzalomvp/openbor)** (BSD-3):
+  player projectiles give points to the right player, half a pixel of
+  tolerance at screen edges, and correct draw order and mirror reflections.
 * **Game info after renaming a data folder**: `--extract-info` now extracts the
   game again when its `_Data\<Game>` folder was renamed, so the file no longer
   keeps the old paths. Older caches are only rebuilt if their paths are wrong.
