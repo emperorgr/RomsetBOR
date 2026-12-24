@@ -8,8 +8,17 @@
       [--core ./romsetbor_libretro.so]   ... plus the libretro core option
       [--shots <folder>]          keep screenshots
 
-The program needs an engine without save states, e.g. built with
-ENGINES_EXTRA="4456 6330" or =all. Linux with Xvfb, xdotool, Pillow, ffmpeg.
+The question only comes up when the best engine has no save states. All 43
+engines have them now, so the program tests use a test build in which engine
+4456 has none (never released):
+
+  make -f test/nostate.mk ENGINES_EXTRA="4456 6330" TARGET_NAME=romsetbor_nostate
+  make -f test/nostate.mk ENGINES_EXTRA="4456 6330" TARGET_NAME=romsetbor_nostate standalone
+  python3 test/test_save_question.py --exe ./romsetbor_nostate --core ./romsetbor_nostate_libretro.so
+
+With a normal build, the cases that need the question are reported as skipped.
+--table-exe and --fail-exe builds must be made the same way. Linux with Xvfb,
+xdotool, Pillow, ffmpeg.
 """
 import argparse, struct
 import os
@@ -29,6 +38,9 @@ ARGS = None
 ASKED = "[RomsetBOR] save states question:"
 # SDL_GameControllerButton
 A, B, BACK, START, UP, DOWN = 0, 1, 4, 6, 11, 12
+HAS_STATES = "Save states: "
+NO_STATES = "Save states are not available in this run."
+PROBED = {}     # program path -> does its engine 4456 lack save states
 
 
 class Logic(h.Case):
@@ -60,7 +72,26 @@ class Program(h.Case):
         return h.Run(self, ["--save-dir", self.path("save"), "--video-driver", "sdl", *args, game],
                      exe=exe, env=env)
 
+    def need_engine_without_states(self, exe=None):
+        """Skips unless engine 4456 of `exe` has no save states. It asks the
+        engine (chosen by hand, so the question logic is not involved)."""
+        exe = exe or h.Env.exe
+        if exe not in PROBED:
+            r = h.Run(self, ["--save-dir", self.path("probe"), "--video-driver", "sdl", "--engine", "4456",
+                             self.game(folder="probe_game")], exe=exe)
+            end = time.time() + 60
+            while time.time() < end and r.alive() and HAS_STATES not in r.log() and NO_STATES not in r.log():
+                time.sleep(0.05)
+            log = r.log()
+            r.stop()
+            self.assertTrue(HAS_STATES in log or NO_STATES in log, "cannot tell:\n" + log[-3000:])
+            PROBED[exe] = NO_STATES in log
+        if not PROBED[exe]:
+            self.skipTest("engine 4456 has save states in this build, so the question cannot come up "
+                          "(use the test/nostate.mk build)")
+
     def asked(self, r, timeout=60):
+        self.need_engine_without_states(r.p.args[0])
         self.assertTrue(r.wait_for(ASKED, timeout), "no question:\n" + r.log()[-3000:])
         time.sleep(0.6)     # input from the launch is ignored for 0.4 s
 
@@ -272,6 +303,7 @@ class Program(h.Case):
 
     # -- the setting
     def test_setting_never_and_always(self):
+        self.need_engine_without_states()
         game = self.game()
         self.silent(game, "4456", "--save-state-question", "never")
         cfg = self.write("never.ini", "save_state_question = NEVER\n")
@@ -545,6 +577,7 @@ class Program(h.Case):
                 self.assertEqual(self.answers(), stored)
 
     def test_button_already_held_does_not_answer(self):
+        self.need_engine_without_states()
         r = self.start(self.game(), env={})
         self.assertTrue(r.wait_for(ASKED, 60))
         r.pad("attach 0 gc", "btn 0 0 1", pause=0.0)    # within the first 0.4 s
@@ -692,7 +725,13 @@ class Core(h.Case):
 
         self.assertIn("Engine choice: 4456 (detected)", run("a"))
         self.assertIn("Engine choice: 4456 (detected)", run("b", OPENBOR_PREFER_SAVE_STATES="disabled"))
-        self.assertIn("Engine choice: 4153 (save states)", run("c", OPENBOR_PREFER_SAVE_STATES="enabled"))
+        log = run("c", OPENBOR_PREFER_SAVE_STATES="enabled")
+        first = run("probe", OPENBOR_ENGINE="4456")
+        self.assertTrue(HAS_STATES in first or NO_STATES in first, first[-3000:])
+        if NO_STATES in first:
+            self.assertIn("Engine choice: 4153 (save states)", log)
+        else:       # 4456 has save states itself: the option changes nothing
+            self.assertIn("Engine choice: 4456 (detected)", log)
         self.assertIn("Engine choice: 4456 (user: engine option)",
                       run("d", OPENBOR_PREFER_SAVE_STATES="enabled", OPENBOR_ENGINE="4456"))
 
