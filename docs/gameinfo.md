@@ -201,15 +201,21 @@ romsetbor.exe --extract-info-all --library "<OpenBor root>" --out "<dir>" [--for
 
 Each successful extraction also writes a small hidden metadata file
 `<out>/.gameinfo_cache/<cache_key>.json` containing the pak SHA-256, pak
-size/mtime, `_Data` mtime and OCR counters. On re-run:
+size/mtime, `_Data` mtime, OCR counters and `data_dirs` (a hash of the names
+of the data folders used). On re-run:
 
 - if pak size/mtime are unchanged, its cached SHA-256 is reused (the 71 GB
   library is not re-hashed);
 - if the SHA-256 and the `_Data` mtime match the previous run and the
   `.info.json` exists, extraction is skipped and the cached file is
-  returned (summary shows `"cached":true`).
+  returned (summary shows `"cached":true`);
+- if the data folder was renamed (also only in upper/lower case) or
+  `--data-dir` names a folder with another name, the game is extracted again;
+- a metadata file from an older version has no `data_dirs`. The cached file is
+  kept, and the field added, unless its `_Data/<folder>/` paths name a folder
+  that is no longer used.
 
-Changing any file in `_Data\<Game>` (or the pak bytes) invalidates the
+Changing any file in `_Data\<Game>` (or the pak bytes) also invalidates the
 cache. The `info.json` files themselves are the cache contract: deleting
 one forces re-extraction for that game.
 

@@ -1,6 +1,6 @@
 # Credits
 
-RomsetBOR 1.0 beta 6 is the current public beta release (1.0 beta 5 was skipped) of the Romset Studio
+RomsetBOR 1.0 beta 7 is the current public beta release (1.0 beta 5 was skipped) of the Romset Studio
 multi-engine OpenBOR host fork, published at
 <https://github.com/emperorgr/RomsetBOR>. It would not exist without the
 following projects and people.
@@ -60,7 +60,7 @@ BSD 3-clause licence; the original notice is the first part of `LICENSE`.
 
 RomsetBOR is an independent project. It is not affiliated with or endorsed by
 the OpenBOR Team, Senile Team or the FartsBOR author. "Romset Studio" keeps its
-own version 1.0.0; the **1.0 beta 6** label applies to RomsetBOR only.
+own version 1.0.0; the **1.0 beta 7** label applies to RomsetBOR only.
 
 ## Third-party libraries linked into the release
 

@@ -5,6 +5,9 @@ group.
 
 ## Unreleased
 
+* **Game info after renaming a data folder**: `--extract-info` now extracts the
+  game again when its `_Data\<Game>` folder was renamed, so the file no longer
+  keeps the old paths. Older caches are only rebuilt if their paths are wrong.
 * **8025 / 8025_webm: `translate`, `loadtranslation`, `loadfont`**: script
   functions of a private extension of OpenBOR 4.0 build 8028 that Open Galaxy
   uses; it stopped with "can't find function 'translate'". `loadfont` returns 0

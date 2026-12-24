@@ -5,7 +5,7 @@ supported_extensions = "pak|zip"
 corename = "RomsetBOR"
 license = "BSD"
 permissions = ""
-display_version = "1.0 beta 6 - 3711 / 4153 / 6391 / 7555 / 7735 / 8025 / 8025_webm"
+display_version = "1.0 beta 7 - 3711 / 4153 / 6391 / 7555 / 7735 / 8025 / 8025_webm"
 categories = "Game engine"
 
 # Hardware Information

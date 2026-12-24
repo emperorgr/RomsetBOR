@@ -5518,6 +5518,7 @@ typedef struct
     int ocr_frames;
     int ocr_ok_frames;
     unsigned long long reviewed;    /* gi_reviewed_hash() last applied */
+    unsigned long long data_dirs;   /* g_data_dirs_hash(), 0 = not recorded */
 } g_meta;
 
 typedef struct
@@ -5587,6 +5588,7 @@ static void g_meta_load(const char *path, g_meta *meta)
         if (g_meta_find_str(text, "ocr_frames", tmp, sizeof(tmp))) meta->ocr_frames = atoi(tmp);
         if (g_meta_find_str(text, "ocr_ok_frames", tmp, sizeof(tmp))) meta->ocr_ok_frames = atoi(tmp);
         if (g_meta_find_str(text, "reviewed", tmp, sizeof(tmp))) meta->reviewed = strtoull(tmp, NULL, 10);
+        if (g_meta_find_str(text, "data_dirs", tmp, sizeof(tmp))) meta->data_dirs = strtoull(tmp, NULL, 10);
     }
     free(text);
 }
@@ -5601,8 +5603,70 @@ static int g_meta_write(const char *path, const g_meta *meta)
             meta->ocr_images, meta->ocr_frames, meta->ocr_ok_frames);
     if (meta->reviewed)
         fprintf(f, ",\"reviewed\":%llu", meta->reviewed);
+    if (meta->data_dirs)
+        fprintf(f, ",\"data_dirs\":%llu", meta->data_dirs);
     fputs("}\n", f);
     return fclose(f) == 0;
+}
+
+/* FNV-1a 64 of the data folders in use: their number and their names as the
+ * .info.json paths show them.  A renamed folder keeps its files' times, so
+ * data_mtime alone does not see it. */
+static unsigned long long g_data_dirs_hash(const g_data_root *roots, int count)
+{
+    unsigned long long h = 14695981039346656037ULL;
+    int i;
+    h = (h ^ (unsigned)count) * 1099511628211ULL;
+    for (i = 0; i < count; i++)
+    {
+        const unsigned char *p = (const unsigned char *)roots[i].prefix;
+        do { h = (h ^ *p) * 1099511628211ULL; } while (*p++);
+    }
+    return h ? h : 1;
+}
+
+/* 0 = path is not inside a _Data/<folder>/ (pak entry, file lying directly
+ * in _Data, other folder), 1 = that folder is in use, -1 = it is not. */
+static int g_data_path_state(const char *path, const g_data_root *roots, int count)
+{
+    const char *end;
+    size_t n;
+    int i;
+    if (strncmp(path, "_Data/", 6) != 0) return 0;
+    end = strchr(path + 6, '/');
+    if (!end) return 0;
+    n = (size_t)(end - path);
+    for (i = 0; i < count; i++)
+        if (strlen(roots[i].prefix) == n && !memcmp(roots[i].prefix, path, n))
+            return 1;
+    return -1;
+}
+
+/* For cache files written before "data_dirs" existed: do the _Data paths in
+ * the cached info still name a folder in use?  Images and notes list what was
+ * scanned.  Move sources are only looked at when those say nothing, because
+ * reviewed names carry paths of their own that a rebuild would not change. */
+static int g_cached_paths_ok(const gi_info *info, const g_data_root *roots, int count)
+{
+    int i, j, state, seen = 0;
+    for (i = 0; i < info->image_count; i++)
+    {
+        state = g_data_path_state(info->images[i].file, roots, count);
+        if (state < 0) return 0;
+        seen |= state;
+    }
+    for (i = 0; i < info->note_count; i++)
+    {
+        state = g_data_path_state(info->notes[i].file, roots, count);
+        if (state < 0) return 0;
+        seen |= state;
+    }
+    if (seen) return 1;
+    for (i = 0; i < info->char_count; i++)
+        for (j = 0; j < info->characters[i].move_count; j++)
+            if (g_data_path_state(info->characters[i].moves[j].source_file, roots, count) < 0)
+                return 0;
+    return 1;
 }
 
 static void g_count_info(const gi_info *info, g_result *res)
@@ -5793,7 +5857,7 @@ static int g_extract_game(const char *source_path, const char *out_dir,
     g_source src;
     g_data_root roots[4];
     char reviewed_file[2048];
-    unsigned long long reviewed_hash;
+    unsigned long long reviewed_hash, data_dirs;
     int root_count = 0;
     g_doc_list docs;
     g_img_list images;
@@ -5852,6 +5916,7 @@ static int g_extract_game(const char *source_path, const char *out_dir,
     root_count = g_find_data_roots(abs_src, game, source_is_dir, data_override, roots, 4);
     for (i = 0; i < root_count; i++)
         g_mtime_tree_quick(roots[i].abs_path, &data_mtime);
+    data_dirs = g_data_dirs_hash(roots, root_count);
     if (!(data_override && data_override[0]))
         g_loose_data_mtime(libdir, game, &data_mtime);
 
@@ -5913,11 +5978,15 @@ static int g_extract_game(const char *source_path, const char *out_dir,
     }
 
     if (!force && meta.valid && meta.sha[0] && !strcmp(meta.sha, sha) &&
-        meta.data_mtime == (long long)data_mtime && g_is_file(info_path))
+        meta.data_mtime == (long long)data_mtime &&
+        (!meta.data_dirs || meta.data_dirs == data_dirs) && g_is_file(info_path))
     {
         gi_info loaded;
-        if (gi_load_files(info_path, NULL, &loaded))
+        if (gi_load_files(info_path, NULL, &loaded) &&
+            (meta.data_dirs || g_cached_paths_ok(&loaded, roots, root_count)))
         {
+            int meta_changed = !meta.data_dirs;
+            meta.data_dirs = data_dirs;
             /* reviewed names added or changed since the file was built:
              * apply them to it without reading the game again */
             reviewed_hash = gi_reviewed_hash(sha, reviewed_file);
@@ -5927,11 +5996,13 @@ static int g_extract_game(const char *source_path, const char *out_dir,
                     g_write_info_json(info_path, &loaded))
                 {
                     meta.reviewed = reviewed_hash;
-                    g_meta_write(meta_path, &meta);
+                    meta_changed = 1;
                 }
                 else
                     fprintf(stderr, "extract-info: %s: could not write reviewed names\n", game);
             }
+            if (meta_changed)
+                g_meta_write(meta_path, &meta);
             g_count_info(&loaded, &res);
             res.cached = 1;
             res.ocr_images = meta.ocr_images;
@@ -6185,6 +6256,7 @@ static int g_extract_game(const char *source_path, const char *out_dir,
     meta.pak_size = src_size;
     meta.pak_mtime = (long long)src_mtime;
     meta.data_mtime = (long long)data_mtime;
+    meta.data_dirs = data_dirs;
     meta.ocr_images = res.ocr_images;
     meta.ocr_frames = res.ocr_frames;
     meta.ocr_ok_frames = res.ocr_ok_frames;
