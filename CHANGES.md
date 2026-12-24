@@ -5,6 +5,11 @@ group.
 
 ## Unreleased
 
+* **Old widescreen leftovers in `data/video.txt`**: `scenes`, `backgrounds`,
+  `levels` and `models` lines that name nothing in the game are now ignored (and
+  logged) instead of stopping with "Error loading level list" (Battle Arena
+  Toshinden Origin). Lines that name existing files work as before. All engines;
+  test: `test/test_video_paths.py`.
 * **Gameplay test / auto-capture**: when the normal routine stalls, the test
   player closes the pause menu, searches the level (enemies, exits, jumps,
   other lanes), advances in-level cutscenes and dialogue, and leaves a

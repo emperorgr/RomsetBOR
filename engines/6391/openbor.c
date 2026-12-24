@@ -36759,6 +36759,8 @@ void term_videomodes()
     custModels = NULL;
 }
 
+#include "fb_video_paths.h"
+
 // Load Video Mode from file
 void init_videomodes(int log)
 {
@@ -36914,6 +36916,8 @@ readfile:
         videoMode = 0;
     }
 #endif
+
+    fb_check_video_paths();
 
 VIDEOMODES:
     videomodes.mode    = videoMode;
