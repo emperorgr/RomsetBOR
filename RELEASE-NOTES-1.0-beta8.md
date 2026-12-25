@@ -55,7 +55,7 @@ and check the files you download. Apple Silicon Macs are not in this release.
 
 * Windows x64 standalone: the four editions above loaded, reached a fight and
   reproduced the same picture after saving and loading a state. Orochi Tribes
-  was also played by hand. Five other games on engines 4153, 6391, 7735 and
+  was also played by hand, on an earlier build of this code. Five other games on engines 4153, 6391, 7735 and
   8025 showed the same pictures as beta 7.
 * The automated test player reported "returned to the menu right after the
   fight started" on all four editions. The older `6330` engine gave the same

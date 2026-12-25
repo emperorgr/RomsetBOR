@@ -299,7 +299,7 @@ def main():
             ("v1.0-beta8", "1.0-beta8", False),
             ("v1.0.0-beta.8", "1.0.0-beta.8", False),
             ("v1.0-beta6", "1.0-beta6", False),
-            ("v1.0-beta8", "1.0-beta8", True),
+            ("v1.0-beta9", "1.0-beta9", True),
         ):
             server.set_release(tag, notes, new_zip,
                                sums_body=("%s  %s\n" % (zip_hash, ASSET_NAME)).encode("utf-8"))
