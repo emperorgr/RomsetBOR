@@ -5,7 +5,7 @@ supported_extensions = "pak|zip"
 corename = "RomsetBOR"
 license = "BSD"
 permissions = ""
-display_version = "1.0 beta 7 - 3711 - 8025_webm, 43 builds"
+display_version = "1.0 beta 8 - 3711 - 8025_webm, 44 builds"
 categories = "Game engine"
 
 # Hardware Information
@@ -29,4 +29,4 @@ needs_fullpath = "true"
 disk_control = "false"
 is_experimental = "true"
 
-description = "Full build of RomsetBOR: the seven main OpenBOR releases of the standard core (v3.0 Build 3711, 4153, 6391, v4.0 Build 7555, 7735, 8025 and 8025 with WebM video playback), plus 36 more official builds (4432 to 7530) that can be chosen by hand. The engine is chosen per game among the main ones from the contents of the .pak; any build, main or extra, can be forced with the Engine version core option or a [ob<engine>] tag at the end of the file name, e.g. 'My Game [ob4453].pak'. Load a mod .pak file as content. Settings, high scores and saved games go to <save directory>/OpenBOR/<engine>/. Save states work on Windows x64 and Linux x86_64, for the same build of the core, game, game path, save folder and engine, including during WebM video on 8025_webm (video resumes from the nearest earlier key frame); rewind, run-ahead and netplay are not supported."
+description = "Full build of RomsetBOR: the main engines of the standard core (v3.0 Build 3711, 4153, 6330, 6330-LNS, 6391, v4.0 Build 7555, 7735, 8025 and 8025 with WebM video playback), plus 35 more official builds (4432 to 7530) that can be chosen by hand. The engine is chosen per game among the main ones from the contents of the .pak; any build, main or extra, can be forced with the Engine version core option or a [ob<engine>] tag at the end of the file name, e.g. 'My Game [ob4453].pak'. Load a mod .pak file as content. Settings, high scores and saved games go to <save directory>/OpenBOR/<engine>/. Save states work on Windows x64 and Linux x86_64, for the same build of the core, game, game path, save folder and engine, including during WebM video on 8025_webm (video resumes from the nearest earlier key frame); rewind, run-ahead and netplay are not supported."

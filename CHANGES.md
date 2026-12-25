@@ -3,7 +3,10 @@
 Everything below happened after the FartsBOR fork, newest first within each
 group.
 
-## Unreleased (local, on top of 1.0 beta 7)
+## RomsetBOR 1.0 beta 8 (2026-12-25)
+
+* **Version / updater**: release label **1.0 beta 8**, tag `v1.0-beta8`
+  (semver `1.0.0-beta.8`).
 
 * **Engine 6330 in the standard program** and a new engine **6330-LNS**, built
   from [gonzalomvp/openbor](https://github.com/gonzalomvp/openbor)

@@ -48,7 +48,7 @@ BETA4_ASSETS = [n.replace("beta6", "beta4") for n in BETA6_ASSETS] + [
 ]
 
 
-BETA7_ASSETS = [n.replace("beta6", "beta7") for n in BETA6_ASSETS]
+BETA7_ASSETS = [n.replace("beta6", "beta8") for n in BETA6_ASSETS]
 
 
 def asset_pick_cases():
@@ -57,8 +57,8 @@ def asset_pick_cases():
     lr = "romsetbor-1.0-beta6-libretro-windows-x64.zip"
     other = "romsetbor-1.0-beta6-windows-x64.zip"
     lists = [
-        ("beta7_alias", BETA7_ASSETS + [ASSET_NAME], ASSET_NAME),
-        ("beta7_no_alias", BETA7_ASSETS, BETA7_ASSETS[0]),
+        ("beta8_alias", BETA7_ASSETS + [ASSET_NAME], ASSET_NAME),
+        ("beta8_no_alias", BETA7_ASSETS, BETA7_ASSETS[0]),
         ("beta6_alias", BETA6_ASSETS + [ASSET_NAME], ASSET_NAME),
         ("beta6_no_alias", BETA6_ASSETS, win),
         ("only_libretro", [lr], None),
@@ -290,14 +290,14 @@ def main():
                "on=%r off=%r" % (text(after_on), text(after_off)))
 
         # ---------------------------------------------------------- semver ordering
-        # The installed build is 1.0 beta 7 (tag v1.0-beta7 / semver
-        # 1.0.0-beta.7). It must compare equal to its own tag, treat older
+        # The installed build is 1.0 beta 8 (tag v1.0-beta8 / semver
+        # 1.0.0-beta.8). It must compare equal to its own tag, treat older
         # 1.0 beta 6 (v1.0-beta6) as not newer, and accept a newer beta.
         semver_ok = True
         semver_details = []
         for tag, expected_latest, expect_update in (
-            ("v1.0-beta7", "1.0-beta7", False),
-            ("v1.0.0-beta.7", "1.0.0-beta.7", False),
+            ("v1.0-beta8", "1.0-beta8", False),
+            ("v1.0.0-beta.8", "1.0.0-beta.8", False),
             ("v1.0-beta6", "1.0-beta6", False),
             ("v1.0-beta8", "1.0-beta8", True),
         ):
@@ -310,21 +310,21 @@ def main():
             except Exception:
                 pass
             ok_v = (chk_v.returncode == 0 and pv is not None and
-                    pv.get("installed") == "1.0 beta 7" and
+                    pv.get("installed") == "1.0 beta 8" and
                     pv.get("latest") == expected_latest and
                     pv.get("update_available") is expect_update)
             semver_ok = semver_ok and ok_v
             semver_details.append("%s->%r" % (tag, pv))
-        record("semver_beta7_order", semver_ok, " ".join(semver_details))
+        record("semver_beta8_order", semver_ok, " ".join(semver_details))
 
-        # Directly confirm the updater ranks beta 7 newer than beta 6: an
+        # Directly confirm the updater ranks beta 8 newer than beta 6: an
         # otherwise identical copy reporting installed 1.0 beta 6 must see
-        # v1.0-beta7 as an available update.
-        beta6_bytes = exe_bytes.replace(b"1.0 beta 7", b"1.0 beta 6")
+        # v1.0-beta8 as an available update.
+        beta6_bytes = exe_bytes.replace(b"1.0 beta 8", b"1.0 beta 6")
         beta6_exe = work_root / "installed_beta6.exe"
         beta6_exe.write_bytes(beta6_bytes)
         server.set_release(
-            "v1.0-beta7", notes, new_zip,
+            "v1.0-beta8", notes, new_zip,
             sums_body=("%s  %s\n" % (zip_hash, ASSET_NAME)).encode("utf-8"),
         )
         chk_b6 = run(beta6_exe, ["--check-updates"], env=env_base)
@@ -335,9 +335,9 @@ def main():
             pass
         ok_b6 = (chk_b6.returncode == 0 and pb6 is not None and
                  pb6.get("installed") == "1.0 beta 6" and
-                 pb6.get("latest") == "1.0-beta7" and
+                 pb6.get("latest") == "1.0-beta8" and
                  pb6.get("update_available") is True)
-        record("semver_beta7_newer_than_beta6", ok_b6,
+        record("semver_beta8_newer_than_beta6", ok_b6,
                "installed=%r latest=%r update=%r" % (
                    pb6.get("installed") if pb6 else None,
                    pb6.get("latest") if pb6 else None,
@@ -348,7 +348,7 @@ def main():
         total = 0
         for label, names, expected in asset_pick_cases():
             total += 1
-            server.set_asset_list("v1.0-beta7", names)
+            server.set_asset_list("v1.0-beta8", names)
             res = run(exe, ["--check-updates"], env=env_base)
             out = text(res.stdout) + text(res.stderr)
             try:
@@ -400,7 +400,7 @@ def main():
         except Exception:
             pass
         ok = (chk.returncode == 0 and parsed is not None and
-              parsed.get("installed") == "1.0 beta 7" and
+              parsed.get("installed") == "1.0 beta 8" and
               parsed.get("latest") == "1.1.0-beta" and
               parsed.get("update_available") is True and
               parsed.get("asset") == ASSET_NAME and

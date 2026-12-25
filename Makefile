@@ -333,6 +333,9 @@ $(STANDALONE): $(OBJECTS) $(ENGINE_OBJECTS) $(STANDALONE_OBJECTS)
 	$(CC) $(LDFLAGS) $(STANDALONE_LDFLAGS) $(FB_WRAP_LDFLAGS) -o $@ $(STANDALONE_OBJECTS) $(OBJECTS) $(ENGINE_OBJECTS) $(SDL_LIBS) $(LIBS)
 
 ifeq ($(platform), win)
+# The updater has its own main() and no SDL: keep -Dmain=SDL_main away.
+$(UPDATER_OBJ): SDL_CFLAGS :=
+
 $(UPDATER): $(UPDATER_OBJ)
 	$(CC) $(LDFLAGS) -o $@ $(UPDATER_OBJ) -static -mconsole
 endif

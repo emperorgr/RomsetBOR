@@ -1,4 +1,4 @@
-RomsetBOR 1.0 beta 7 - quick start (Windows x64; Linux/macOS BETA)
+RomsetBOR 1.0 beta 8 - quick start (Windows x64; Linux/macOS BETA)
 ==================================================================
 
 1. Unzip this folder anywhere. Keep the .exe, .dll, .info,
@@ -6,8 +6,8 @@ RomsetBOR 1.0 beta 7 - quick start (Windows x64; Linux/macOS BETA)
 
 2. Run a game:
        romsetbor.exe "C:\Games\My Game\My Game.pak"
-   romsetbor.exe has the 7 main engines. Use romsetbor_full.exe for the same
-   games plus the 36 extra OpenBOR builds.
+   romsetbor.exe has the 9 main engines. Use romsetbor_full.exe for the same
+   games plus the 35 extra OpenBOR builds.
 
 3. The engine is picked automatically (file-name tag, then pak contents).
    Force one with:
@@ -67,8 +67,8 @@ Linux x64 and macOS (arm64/x64) packages are BETA builds; see README.md for
 dependencies, the unsigned macOS Right-click -> Open / xattr instructions and
 the Windows-only self-update note. Self-update does not exist on Linux/macOS.
 
-More options: README.md, RELEASE-NOTES-1.0-beta7.md and docs/ROMSETBOR_OPTIONS.md.
-Save states: F5 save, F6 next slot, F7 load (10 slots per game; all 43 builds;
+More options: README.md, RELEASE-NOTES-1.0-beta8.md and docs/ROMSETBOR_OPTIONS.md.
+Save states: F5 save, F6 next slot, F7 load (10 slots per game; all 44 builds;
 docs/savestates.md). In the standalone program .pak slots follow pak content (a
 renamed or moved .pak keeps its slots); unpacked folders and ZIP games use
 their path (a moved folder starts empty). In RetroArch a state requires the
