@@ -323,6 +323,19 @@ STANDALONE_OBJECTS := \
 	$(OBJDIR)/$(ENGINE_SET)/standalone/hotkeys.o \
 	$(OBJDIR)/$(ENGINE_SET)/standalone/stb_impl.o
 UPDATER_OBJ := $(OBJDIR)/$(ENGINE_SET)/standalone/updater.o
+# Windows x64 standalone: host-only zlib/libpng objects whose code is not
+# referenced by any engine are linked after the engine objects. Their text
+# (0x190 + 0x140 + 0x130 = 0x400 bytes) balances the growth of fb_savestate.o,
+# keeping engine code at the same addresses as the earlier 1.5 GiB build so
+# its save states still load. Other platforms keep the normal link order.
+FB_LAYOUT_AFTER := $(patsubst %.c,$(OBJDIR)/$(ENGINE_SET)/%.o,$(DEPS_DIR)/zlib/compress.c) \
+	$(patsubst %.c,$(OBJDIR)/$(ENGINE_SET)/%.o,$(DEPS_DIR)/zlib/uncompr.c) \
+	$(patsubst %.c,$(OBJDIR)/$(ENGINE_SET)/%.o,$(DEPS_DIR)/libpng/pngwio.c)
+ifeq ($(platform),win)
+   ifneq ($(FB_X86_64),)
+      FB_LAYOUT_COMPAT := 1
+   endif
+endif
 
 $(OBJDIR)/$(ENGINE_SET)/standalone/%.o: standalone/%.c
 	@mkdir -p $(dir $@)
@@ -330,8 +343,13 @@ $(OBJDIR)/$(ENGINE_SET)/standalone/%.o: standalone/%.c
 
 standalone: $(STANDALONE) $(UPDATER)
 
+ifeq ($(FB_LAYOUT_COMPAT),1)
+$(STANDALONE): $(OBJECTS) $(ENGINE_OBJECTS) $(STANDALONE_OBJECTS)
+	$(CC) $(LDFLAGS) $(STANDALONE_LDFLAGS) $(FB_WRAP_LDFLAGS) -o $@ $(STANDALONE_OBJECTS) $(filter-out $(FB_LAYOUT_AFTER),$(OBJECTS)) $(ENGINE_OBJECTS) $(FB_LAYOUT_AFTER) $(SDL_LIBS) $(LIBS)
+else
 $(STANDALONE): $(OBJECTS) $(ENGINE_OBJECTS) $(STANDALONE_OBJECTS)
 	$(CC) $(LDFLAGS) $(STANDALONE_LDFLAGS) $(FB_WRAP_LDFLAGS) -o $@ $(STANDALONE_OBJECTS) $(OBJECTS) $(ENGINE_OBJECTS) $(SDL_LIBS) $(LIBS)
+endif
 
 ifeq ($(platform), win)
 $(UPDATER): $(UPDATER_OBJ)

@@ -35,6 +35,22 @@ cheats and other extras of the main builds are not added.
 
 * Same build only: a state from another build (for example after an update) is
   refused. In-game saves and high scores are not affected.
+* Arena size: the 64-bit standalone programs (`romsetbor.exe`,
+  `romsetbor_full.exe`) reserve up to 4 GiB for the engine arena/heap so large
+  games (for example Final Fight LNS Ultimate v0.4, about 2.2 GiB heap) load.
+  Libretro cores (library builds) and 32-bit targets keep the 1.5 GiB limit.
+  The Windows x64 standalone build keeps the arena base, metadata and engine
+  code/data addresses of the earlier 1.5 GiB build (it links the same engine
+  objects at the same addresses), so save states made with that build still
+  load in the new standalone program. Other platforms keep their normal
+  same-build rule.
+* Size limits are checked before allocating or writing: a slot state's raw
+  image may be at most 3 GiB (zlib's `crc32`/`uncompress` length is a 32-bit
+  `uInt`/`uLong`), and the compressed file may be at most 4 GiB - 1. The file
+  size is read with 64-bit seek/tell functions on Windows and POSIX, so a
+  compressed state over 2 GiB is not truncated. Libretro in-memory states keep
+  the 1.5 GiB arena and the 2 GiB (`0x7fffffff`) zlib output cap; larger
+  requests or oversized states fail with a message instead of truncating.
 * Standalone `.pak` slots are keyed by pak content (size and directory table),
   so a renamed or moved `.pak` keeps its slots. Unpacked folder games and ZIP
   games are keyed by their path instead: a moved folder starts with empty
@@ -177,9 +193,11 @@ as slots but does not touch disk.
   host gets exact writable range boundaries via linker start/stop symbols.
 * Engine allocations (and libpng/libvorbis/zlib/libvpx allocations made while
   the engine coroutine is running) are served from a fixed virtual-address arena
-  (`0x2A000000000`, up to 1.5 GiB) with a custom boundary-tag allocator. Host
-  and SDL allocations outside the engine coroutine keep using the normal libc
-  heap. The libco coroutine stack lives at the start of the same fixed arena.
+  (`0x2A000000000`, up to 4 GiB in 64-bit standalone builds and 1.5 GiB in
+  libretro library builds/32-bit builds) with a custom boundary-tag allocator.
+  Host and SDL allocations outside the engine coroutine keep using the normal
+  libc heap. The libco coroutine stack lives at the start of the same fixed
+  arena.
 * The pointer-rich bytes are restored only when the engine ranges and arena
   match; OS-owned handles (engine log `FILE*`, pak/cache file descriptors and
   every open DIRECT packfile handle) are preserved/reopened from the current

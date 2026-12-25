@@ -9,6 +9,10 @@
  * This file is BSD-3-Clause (see LICENSE).
  */
 
+#if !defined(_WIN32) && !defined(_FILE_OFFSET_BITS)
+#define _FILE_OFFSET_BITS 64
+#endif
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -16,6 +20,14 @@
 #include <errno.h>
 #include <ctype.h>
 #include <sys/stat.h>
+
+#ifdef _WIN32
+#define fb_fseek64(f, off, whence) _fseeki64((f), (off), (whence))
+#define fb_ftell64(f) _ftelli64(f)
+#else
+#define fb_fseek64(f, off, whence) fseeko((f), (off_t)(off), (whence))
+#define fb_ftell64(f) ((int64_t)ftello(f))
+#endif
 
 #ifdef _WIN32
 #include <windows.h>
@@ -51,7 +63,18 @@
 #else
 #define FB_ARENA_BASE ((unsigned char *)(uintptr_t)0x2A000000000ULL)
 #endif
-#define FB_ARENA_MAX      (1536ULL * 1024 * 1024)
+/* 64-bit standalone builds (romsetbor.exe / romsetbor_full.exe) get 4 GiB so
+ * games that need a ~2.2 GiB engine heap load. Libretro cores (shared
+ * libraries) keep the old 1.5 GiB: their in-memory states use zlib uInt and
+ * 0x7fffffff limits and one frontend-allocated buffer. 32-bit targets keep
+ * 1.5 GiB too. */
+#if UINTPTR_MAX > 0xffffffffu
+#define FB_ARENA_MAX_STANDALONE (4096ULL * 1024 * 1024)
+#define FB_ARENA_MAX_LIBRARY    (1536ULL * 1024 * 1024)
+#else
+#define FB_ARENA_MAX_STANDALONE (1536ULL * 1024 * 1024)
+#define FB_ARENA_MAX_LIBRARY    (1536ULL * 1024 * 1024)
+#endif
 #define FB_STACK_RESERVE  (17ULL * 1024 * 1024) /* >= 16 MiB libco stack + slack */
 #define FB_HEAP_START     ((unsigned char *)(FB_ARENA_BASE + FB_STACK_RESERVE))
 #define FB_PAGE_SIZE      4096u
@@ -110,19 +133,30 @@ static void *fb_real_calloc(size_t n, size_t s);
 static void *fb_real_realloc(void *p, size_t n);
 static void  fb_real_free(void *p);
 
+static uint64_t fb_arena_limit_bytes;
+static uint64_t fb_arena_limit(void)
+{
+    if (!fb_arena_limit_bytes)
+        fb_arena_limit_bytes = fb_module_is_library() ? FB_ARENA_MAX_LIBRARY
+                                                      : FB_ARENA_MAX_STANDALONE;
+    return fb_arena_limit_bytes;
+}
+
 void fb_state_arena_init(void)
 {
     if (fb_arena_state == 1 || fb_arena_state == -1)
         return;
     fb_arena_state = -1;
+    {
+    const uint64_t arena_max = fb_arena_limit();
 #if defined(_WIN32)
     {
-        void *p = VirtualAlloc(FB_ARENA_BASE, FB_ARENA_MAX, MEM_RESERVE, PAGE_NOACCESS);
+        void *p = VirtualAlloc(FB_ARENA_BASE, (size_t)arena_max, MEM_RESERVE, PAGE_NOACCESS);
         if (!p || p != (void *)FB_ARENA_BASE)
             return;
         if (!VirtualAlloc(FB_ARENA_BASE, FB_STACK_RESERVE, MEM_COMMIT, PAGE_READWRITE))
         {
-            VirtualFree(FB_ARENA_BASE, FB_ARENA_MAX, MEM_RELEASE);
+            VirtualFree(FB_ARENA_BASE, (size_t)arena_max, MEM_RELEASE);
             return;
         }
         fb_arena_committed = FB_ARENA_BASE + FB_STACK_RESERVE;
@@ -140,19 +174,20 @@ void fb_state_arena_init(void)
 #else
         const int how = MAP_FIXED;
 #endif
-        void *p = mmap(FB_ARENA_BASE, FB_ARENA_MAX, PROT_READ | PROT_WRITE,
+        void *p = mmap(FB_ARENA_BASE, (size_t)arena_max, PROT_READ | PROT_WRITE,
                        MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | how,
                        -1, 0);
         if (p != (void *)FB_ARENA_BASE)
         {
             /* an older kernel takes the address as a mere hint */
             if (p != MAP_FAILED)
-                munmap(p, FB_ARENA_MAX);
+                munmap(p, (size_t)arena_max);
             return;
         }
         fb_arena_committed = FB_ARENA_BASE + FB_STACK_RESERVE;
     }
 #endif
+    }
     memset(FB_ARENA_BASE, 0, FB_STACK_RESERVE);
     fb_arena_brk = FB_HEAP_START;
     fb_arena_last = NULL;
@@ -174,7 +209,7 @@ void fb_state_arena_release(void)
 #if defined(_WIN32)
     VirtualFree(FB_ARENA_BASE, 0, MEM_RELEASE);
 #else
-    munmap(FB_ARENA_BASE, FB_ARENA_MAX);
+    munmap(FB_ARENA_BASE, (size_t)fb_arena_limit());
 #endif
     fb_arena_brk = fb_arena_committed = NULL;
     fb_arena_last = NULL;
@@ -218,7 +253,8 @@ static int fb_arena_commit(unsigned char *to)
 
 static int fb_arena_commit_brk(unsigned char *to)
 {
-    if (to > FB_ARENA_BASE + FB_ARENA_MAX)
+    unsigned char *end = FB_ARENA_BASE + fb_arena_limit();
+    if (to > end)
         return 0;
     if (to > fb_arena_committed)
     {
@@ -229,8 +265,8 @@ static int fb_arena_commit_brk(unsigned char *to)
         if (grow < (4ULL << 20))
             grow = 4ULL << 20;
         target = fb_arena_committed + grow;
-        if (target < fb_arena_committed || target > FB_ARENA_BASE + FB_ARENA_MAX)
-            target = FB_ARENA_BASE + FB_ARENA_MAX;
+        if (target < fb_arena_committed || target > end)
+            target = end;
         if (!fb_arena_commit(target))
             return 0;
     }
@@ -350,7 +386,7 @@ static void *fb_arena_malloc_locked(size_t n)
     uint64_t need, block_total;
     fb_block *b;
 
-    if (n > (uint64_t)FB_ARENA_MAX)
+    if (n > fb_arena_limit())
         return NULL;
     need = fb_block_need(n);
 
@@ -367,7 +403,7 @@ static void *fb_arena_malloc_locked(size_t n)
     }
 
     block_total = need;
-    if ((uint64_t)((unsigned char *)FB_ARENA_BASE + FB_ARENA_MAX - fb_arena_brk) < block_total)
+    if ((uint64_t)((unsigned char *)FB_ARENA_BASE + fb_arena_limit() - fb_arena_brk) < block_total)
     {
         errno = ENOMEM;
         return NULL;
@@ -393,7 +429,7 @@ static int fb_ptr_in_arena(const void *p)
 {
     uintptr_t a = (uintptr_t)p;
     uintptr_t lo = (uintptr_t)FB_ARENA_BASE;
-    uintptr_t hi = (uintptr_t)FB_ARENA_BASE + FB_ARENA_MAX;
+    uintptr_t hi = (uintptr_t)FB_ARENA_BASE + (uintptr_t)fb_arena_limit();
     return a >= lo && a < hi;
 }
 
@@ -749,6 +785,14 @@ typedef struct fb_state_file_header
 } fb_state_file_header;
 #pragma pack(pop)
 
+/* Slot files go through zlib crc32/uncompress, whose length arguments are
+ * uInt/uLong (32-bit on Windows). Keep raw images within 3 GiB and compressed
+ * files within 4 GiB - 1 so nothing is truncated; larger states are refused
+ * with a message instead. */
+#define FB_STATE_FILE_MAX_RAW  (3ULL * 1024 * 1024 * 1024)
+#define FB_STATE_FILE_MAX_COMP 0xffffffffULL
+#define FB_MEM_STATE_MAX       0x7fffffffu
+
 /* Bound engine information. */
 static char     fb_bound_id[16];
 static char     fb_bound_saves_dir[1024];
@@ -1035,7 +1079,8 @@ static int fb_fill_meta(fb_state_meta *meta)
 
 /* Return a malloc'd raw image: meta followed by regions, stack head,
  * stack live slice and heap. */
-static int fb_capture_raw(fb_state_meta *meta_out, unsigned char **raw_out, size_t *len_out)
+static int fb_capture_raw(fb_state_meta *meta_out, unsigned char **raw_out, size_t *len_out,
+                          char *err, size_t err_size)
 {
     fb_state_meta meta;
     unsigned char *raw, *p;
@@ -1043,17 +1088,29 @@ static int fb_capture_raw(fb_state_meta *meta_out, unsigned char **raw_out, size
     uint32_t i;
 
     if (!fb_state_supported())
+    {
+        fb_set_err(err, err_size, "Save states are not supported for this engine");
         return 0;
+    }
     if (!fb_fill_meta(&meta))
+    {
+        fb_set_err(err, err_size, "Could not capture engine state");
         return 0;
+    }
     for (i = 0; i < meta.region_count; i++)
         seg_total += meta.regions[i].size;
     total = sizeof(meta) + seg_total + meta.stack_head_len + meta.stack_live_len + meta.heap_len;
-    if (total > (uint64_t)(3ULL * 1024 * 1024 * 1024))
+    if (total > FB_STATE_FILE_MAX_RAW || total > (uint64_t)(size_t)-1)
+    {
+        fb_set_err(err, err_size, "Engine state is too large to save (over the 3 GiB raw limit)");
         return 0;
+    }
     raw = (unsigned char *)fb_real_malloc((size_t)total);
     if (!raw)
+    {
+        fb_set_err(err, err_size, "Out of memory capturing state");
         return 0;
+    }
     memcpy(raw, &meta, sizeof(meta));
     p = raw + sizeof(meta);
     for (i = 0; i < meta.region_count; i++)
@@ -1134,7 +1191,7 @@ static int fb_apply_meta(const fb_state_meta *meta, const unsigned char *payload
             return -1;
         }
     }
-    if (meta->heap_off != FB_STACK_RESERVE || meta->heap_len > FB_ARENA_MAX - FB_STACK_RESERVE ||
+    if (meta->heap_off != FB_STACK_RESERVE || meta->heap_len > fb_arena_limit() - FB_STACK_RESERVE ||
         meta->arena_used != meta->heap_off + meta->heap_len)
     {
         fb_set_err(err, err_size, "Save state heap layout is invalid");
@@ -1280,15 +1337,22 @@ size_t fb_state_mem_size(void)
             (fb_bound_stack_total ? fb_bound_stack_total : fb_stack_total);
     if (sp > total || total - sp > FB_STACK_RESERVE)
         return 0;
+    if (raw > FB_MEM_STATE_MAX)
+        return 0;
     raw += FB_STACK_HEAD + (total - sp) + fb_state_arena_heap_used();
     /* Room for the image as it is now plus 64 MB, before compression. The
      * image is stored compressed, so the game can grow well beyond that. */
     raw += FB_MEM_HEADROOM;
-    return (size_t)((raw + FB_MEM_ROUND - 1) / FB_MEM_ROUND * FB_MEM_ROUND);
+    raw = (raw + FB_MEM_ROUND - 1) / FB_MEM_ROUND * FB_MEM_ROUND;
+    if (raw > FB_MEM_STATE_MAX || raw > (uint64_t)(size_t)-1)
+        return 0;
+    return (size_t)raw;
 }
 
 static int fb_mem_deflate(z_stream *z, const void *p, uint64_t n, int finish)
 {
+    if (n > 0xffffffffULL)
+        return 0;   /* zlib's avail_in is a uInt */
     z->next_in = (Bytef *)(uintptr_t)p;
     z->avail_in = (uInt)n;
     for (;;)
@@ -1335,6 +1399,12 @@ int fb_state_mem_save(void *data, size_t size, char *err, size_t err_size)
         fb_set_err(err, err_size, "Could not capture engine state");
         return 0;
     }
+    raw_size = sizeof(meta) + meta.stack_head_len + meta.stack_live_len + meta.heap_len;
+    if (raw_size > FB_MEM_STATE_MAX)
+    {
+        fb_set_err(err, err_size, "Engine state is too large for an in-memory save state");
+        return 0;
+    }
     memset(&z, 0, sizeof(z));
     /* Run-length only: several times faster than ordinary level 1 on large
      * games, and frontends compress the state file again themselves. */
@@ -1344,8 +1414,7 @@ int fb_state_mem_save(void *data, size_t size, char *err, size_t err_size)
         return 0;
     }
     z.next_out = (Bytef *)data + sizeof(h);
-    z.avail_out = (uInt)(size - sizeof(h) > 0x7fffffffu ? 0x7fffffffu : size - sizeof(h));
-    raw_size = sizeof(meta) + meta.stack_head_len + meta.stack_live_len + meta.heap_len;
+    z.avail_out = (uInt)(size - sizeof(h) > FB_MEM_STATE_MAX ? FB_MEM_STATE_MAX : size - sizeof(h));
     /* compressed straight from the engine's memory, no copy in between */
     ok = fb_mem_deflate(&z, &meta, sizeof(meta), 0);
     for (i = 0; ok && i < meta.region_count; i++)
@@ -1359,6 +1428,8 @@ int fb_state_mem_save(void *data, size_t size, char *err, size_t err_size)
     memset(&h, 0, sizeof(h));
     h.comp_size = (uint64_t)z.total_out;
     deflateEnd(&z);
+    if (ok && (h.comp_size > FB_MEM_STATE_MAX || raw_size > FB_MEM_STATE_MAX))
+        ok = 0;
     if (!ok)
     {
         char m[128];
@@ -1483,7 +1554,7 @@ int fb_state_mem_load(const void *data, size_t size, char *err, size_t err_size)
                                   "been moved or renamed");
         return 0;
     }
-    if (h.buffer_size != size || h.comp_size > size - sizeof(h) || h.comp_size > 0x7fffffffu)
+    if (h.buffer_size != size || h.comp_size > size - sizeof(h) || h.comp_size > FB_MEM_STATE_MAX)
     {
         fb_set_err(err, err_size, "Save state has the wrong size (cut off or damaged)");
         return 0;
@@ -1493,9 +1564,11 @@ int fb_state_mem_load(const void *data, size_t size, char *err, size_t err_size)
         fb_set_err(err, err_size, "Save state checksum mismatch");
         return 0;
     }
-    if (h.raw_size < sizeof(fb_state_meta) || h.raw_size > FB_ARENA_MAX + (256ULL << 20))
+    if (h.raw_size < sizeof(fb_state_meta) ||
+        h.raw_size > fb_arena_limit() + (256ULL << 20) + sizeof(fb_state_meta) ||
+        h.raw_size > 0xffffffffULL || h.raw_size > (uint64_t)(size_t)-1)
     {
-        fb_set_err(err, err_size, "Save state is corrupt or in an unknown format");
+        fb_set_err(err, err_size, "Save state is corrupt, too large or in an unknown format");
         return 0;
     }
     raw = (unsigned char *)fb_real_malloc((size_t)h.raw_size);
@@ -1523,7 +1596,8 @@ int fb_state_mem_load(const void *data, size_t size, char *err, size_t err_size)
     }
     /* A file the state needs may turn out to be missing after the memory has
      * been replaced; keep what is running now to go back to. */
-    if (fb_state_quiesce(err, err_size) || !fb_capture_raw(NULL, &backup, &backup_len))
+    if (fb_state_quiesce(err, err_size) ||
+        !fb_capture_raw(NULL, &backup, &backup_len, err, err_size))
     {
         fb_real_free(raw);
         if (!err || !err[0])
@@ -1609,12 +1683,21 @@ int fb_state_save_file(const char *path, char *err, size_t err_size)
     }
     if (fb_state_quiesce(err, err_size))
         return 0;
-    if (!fb_capture_raw(&meta, &raw, &raw_len))
+    if (!fb_capture_raw(&meta, &raw, &raw_len, err, err_size))
+        return 0;
+    if (raw_len > (size_t)FB_STATE_FILE_MAX_RAW || raw_len > 0xffffffffu)
     {
-        fb_set_err(err, err_size, "Could not capture engine state");
+        fb_real_free(raw);
+        fb_set_err(err, err_size, "Engine state is too large to save (over the 3 GiB raw limit)");
         return 0;
     }
     comp_len = compressBound((uLong)raw_len);
+    if ((uint64_t)comp_len > FB_STATE_FILE_MAX_COMP || (uint64_t)comp_len > (uint64_t)(size_t)-1)
+    {
+        fb_real_free(raw);
+        fb_set_err(err, err_size, "Engine state is too large to save");
+        return 0;
+    }
     comp = (unsigned char *)fb_real_malloc((size_t)comp_len);
     if (!comp)
     {
@@ -1627,6 +1710,13 @@ int fb_state_save_file(const char *path, char *err, size_t err_size)
         fb_real_free(comp);
         fb_real_free(raw);
         fb_set_err(err, err_size, "State compression failed");
+        return 0;
+    }
+    if ((uint64_t)comp_len > FB_STATE_FILE_MAX_COMP || (uint64_t)comp_len > 0xffffffffu)
+    {
+        fb_real_free(comp);
+        fb_real_free(raw);
+        fb_set_err(err, err_size, "Compressed state is too large to save (> 4 GiB - 1)");
         return 0;
     }
     memset(&fh, 0, sizeof(fh));
@@ -1675,7 +1765,7 @@ int fb_state_load_file(const char *path, char *err, size_t err_size)
     unsigned char *comp = NULL, *raw = NULL;
     uLongf out_len;
     FILE *f;
-    long fsize;
+    int64_t fsize;
     int rc;
 
     if (err && err_size)
@@ -1691,8 +1781,8 @@ int fb_state_load_file(const char *path, char *err, size_t err_size)
         fb_set_err(err, err_size, "Save state slot is empty");
         return 0;
     }
-    if (fseek(f, 0, SEEK_END) != 0 || (fsize = ftell(f)) < (long)sizeof(fh) ||
-        fseek(f, 0, SEEK_SET) != 0 ||
+    if (fb_fseek64(f, 0, SEEK_END) != 0 || (fsize = fb_ftell64(f)) < (int64_t)sizeof(fh) ||
+        fb_fseek64(f, 0, SEEK_SET) != 0 ||
         fread(&fh, 1, sizeof(fh), f) != sizeof(fh))
     {
         fclose(f);
@@ -1726,12 +1816,20 @@ int fb_state_load_file(const char *path, char *err, size_t err_size)
         fb_set_err(err, err_size, "Save state belongs to a different pak file");
         return 0;
     }
-    if (fh.raw_size < sizeof(fb_state_meta) || fh.raw_size > (uint64_t)(3ULL * 1024 * 1024 * 1024) ||
-        fh.comp_size != (uint64_t)(fsize - (long)sizeof(fh)) ||
-        fh.comp_size > (uint64_t)(2ULL * 1024 * 1024 * 1024))
+    if (fh.raw_size < sizeof(fb_state_meta) ||
+        fh.comp_size != (uint64_t)(fsize - (int64_t)sizeof(fh)))
     {
         fclose(f);
         fb_set_err(err, err_size, "Save state file is corrupt");
+        return 0;
+    }
+    if (fh.raw_size > FB_STATE_FILE_MAX_RAW || fh.raw_size > 0xffffffffULL ||
+        fh.raw_size > (uint64_t)(size_t)-1 ||
+        fh.comp_size > FB_STATE_FILE_MAX_COMP || fh.comp_size > 0xffffffffULL ||
+        fh.comp_size > (uint64_t)(size_t)-1)
+    {
+        fclose(f);
+        fb_set_err(err, err_size, "Save state file is too large or uses an unsupported size");
         return 0;
     }
     comp = (unsigned char *)fb_real_malloc((size_t)fh.comp_size);
