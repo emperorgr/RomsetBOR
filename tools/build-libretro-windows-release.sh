@@ -14,7 +14,7 @@ JOBS=$(nproc 2>/dev/null || echo 4)
 # 7 main engines + 43-build full core (both are shipped in the Windows zip).
 rm -f romsetbor_libretro.dll romsetbor_full_libretro.dll
 make -j"$JOBS" platform=win \
-     ENGINES="3711 4153 6391 7555 7735 8025 8025_webm" \
+     ENGINES="3711 4153 6330 6330_lns 6391 7555 7735 8025 8025_webm" \
      TARGET_NAME=romsetbor
 ENGINES_EXTRA=all make -j"$JOBS" platform=win TARGET_NAME=romsetbor_full
 

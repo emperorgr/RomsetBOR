@@ -298,7 +298,10 @@ static int kg_parse_line(char *s, unsigned char fp[KG_FINGERPRINT_LEN],
     while (*s == ' ' || *s == '\t')
         s++;
     for (e = s; *e && *e != ' ' && *e != '\t' && *e != '\r' && *e != '\n'; e++)
-        if (!isalnum((unsigned char)*e) && *e != '_')
+        if (!isalnum((unsigned char)*e) && *e != '_' &&
+            !(*e == '-' && e != s && tolower((unsigned char)e[1]) == 'l' &&
+              tolower((unsigned char)e[2]) == 'n' && tolower((unsigned char)e[3]) == 's' &&
+              (!e[4] || e[4] == ' ' || e[4] == '\t' || e[4] == '\r' || e[4] == '\n')))
             return 0;
     if (e == s || e - s >= 32)
         return 0;

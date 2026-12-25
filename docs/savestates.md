@@ -39,11 +39,7 @@ cheats and other extras of the main builds are not added.
   `romsetbor_full.exe`) reserve up to 4 GiB for the engine arena/heap so large
   games (for example Final Fight LNS Ultimate v0.4, about 2.2 GiB heap) load.
   Libretro cores (library builds) and 32-bit targets keep the 1.5 GiB limit.
-  The Windows x64 standalone build keeps the arena base, metadata and engine
-  code/data addresses of the earlier 1.5 GiB build (it links the same engine
-  objects at the same addresses), so save states made with that build still
-  load in the new standalone program. Other platforms keep their normal
-  same-build rule.
+  As after any rebuild, save states made by an earlier build do not load.
 * Size limits are checked before allocating or writing: a slot state's raw
   image may be at most 3 GiB (zlib's `crc32`/`uncompress` length is a 32-bit
   `uInt`/`uLong`), and the compressed file may be at most 4 GiB - 1. The file

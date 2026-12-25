@@ -22,7 +22,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import test_extra_states as es  # noqa: E402
 
-MAIN = "3711 4153 6391 7555 7735 8025 8025_webm"
+# 6330-LNS is left out: these mods have no player model, which it refuses.
+MAIN = "3711 4153 6330 6391 7555 7735 8025 8025_webm"
 MISSING = ("levels levels2.txt", "models models2.txt",
            "scenes data/scenes2/", "backgrounds data/bgs2/")
 PRESENT = ("levels LEVELS2.TXT", "models Models2.txt",

@@ -53,7 +53,7 @@ jobs:
       - name: Build standalone (7 main engines)
         run: |
           make -j"$(nproc)" platform=unix \
-            ENGINES="3711 4153 6391 7555 7735 8025 8025_webm" \
+            ENGINES="3711 4153 6330 6330_lns 6391 7555 7735 8025 8025_webm" \
             standalone
       - name: Package
         run: |
@@ -93,7 +93,7 @@ jobs:
         run: |
           uname -m
           make -j"$(nproc)" platform=unix \
-            ENGINES="3711 4153 6391 7555 7735 8025 8025_webm" \
+            ENGINES="3711 4153 6330 6330_lns 6391 7555 7735 8025 8025_webm" \
             standalone
           file romsetbor
       - name: Package
@@ -273,7 +273,7 @@ jobs:
           echo "PKG_CONFIG_PATH=$PKG_CONFIG_PATH"
           echo "SDL2_CONFIG=${SDL2_CONFIG:-}"
           make -j"$(sysctl -n hw.ncpu)" platform=osx \
-            ENGINES="3711 4153 6391 7555 7735 8025 8025_webm" \
+            ENGINES="3711 4153 6330 6330_lns 6391 7555 7735 8025 8025_webm" \
             standalone
       - name: Package
         run: |
@@ -331,7 +331,7 @@ jobs:
           set -euo pipefail
           JOBS="$(nproc 2>/dev/null || sysctl -n hw.ncpu)"
           make -j"$JOBS" platform=${{ matrix.make_platform }} \
-            ENGINES="3711 4153 6391 7555 7735 8025 8025_webm"
+            ENGINES="3711 4153 6330 6330_lns 6391 7555 7735 8025 8025_webm"
           ls -lh "${{ matrix.core }}"
           file "${{ matrix.core }}" || true
       - name: Package libretro core
@@ -375,7 +375,7 @@ jobs:
             OBJCOPY="$TC/llvm-objcopy" \
             OBJDUMP="$TC/llvm-objdump" \
             AR="$TC/llvm-ar" \
-            ENGINES="3711 4153 6391 7555 7735 8025 8025_webm"
+            ENGINES="3711 4153 6330 6330_lns 6391 7555 7735 8025 8025_webm"
           ls -lh romsetbor_libretro_android.so
           file romsetbor_libretro_android.so || true
       - name: Package Android libretro core

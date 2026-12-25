@@ -3,6 +3,16 @@
 Everything below happened after the FartsBOR fork, newest first within each
 group.
 
+## Unreleased (local, on top of 1.0 beta 7)
+
+* **Engine 6330 in the standard program** and a new engine **6330-LNS**, built
+  from [gonzalomvp/openbor](https://github.com/gonzalomvp/openbor)
+  `v6330-fflns` (BSD-3), in both programs. `engine=auto` picks 6330-LNS for
+  games that use `selectcol` and for the four LNS entries of the known-game
+  table. It loads select-screen characters partially and reloads them at spawn.
+* **Large games**: the 64-bit standalone arena limit is now 4 GiB. Save states
+  from earlier builds do not load.
+
 ## RomsetBOR 1.0 beta 7 (2026-12-24)
 
 * **Version / updater**: release label **1.0 beta 7**, tag `v1.0-beta7`

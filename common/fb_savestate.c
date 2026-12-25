@@ -95,11 +95,12 @@ typedef struct fb_block
 #define FB_BLOCK_HDR   ((uint64_t)sizeof(fb_block))
 
 /* Free blocks are kept by size: one bin per 16 bytes below FB_SMALL_LIMIT,
- * then 16 equal sub-bins per power of two.  400 bins reach past FB_ARENA_MAX.
+ * then 16 equal sub-bins per power of two.  416 bins reach 4 GiB, the largest
+ * arena.
  * fb_binmap has one bit per non-empty bin. */
 #define FB_SMALL_LIMIT  1024u
 #define FB_SMALL_BINS   (FB_SMALL_LIMIT / 16u)
-#define FB_NBINS        (FB_SMALL_BINS + (31 - 10) * 16)
+#define FB_NBINS        (FB_SMALL_BINS + (32 - 10) * 16)
 #define FB_BINMAP_WORDS ((FB_NBINS + 63) / 64)
 #define FB_OWN_BIN_TRIES 8
 #define FB_LARGE_REQUEST (256u * 1024u)
@@ -349,7 +350,7 @@ static fb_block *fb_free_find(uint64_t need)
     return bin < 0 ? NULL : fb_bins[bin];
 }
 
-/* Block size for a request of n bytes (n <= FB_ARENA_MAX). */
+/* Block size for a request of n bytes (n <= fb_arena_limit()). */
 static uint64_t fb_block_need(size_t n)
 {
     uint64_t need = fb_align16((uint64_t)FB_BLOCK_HDR + (n ? n : 1));
@@ -483,7 +484,7 @@ static int fb_arena_grow_locked(fb_block *b, size_t n)
     uint64_t need;
     fb_block *next;
 
-    if (b->magic != FB_BLOCK_MAGIC || !b->used || n > (uint64_t)FB_ARENA_MAX)
+    if (b->magic != FB_BLOCK_MAGIC || !b->used || n > fb_arena_limit())
         return 0;
     need = fb_block_need(n);
     if (need > b->total)
@@ -492,7 +493,7 @@ static int fb_arena_grow_locked(fb_block *b, size_t n)
         if (b == fb_arena_last)
         {
             uint64_t more = need - b->total;
-            if ((uint64_t)(FB_ARENA_BASE + FB_ARENA_MAX - fb_arena_brk) < more ||
+            if ((uint64_t)(FB_ARENA_BASE + fb_arena_limit() - fb_arena_brk) < more ||
                 !fb_arena_commit_brk(fb_arena_brk + more))
                 return 0;
             b->total = need;

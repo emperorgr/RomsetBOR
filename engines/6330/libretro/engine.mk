@@ -83,3 +83,10 @@ ENGINE_6330_SOURCES := \
 	$(E6330)/libretro/control.c \
 	$(E6330)/libretro/sblaster.c \
 	$(E6330)/libretro/timer.c
+
+# 6330_lns: the LNS team's fork of build 6330 (gonzalomvp/openbor, branch
+# v6330-fflns) with the same libretro layer. Listed to players as "6330-LNS".
+E6330L := $(CORE_DIR)/engines/6330_lns
+ENGINE_6330_lns_NAME    := v3.0 Build 6330 LNS
+ENGINE_6330_lns_FLAGS   := $(subst $(E6330),$(E6330L),$(ENGINE_6330_FLAGS)) -DFB_LNS '-DOB_ENGINE_ID_STR="6330-LNS"'
+ENGINE_6330_lns_SOURCES := $(subst $(E6330),$(E6330L),$(ENGINE_6330_SOURCES))

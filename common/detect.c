@@ -2421,3 +2421,57 @@ int ob_list_characters(const char *path, FILE *out)
     ok = 1;
     return ok ? 0 : 1;
 }
+
+/* ------------------------------------------------------------------------ */
+/* LNS games                                                                */
+/* ------------------------------------------------------------------------ */
+
+/* A line whose first word is `word` (case-insensitive). */
+static int has_command_line(const char *text, const char *word)
+{
+    size_t n = strlen(word);
+    const char *p = text;
+    while (p && *p)
+    {
+        while (*p == ' ' || *p == '\t' || *p == '\r')
+            p++;
+        if (!strncasecmp(p, word, n) && (p[n] == ' ' || p[n] == '\t'))
+            return 1;
+        p = strchr(p, '\n');
+        if (p)
+            p++;
+    }
+    return 0;
+}
+
+int ob_detect_is_lns(const char *path, const char *hint_path)
+{
+    ob_detect_hints hints;
+    detect_source src;
+    int i, count, found = 0;
+
+    ob_detect_collect_hints(path, hint_path ? hint_path : path, &hints);
+    /* a declared build other than 6330 wins over the content */
+    if (hints.override_build ||
+        (hints.name_tag && hints.name_tag != 6330) ||
+        (hints.log_build && hints.log_build != 6330) ||
+        (hints.exe_build && hints.exe_build != 6330))
+        return 0;
+    if (!source_open(&src, path))
+        return 0;
+    count = source_count(&src);
+    for (i = 0; i < count && !found; i++)
+    {
+        const char *name = source_name(&src, i);
+        char *text;
+        if (!name || !ci_strstr(name, "chars") || !ci_ends_with(name, ".txt"))
+            continue;
+        text = source_read(&src, name);
+        if (!text)
+            continue;
+        found = has_command_line(text, "selectcol");
+        free(text);
+    }
+    source_close(&src);
+    return found;
+}

@@ -196,7 +196,7 @@ OBJECTS := $(patsubst %.c,$(OBJDIR)/$(ENGINE_SET)/%.o,$(SOURCES_C))
 # Only engines with save-state glue get per-engine .data/.bss output sections
 # (PE has a 96-section limit; the full build has 43 engines).
 # ---------------------------------------------------------------------------
-FB_STATE_ENGINES := 3711 4153 6330 6391 7555 7735 8025 8025_webm
+FB_STATE_ENGINES := 3711 4153 6330 6330_lns 6391 7555 7735 8025 8025_webm
 # Extra builds with save states. Their .data/.bss are found between two marker
 # objects instead (common/fb_state_mark.c): no more sections are needed.
 FB_STATE_EXTRA_ENGINES := 4432 4453 4456 4574 4580 4583 4596 4624 4626 4642 4665 4682 4696 4742 4750 4905 5134 6119 6175 6187 6196 6212 6223 6238 6258 6271 6276 6291 6297 6315 6325 6384 6385 7142 7530
@@ -323,33 +323,14 @@ STANDALONE_OBJECTS := \
 	$(OBJDIR)/$(ENGINE_SET)/standalone/hotkeys.o \
 	$(OBJDIR)/$(ENGINE_SET)/standalone/stb_impl.o
 UPDATER_OBJ := $(OBJDIR)/$(ENGINE_SET)/standalone/updater.o
-# Windows x64 standalone: host-only zlib/libpng objects whose code is not
-# referenced by any engine are linked after the engine objects. Their text
-# (0x190 + 0x140 + 0x130 = 0x400 bytes) balances the growth of fb_savestate.o,
-# keeping engine code at the same addresses as the earlier 1.5 GiB build so
-# its save states still load. Other platforms keep the normal link order.
-FB_LAYOUT_AFTER := $(patsubst %.c,$(OBJDIR)/$(ENGINE_SET)/%.o,$(DEPS_DIR)/zlib/compress.c) \
-	$(patsubst %.c,$(OBJDIR)/$(ENGINE_SET)/%.o,$(DEPS_DIR)/zlib/uncompr.c) \
-	$(patsubst %.c,$(OBJDIR)/$(ENGINE_SET)/%.o,$(DEPS_DIR)/libpng/pngwio.c)
-ifeq ($(platform),win)
-   ifneq ($(FB_X86_64),)
-      FB_LAYOUT_COMPAT := 1
-   endif
-endif
-
 $(OBJDIR)/$(ENGINE_SET)/standalone/%.o: standalone/%.c
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $(SDL_CFLAGS) -c -o $@ $<
 
 standalone: $(STANDALONE) $(UPDATER)
 
-ifeq ($(FB_LAYOUT_COMPAT),1)
-$(STANDALONE): $(OBJECTS) $(ENGINE_OBJECTS) $(STANDALONE_OBJECTS)
-	$(CC) $(LDFLAGS) $(STANDALONE_LDFLAGS) $(FB_WRAP_LDFLAGS) -o $@ $(STANDALONE_OBJECTS) $(filter-out $(FB_LAYOUT_AFTER),$(OBJECTS)) $(ENGINE_OBJECTS) $(FB_LAYOUT_AFTER) $(SDL_LIBS) $(LIBS)
-else
 $(STANDALONE): $(OBJECTS) $(ENGINE_OBJECTS) $(STANDALONE_OBJECTS)
 	$(CC) $(LDFLAGS) $(STANDALONE_LDFLAGS) $(FB_WRAP_LDFLAGS) -o $@ $(STANDALONE_OBJECTS) $(OBJECTS) $(ENGINE_OBJECTS) $(SDL_LIBS) $(LIBS)
-endif
 
 ifeq ($(platform), win)
 $(UPDATER): $(UPDATER_OBJ)

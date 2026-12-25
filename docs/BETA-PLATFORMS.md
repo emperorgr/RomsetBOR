@@ -30,7 +30,7 @@ The Windows standalone zip also contains the same libretro DLLs; the separate
 `libretro-windows-x64.zip` is a convenience for RetroArch users who only want
 the cores. The 43-build `romsetbor_full` libretro core is built for Windows only
 at present; Linux/macOS/Android libretro packages contain the 7 main engines
-(3711, 4153, 6391, 7555, 7735, 8025, 8025_webm).
+(3711, 4153, 6330, 6330-LNS, 6391, 7555, 7735, 8025, 8025_webm).
 
 ## Raspberry Pi (Linux ARM64) — BETA, untested
 
@@ -188,25 +188,25 @@ Known limitations / what is missing for Android:
   case attach the Windows libretro zip by hand as described above and build
   the Android core locally with the same command as the workflow (`make
   platform=android CC=<ndk>/aarch64-linux-android26-clang OBJCOPY=<ndk>/llvm-objcopy
-  OBJDUMP=<ndk>/llvm-objdump ENGINES="3711 4153 6391 7555 7735 8025 8025_webm"`).
+  OBJDUMP=<ndk>/llvm-objdump ENGINES="3711 4153 6330 6330_lns 6391 7555 7735 8025 8025_webm"`).
 
 ## Building these platforms locally
 
 ```sh
 # Linux x64 / ARM64 standalone (7 main engines)
 make -j"$(nproc)" platform=unix \
-  ENGINES="3711 4153 6391 7555 7735 8025 8025_webm" standalone
+  ENGINES="3711 4153 6330 6330_lns 6391 7555 7735 8025 8025_webm" standalone
 
 # Linux x64 / ARM64 or macOS libretro core
-make -j"$(nproc)" platform=unix ENGINES="3711 4153 6391 7555 7735 8025 8025_webm"
-make -j"$(sysctl -n hw.ncpu)" platform=osx ENGINES="3711 4153 6391 7555 7735 8025 8025_webm"
+make -j"$(nproc)" platform=unix ENGINES="3711 4153 6330 6330_lns 6391 7555 7735 8025 8025_webm"
+make -j"$(sysctl -n hw.ncpu)" platform=osx ENGINES="3711 4153 6330 6330_lns 6391 7555 7735 8025 8025_webm"
 
 # Android arm64-v8a libretro core (NDK r28c, API 26)
 TC="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
 make -j"$(nproc)" platform=android \
   CC="$TC/aarch64-linux-android26-clang" \
   OBJCOPY="$TC/llvm-objcopy" OBJDUMP="$TC/llvm-objdump" AR="$TC/llvm-ar" \
-  ENGINES="3711 4153 6391 7555 7735 8025 8025_webm"
+  ENGINES="3711 4153 6330 6330_lns 6391 7555 7735 8025 8025_webm"
 ```
 
 CI test builds (no release upload):

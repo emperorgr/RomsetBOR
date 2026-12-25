@@ -99,6 +99,11 @@ typedef struct
     int fab_calls;      /* script calls of FAB extensions (fab_*, old sab_*): needs 8025_webm */
 } ob_detect_result;
 
+/* Non-zero when a game (.pak or folder) is made for the LNS fork of build
+ * 6330: a character file uses the LNS-only model command "selectcol", and no
+ * log, executable or engine= hint names another build. */
+int ob_detect_is_lns(const char *path, const char *hint_path);
+
 /* Inspects the .pak and picks the most suitable engine among `ids`
  * (sorted oldest first). */
 void ob_detect_version(const char *pak_path, const int *ids, int count, ob_detect_result *out);

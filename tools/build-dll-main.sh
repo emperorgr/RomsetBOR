@@ -7,5 +7,5 @@ cd "$ROOT"
 JOBS=$(nproc 2>/dev/null || echo 4)
 rm -f romsetbor_libretro.dll
 make -j"$JOBS" platform=win \
-     ENGINES="3711 4153 6391 7555 7735 8025 8025_webm" \
+     ENGINES="3711 4153 6330 6330_lns 6391 7555 7735 8025 8025_webm" \
      TARGET_NAME=romsetbor 2>&1 | tee logs/build-dll-main.log

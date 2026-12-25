@@ -190,10 +190,16 @@ and attached at release time with `tools/attach-release-asset.sh` (see
 
 | Executable / core | Engines |
 |---|---|
-| `romsetbor.exe`, `romsetbor_libretro.dll` | 7 main builds: **3711, 4153, 6391, 7555, 7735, 8025, 8025_webm** |
-| `romsetbor_full.exe`, `romsetbor_full_libretro.dll` | **43 builds**: the same 7 plus 36 extra tagged builds (4432 ... 7530) |
+| `romsetbor.exe`, `romsetbor_libretro.dll` | 9 main builds: **3711, 4153, 6330, 6330-LNS, 6391, 7555, 7735, 8025, 8025_webm** |
+| `romsetbor_full.exe`, `romsetbor_full_libretro.dll` | **44 builds**: the same 9 plus 35 extra tagged builds (4432 ... 7530) |
 
 * **3711** is the oldest build in both executables.
+* **6330-LNS** is the engine changed by the Final Fight LNS team
+  ([gonzalomvp/openbor](https://github.com/gonzalomvp/openbor), branch
+  `v6330-fflns`, BSD 3-clause). `engine=auto` picks it for games that use its
+  `selectcol` model command and are not tagged or logged as another build. Its
+  select screen picks a character with Attack (Start also works under
+  `--auto-start`). `--engine` or `engine=` still overrides the choice.
 * **8025_webm** is build 8025 with WebM/VP8 video playback. Save states work
   during WebM video too (video resumes from the nearest earlier key frame).
 * `engine=auto` scores every build in the executable by design detection. In
@@ -243,7 +249,7 @@ Everything below was added after the FartsBOR fork; see
   from the nearest earlier key frame; rewind history is not recorded while a
   looping video plays).
 * **Save states in the libretro cores (RetroArch)** on Windows x64 and Linux
-  x64 only, all 7 engines in the standard core and all 43 in the full core.
+  x64 only, all 9 engines in the standard core and all 44 in the full core.
   Put the core in RetroArch's `cores/` folder and the new `.info` file in
   RetroArch's `info/` folder. No rewind, run-ahead or netplay in RetroArch
   (and no frontend cheats). Real RetroArch was tested on
@@ -327,8 +333,8 @@ Everything below was added after the FartsBOR fork; see
 
 ### Engine choice, builds and detection
 
-* **Multi-engine selection and 43 builds** — 7 main engines in `romsetbor.exe`
-  and 43 in `romsetbor_full.exe`; automatic scoring from mod contents, `[ob<build>]`
+* **Multi-engine selection and 44 builds** — 9 main engines in `romsetbor.exe`
+  and 44 in `romsetbor_full.exe`; automatic scoring from mod contents, `[ob<build>]`
   file-name tags, explicit `--engine`, `--list-engines`, and `--detect-build` /
   `--detect-build-batch` vocabulary detection with confidence scores.
 * **Engine 6330 support** — used by Final Fight LNS V04.3 and Napalm Hack:
@@ -632,7 +638,7 @@ Build the 7 main engines standalone (bundled zlib/libpng/libogg/libvorbis/libvpx
 are used by default):
 
 ```sh
-make -j"$(nproc)" platform=unix ENGINES="3711 4153 6391 7555 7735 8025 8025_webm" standalone
+make -j"$(nproc)" platform=unix ENGINES="3711 4153 6330 6330_lns 6391 7555 7735 8025 8025_webm" standalone
 # all 43 engines:
 make -j"$(nproc)" platform=unix ENGINES_EXTRA=all TARGET_NAME=romsetbor_full standalone
 ```
@@ -654,7 +660,7 @@ The Windows libretro-only release zip is built locally with
 brew install sdl2
 make -j"$(sysctl -n hw.ncpu)" platform=osx \
      SDL2_CONFIG="$(brew --prefix sdl2)/bin/sdl2-config" \
-     ENGINES="3711 4153 6391 7555 7735 8025 8025_webm" standalone
+     ENGINES="3711 4153 6330 6330_lns 6391 7555 7735 8025 8025_webm" standalone
 ```
 
 `make platform=osx` builds for the host architecture (arm64 on Apple Silicon,

@@ -151,9 +151,9 @@ class Lookup(Base):
         return p
 
     def test_committed_placeholder_table_matches_nothing(self):
-        # The committed table is generated (475 entries), not an empty placeholder.
+        # The committed table is generated (477 entries), not an empty placeholder.
         # Its entries must be sorted; the temporary test paks are not in it.
-        self.assertEqual(self.run_kgt("sorted", exe=self.empty), "475")
+        self.assertEqual(self.run_kgt("sorted", exe=self.empty), "477")
         self.assertEqual(self.run_kgt("find", self.paks[0][0], "-", exe=self.empty), "none")
 
     def test_table_is_sorted_and_every_game_is_found(self):

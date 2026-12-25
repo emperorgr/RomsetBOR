@@ -288,9 +288,27 @@ static int fb_model_has_idle(s_model *m)
     return m && m->animation && m->animation[ANI_IDLE] && m->animation[ANI_IDLE]->numframes > 0;
 }
 
+/* The LNS fork (FB_LNS) has its own cache peek and load_cached_model(). */
+#ifdef FB_LNS
+/* its cache does not record the model type, so read the model file */
+#define FB_PEEKED_PLAYER(i) (model_cache[i].path && \
+    fb_ci_contains(model_cache[i].path, "chars") && \
+    fb_model_file_is_player(model_cache[i].path) && \
+    fb_model_file_assets_ok(model_cache[i].path))
+#define FB_PEEKED_SECRET(i) 0
+#define FB_LOAD_MODEL(name, owner) load_cached_model((name), (owner), 3, false)
+#else
+#define FB_PEEKED_PLAYER(i) (model_cache[i].peeked_player)
+#define FB_PEEKED_SECRET(i) (model_cache[i].peeked_secret)
+#define FB_LOAD_MODEL(name, owner) load_cached_model((name), (owner), 1)
+#endif
+
 #if OB_ENGINE_NUM == 6330
 static int fb_engine_is_deferred(void)
 {
+#ifdef FB_LNS
+    return 1;   /* the LNS engine always loads players when they are chosen */
+#endif
     return fb_compat_profile == OB_PROFILE_FFLNS || ob_profile_for_path(packfile) == OB_PROFILE_FFLNS;
 }
 
@@ -300,7 +318,7 @@ static int fb_cache_entry_is_player(unsigned int i)
         return 0;
     if (model_cache[i].model)
         return model_cache[i].model->type == TYPE_PLAYER;
-    return fb_engine_is_deferred() && model_cache[i].peeked_player;
+    return fb_engine_is_deferred() && FB_PEEKED_PLAYER(i);
 }
 
 static int fb_cache_entry_is_secret(unsigned int i)
@@ -309,7 +327,7 @@ static int fb_cache_entry_is_secret(unsigned int i)
         return 0;
     if (model_cache[i].model)
         return model_cache[i].model->secret;
-    return fb_engine_is_deferred() && model_cache[i].peeked_secret;
+    return fb_engine_is_deferred() && FB_PEEKED_SECRET(i);
 }
 
 static const char *fb_cache_entry_name(unsigned int i)
@@ -376,7 +394,7 @@ static s_model *fb_load_cache_index(unsigned int index, const char *owner)
         return NULL;
     if (!fb_model_file_assets_ok(model_cache[index].path))
         return NULL;
-    m = load_cached_model(model_cache[index].name, (char *)owner, 1);
+    m = FB_LOAD_MODEL(model_cache[index].name, (char *)owner);
     if (!m)
         m = findmodel(model_cache[index].name);
     return m;
@@ -419,7 +437,7 @@ void fb_unlock_secrets_apply(void)
 #if OB_ENGINE_NUM == 6330
             if (fb_engine_is_deferred())
             {
-                if (!model_cache[i].model && model_cache[i].peeked_player)
+                if (!model_cache[i].model && FB_PEEKED_PLAYER(i))
                     model_cache[i].selectable = 1;
                 continue;
             }
@@ -441,7 +459,7 @@ void fb_unlock_secrets_apply(void)
                     model_cache[i].selectable = 0;
                     continue;
                 }
-                load_cached_model(model_cache[i].name, "unlock-secrets", 1);
+                FB_LOAD_MODEL(model_cache[i].name, "unlock-secrets");
             }
         }
     }
@@ -527,7 +545,7 @@ static int fb_random_candidate(unsigned int i)
         return model_cache[i].model->type == TYPE_PLAYER;
 #if OB_ENGINE_NUM == 6330
     if (fb_engine_is_deferred())
-        return model_cache[i].peeked_player;
+        return FB_PEEKED_PLAYER(i);
 #endif
     if (!model_cache[i].path || !fb_ci_contains(model_cache[i].path, "chars"))
         return 0;

@@ -26,7 +26,8 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 from test_extra_states import make_mod  # noqa: E402  (the same test game)
 
-MAIN = "3711 4153 6391 7555 7735 8025 8025_webm".split()
+# 6330-LNS is left out: these mods have no player model, which it refuses.
+MAIN = "3711 4153 6330 6391 7555 7735 8025 8025_webm".split()
 START = 800     # by now the test game is in a level with enemies
 N = 320         # frames compared after a load
 

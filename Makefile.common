@@ -3,7 +3,7 @@
 DEPS_DIR := $(CORE_DIR)/deps
 
 # Engine versions linked into the core (override: make ENGINES="6391 7555")
-ENGINES ?= 3711 4153 6391 7555 7735 8025 8025_webm
+ENGINES ?= 3711 4153 6330 6330_lns 6391 7555 7735 8025 8025_webm
 
 # Extra engines (tools/engines_extra.txt): the other tagged upstream builds,
 # only on request, never auto-detected (make ENGINES_EXTRA="4456 7142" or

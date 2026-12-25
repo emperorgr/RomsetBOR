@@ -103,6 +103,9 @@
 #ifdef HAVE_ENGINE_6330
     { 6330, "6330", 0, 1, ob_engine_6330 },
 #endif
+#ifdef HAVE_ENGINE_6330_lns
+    { 6330, "6330-LNS", 2, 1, ob_engine_6330_lns },
+#endif
 #ifdef HAVE_ENGINE_6384
     { 6384, "6384", 0, 1, ob_engine_6384 },
 #endif
@@ -169,6 +172,7 @@ const ob_engine *ob_engine_6384(void);
 const ob_engine *ob_engine_6385(void);
 const ob_engine *ob_engine_7142(void);
 const ob_engine *ob_engine_7530(void);
+const ob_engine *ob_engine_6330_lns(void);
 #endif
 
 #ifdef OB_ENGINE_ALIASES

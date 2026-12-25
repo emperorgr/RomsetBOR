@@ -340,7 +340,8 @@ static int engine_ok(const char *s)
     size_t n = 0;
     for (; s[n]; n++)
         if (!((s[n] >= '0' && s[n] <= '9') || (s[n] >= 'a' && s[n] <= 'z') ||
-              (s[n] >= 'A' && s[n] <= 'Z') || s[n] == '_'))
+              (s[n] >= 'A' && s[n] <= 'Z') || s[n] == '_' ||
+              (s[n] == '-' && n && (!strcmp(s + n, "-LNS") || !strcmp(s + n, "-lns")))))
             return 0;
     return n < SC_ENGINE_MAX;
 }

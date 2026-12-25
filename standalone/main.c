@@ -4590,6 +4590,10 @@ int main(int argc, char **argv)
             set_option("save_dir", argv[++i]);
         else if (!strcmp(argv[i], "--version") || !strcmp(argv[i], "-v")) {
             printf("RomsetBOR %s - based on OpenBOR\n", ROMSETBOR_VERSION);
+#if defined(HAVE_ENGINE_6330_lns) && defined(GIT_VERSION)
+            /* The release label stays as it is for the updater. */
+            printf("Local build%s: with engine 6330-LNS\n", GIT_VERSION);
+#endif
             return 0;
         }
         else if (!strcmp(argv[i], "--licenses")) {

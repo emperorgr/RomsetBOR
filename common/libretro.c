@@ -80,6 +80,9 @@ static const struct { int id; const char *name; int webm; int extra; engine_acce
 #undef OB_ENGINE_TABLE
 };
 #define MAX_ENGINES 64
+/* value of the table's webm column for a fork of a build (6330-LNS): never
+ * picked by build number, only by name, known game or game content */
+#define ENGINE_VARIANT_LNS 2
 
 /* tag names whose engine is another build (same sources) */
 static const struct { const char *name, *engine; } engine_aliases[] = {
@@ -976,7 +979,8 @@ static int engine_for_build(int id, int want_webm, int allow_extra)
 {
     int i, found = -1;
     for (i = 0; i < NUM_ENGINES; i++)
-        if (engines[i].id == id && (allow_extra || !engines[i].extra))
+        if (engines[i].id == id && (allow_extra || !engines[i].extra) &&
+            engines[i].webm != ENGINE_VARIANT_LNS)
         {
             if (engines[i].webm == want_webm) return i;
             if (found < 0) found = i;
@@ -1155,7 +1159,7 @@ static int save_state_alternative(int primary, const fb_content_result *content,
     /* one candidate per engine: both variants of a build share its rating */
     for (i = 0; i < NUM_ENGINES; i++)
     {
-        if (!allow_extra && engines[i].extra)
+        if ((!allow_extra && engines[i].extra) || engines[i].webm == ENGINE_VARIANT_LNS)
             continue;
         memset(&cand[n], 0, sizeof(cand[n]));
         cand[n].build = engines[i].id;
@@ -1319,6 +1323,9 @@ static int known_game_engine(const char *pak, const char *save_base,
  * Returns 1 on success, 0 if the engine stopped (error message in last_error). */
 static int start_engine(int idx, const char *pak, const char *root_dir, const char *paks_dir, int is_raw_folder)
 {
+    /* the LNS engine loads large rosters: same time limit as the FFLNS games */
+    if (engines[idx].webm == ENGINE_VARIANT_LNS && active_profile == OB_PROFILE_NONE)
+        active_profile = OB_PROFILE_FFLNS;
     static char engine_root[PATH_LEN + 32];
     unsigned t0;
     unsigned long switches = 0;
@@ -1567,6 +1574,7 @@ RETRO_API bool retro_load_game(const struct retro_game_info *game)
     static char save_base[PATH_LEN], root_dir[PATH_LEN], paks_dir[PATH_LEN];
     int order[MAX_ENGINES], cand[MAX_ENGINES], ncand = 0, n = 0, i, forced, first = -1;
     int known = -1, known_failed = 0, save_asked = 0, remembered = -1;
+    int forced_by_content = -1;
     const char *why = "detected";
     ob_detect_result det;
     char msg[600], tag[32];
@@ -1714,6 +1722,15 @@ RETRO_API bool retro_load_game(const struct retro_game_info *game)
     else if (!content.is_folder && !content.from_zip)
         known = known_game_engine(content.path, save_base, root_dir, load_path, content.size);
 
+    /* LNS games not in the table: recognised by their content. An engine=
+     * file next to the game and --auto-legacy come first. */
+    if (forced < 0 && remembered < 0 && known < 0 && !ob_detect_get_legacy() &&
+        (i = engine_by_name("6330-LNS")) >= 0 && ob_detect_is_lns(content.path, content.hint_path))
+    {
+        forced_by_content = i;
+        core_log(RETRO_LOG_INFO, "This game uses LNS model commands.\n");
+    }
+
 choose_engine:
     if (forced >= 0)
         order[n++] = forced;
@@ -1726,6 +1743,11 @@ choose_engine:
     {
         why = "known game";
         order[n++] = known;
+    }
+    else if (forced_by_content >= 0)
+    {
+        why = "LNS game content";
+        order[n++] = forced_by_content;
     }
     else
     {
@@ -1769,7 +1791,7 @@ choose_engine:
      * engine= / file name tag / per-game file / known_games.txt entry), and only
      * once per load. The chosen engine stays next in line if the other one
      * cannot load the game. */
-    if (!save_asked && remembered < 0 && forced < 0 && !tag_path && !(known >= 0 && known_game_from_file))
+    if (!save_asked && remembered < 0 && forced < 0 && forced_by_content < 0 && !tag_path && !(known >= 0 && known_game_from_file))
     {
         int alt = save_state_engine(order[0], &content, root_dir, load_path);
         if (alt == -2)
@@ -1839,6 +1861,15 @@ choose_engine:
         /* The tested engine failed here: carry on exactly as without a table. */
         core_log(RETRO_LOG_WARN, "The known-game engine could not load the game; detecting.\n");
         known = -1;
+        known_failed = 1;
+        n = 0;
+        goto choose_engine;
+    }
+
+    if (forced_by_content >= 0)
+    {
+        core_log(RETRO_LOG_WARN, "The LNS engine could not load the game; detecting.\n");
+        forced_by_content = -1;
         known_failed = 1;
         n = 0;
         goto choose_engine;

@@ -22,7 +22,7 @@ import unicodedata
 
 MAX_DIRECTORY = 32 * 1024 * 1024        # keep equal to KG_MAX_DIRECTORY
 CACHE_VERSION = "RBKG1"
-ENGINE_RE = re.compile(r"^[0-9]{4}(_webm)?$")
+ENGINE_RE = re.compile(r"^[0-9]{4}(_webm|-lns)?$")
 CHUNK = 1024 * 1024
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 

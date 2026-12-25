@@ -586,6 +586,13 @@ static const char fb_licenses_text_data[] =
     "\n"
     "Preset files (`.glslp`) are minimal libretro-format presets for these sources;\n"
     "they are derived from the corresponding upstream presets where applicable.\n"
+    "\n"
+    "## Engine 6330-LNS (engines/6330_lns)\n"
+    "\n"
+    "Built from https://github.com/gonzalomvp/openbor, branch v6330-fflns, the\n"
+    "OpenBOR 6330 fork of the Final Fight LNS team, under the BSD 3-clause licence.\n"
+    "Copyright (c) 2003 Roel van Mastbergen & Senile Team, 2004 OpenBOR Team.\n"
+    "The full text is in engines/6330_lns/LICENSE.\n"
     ;
 
 #endif
