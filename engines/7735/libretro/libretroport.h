@@ -15,6 +15,7 @@
 #include <strings.h>
 
 #include "globals.h"
+#include "fb_saves_engine.h"
 
 #ifndef stricmp
 #define stricmp  strcasecmp

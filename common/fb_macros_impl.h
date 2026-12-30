@@ -206,6 +206,7 @@ typedef struct fb_mj
 {
     int type;
     long long num;
+    int frac;           /* number had a '.' or exponent: not an integer */
     int boolean;
     char *str;
     struct fb_mj **items;
@@ -337,14 +338,17 @@ static char *fb_mj_parse_string(fb_mj_parser *ps)
     while (*ps->p && *ps->p != '"')
     {
         unsigned char c = (unsigned char)*ps->p++;
+        int escaped = 0;
         if (c == '\\')
         {
-            char e = *ps->p++;
+            char e = *ps->p;
             if (!e)
             {
                 ps->error = 1;
                 break;
             }
+            ps->p++;
+            escaped = 1;
             if (e == '"' || e == '\\' || e == '/') c = (unsigned char)e;
             else if (e == 'b') c = '\b';
             else if (e == 'f') c = '\f';
@@ -383,7 +387,7 @@ static char *fb_mj_parse_string(fb_mj_parser *ps)
                 break;
             }
         }
-        if (c < 0x20)
+        if (!escaped && c < 0x20)
         {
             ps->error = 1;
             break;
@@ -523,6 +527,7 @@ static fb_mj *fb_mj_parse_number(fb_mj_parser *ps)
 {
     const char *start = ps->p;
     char *end = NULL;
+    int frac = 0;
     fb_mj *v = fb_mj_new(FB_MJ_NUM);
     if (!v) { ps->error = 1; return NULL; }
     if (*ps->p == '-') ps->p++;
@@ -530,16 +535,19 @@ static fb_mj *fb_mj_parse_number(fb_mj_parser *ps)
     while (isdigit((unsigned char)*ps->p)) ps->p++;
     if (*ps->p == '.')
     {
+        frac = 1;
         ps->p++;
         while (isdigit((unsigned char)*ps->p)) ps->p++;
     }
     if (*ps->p == 'e' || *ps->p == 'E')
     {
+        frac = 1;
         ps->p++;
         if (*ps->p == '+' || *ps->p == '-') ps->p++;
         while (isdigit((unsigned char)*ps->p)) ps->p++;
     }
     v->num = strtoll(start, &end, 10);
+    v->frac = frac;
     return v;
 }
 
@@ -627,6 +635,8 @@ static int fb_mj_int(fb_mj *obj, const char *key, int *out, int *found)
     if (found) *found = 1;
     if (v->type == FB_MJ_NUM)
     {
+        if (v->frac)
+            return 0;
         *out = (int)v->num;
         return 1;
     }
@@ -846,6 +856,28 @@ static int fb_macro_parse_trigger_token(const char *raw, fb_macro_trigger *t)
     return 0;
 }
 
+static int fb_macro_plus_is_key(const char *s, size_t len)
+{
+    /* s[0..len) is the text before a '+': true when it is "key:keypad " or
+     * "k:keypad ", so that the '+' belongs to the key name "keypad +" */
+    static const char kp[] = "keypad ";
+    const char *colon = (const char *)memchr(s, ':', len);
+    size_t pre, j;
+    if (!colon)
+        return 0;
+    pre = (size_t)(colon - s);
+    if (!((pre == 1 && tolower((unsigned char)s[0]) == 'k') ||
+          (pre == 3 && tolower((unsigned char)s[0]) == 'k' &&
+           tolower((unsigned char)s[1]) == 'e' && tolower((unsigned char)s[2]) == 'y')))
+        return 0;
+    if (len - pre - 1 != sizeof(kp) - 1)
+        return 0;
+    for (j = 0; j < sizeof(kp) - 1; j++)
+        if (tolower((unsigned char)colon[1 + j]) != kp[j])
+            return 0;
+    return 1;
+}
+
 static int fb_macro_parse_trigger(const char *text, fb_macro_trigger *t)
 {
     char work[128], part[64];
@@ -861,6 +893,8 @@ static int fb_macro_parse_trigger(const char *text, fb_macro_trigger *t)
     start = 0;
     for (i = 0; i <= n; i++)
     {
+        if (i < n && work[i] == '+' && fb_macro_plus_is_key(work + start, i - start))
+            continue;
         if (i == n || work[i] == '+')
         {
             size_t len = i - start;
@@ -1020,7 +1054,7 @@ static int fb_macro_parse_step_value(fb_mj *v, fb_macro_step *step, int index, i
             if (!wv) wv = fb_mj_get(v, "before");
             if (wv)
             {
-                if (wv->type == FB_MJ_NUM) delay = (int)wv->num;
+                if (wv->type == FB_MJ_NUM && !wv->frac) delay = (int)wv->num;
                 else if (wv->type == FB_MJ_STR && wv->str) delay = atoi(wv->str);
                 else { fb_macro_warn("%s: wait is not an integer", err); return 0; }
             }
@@ -1033,7 +1067,7 @@ static int fb_macro_parse_step_value(fb_mj *v, fb_macro_step *step, int index, i
             if (!fv) fv = fb_mj_get(v, "duration");
             if (fv)
             {
-                if (fv->type == FB_MJ_NUM) hold = (int)fv->num;
+                if (fv->type == FB_MJ_NUM && !fv->frac) hold = (int)fv->num;
                 else if (fv->type == FB_MJ_STR && fv->str) hold = atoi(fv->str);
                 else { fb_macro_warn("%s: frames is not an integer", err); return 0; }
             }
@@ -1807,7 +1841,8 @@ void fb_macros_apply_player(int p, s_player *pl, int playrecmode)
                                  ent->direction ? "right" : "left");
                         fb_macro_log_json(json);
                     }
-                    break;
+                    /* no break: later entries must still refresh prev_down
+                     * (they cannot start while ps->active >= 0) */
                 }
                 else if (fb_macro_test)
                 {

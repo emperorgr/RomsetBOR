@@ -32,7 +32,17 @@ extern int fb_cheat_lives;
 extern int fb_cheat_credits;
 extern int fb_cheat_health;
 extern int fb_cheat_onehit;
+extern int fb_cheat_ammo;
+extern int fb_cheat_stealth;      /* enemies cannot see/target players */
+extern int fb_cheat_invincible;   /* player invulnerable */
+extern int fb_cheat_hidden;       /* player sprite and shadow not drawn */
+extern int fb_cheat_special;      /* player special/MP gauge stays full */
 extern int fb_unlock_secrets;
+extern int fb_lns_game;         /* ob_engine_settings.lns_game */
+/* Called once when an engine has started: with --unlock-secrets on an LNS game
+ * or a game that locks playable characters by clear count,
+ * makes the game's .sav hold the clears its unlocks ask for. */
+void fb_unlock_save_apply(void);
 extern int fb_compat_profile;   /* OB_PROFILE_* from fb_profile.h */
 extern char fb_start_as[64];
 extern char fb_cheat_status[1024];

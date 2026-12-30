@@ -71,14 +71,6 @@ static int has_file(const char *dir, const char *name)
     return 1;
 }
 
-static const char *basename_of(const char *p)
-{
-    const char *b = p, *q;
-    for (q = p; *q; q++)
-        if (*q == '/' || *q == '\\') b = q + 1;
-    return b;
-}
-
 /* ------------------------------------------------------------------------ */
 /* Engine list from the core option ("auto|8025_webm|8025|...|3711")        */
 /* ------------------------------------------------------------------------ */

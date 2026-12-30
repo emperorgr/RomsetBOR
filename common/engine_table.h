@@ -101,10 +101,10 @@
     { 6325, "6325", 0, 1, ob_engine_6325 },
 #endif
 #ifdef HAVE_ENGINE_6330
-    { 6330, "6330", 0, 1, ob_engine_6330 },
+    { 6330, "6330", 0, 0, ob_engine_6330 },
 #endif
 #ifdef HAVE_ENGINE_6330_lns
-    { 6330, "6330-LNS", 2, 1, ob_engine_6330_lns },
+    { 6330, "6330-LNS", 2, 0, ob_engine_6330_lns },
 #endif
 #ifdef HAVE_ENGINE_6384
     { 6384, "6384", 0, 1, ob_engine_6384 },
@@ -136,6 +136,8 @@
 #endif
 
 #ifdef OB_ENGINE_DECLS
+const ob_engine *ob_engine_3711(void);
+const ob_engine *ob_engine_4153(void);
 const ob_engine *ob_engine_4432(void);
 const ob_engine *ob_engine_4453(void);
 const ob_engine *ob_engine_4456(void);
@@ -168,11 +170,16 @@ const ob_engine *ob_engine_6297(void);
 const ob_engine *ob_engine_6315(void);
 const ob_engine *ob_engine_6325(void);
 const ob_engine *ob_engine_6330(void);
+const ob_engine *ob_engine_6330_lns(void);
 const ob_engine *ob_engine_6384(void);
 const ob_engine *ob_engine_6385(void);
+const ob_engine *ob_engine_6391(void);
 const ob_engine *ob_engine_7142(void);
 const ob_engine *ob_engine_7530(void);
-const ob_engine *ob_engine_6330_lns(void);
+const ob_engine *ob_engine_7555(void);
+const ob_engine *ob_engine_7735(void);
+const ob_engine *ob_engine_8025(void);
+const ob_engine *ob_engine_8025_webm(void);
 #endif
 
 #ifdef OB_ENGINE_ALIASES

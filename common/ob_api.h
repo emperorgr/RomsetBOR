@@ -29,6 +29,20 @@ extern "C" {
 #define OB_FEATURE_DIRECT_CHEATS (1u << 6)
 #define OB_FEATURE_UNLOCK_SECRETS (1u << 7)
 #define OB_FEATURE_START_AS      (1u << 8)
+#define OB_FEATURE_RUNTIME_CHEATS (1u << 9)
+#define OB_FEATURE_WEAPON_CHEAT  (1u << 10)
+
+/* Runtime cheat toggles (ob_engine.set_cheats / get_cheats). */
+#define OB_CHEAT_LIVES        (1u << 0)
+#define OB_CHEAT_CREDITS      (1u << 1)
+#define OB_CHEAT_HEALTH       (1u << 2)
+#define OB_CHEAT_ONEHIT       (1u << 3)
+#define OB_CHEAT_AMMO         (1u << 4)
+#define OB_CHEAT_STEALTH      (1u << 5)  /* enemies cannot see/target the player */
+#define OB_CHEAT_INVINCIBLE   (1u << 6)  /* player invulnerable */
+#define OB_CHEAT_HIDDEN       (1u << 7)  /* player sprite and shadow not drawn */
+#define OB_CHEAT_SPECIAL      (1u << 8)  /* player special/MP gauge stays full */
+#define OB_CHEAT_ALL          0x1FFu
 
 /* log levels (same values as enum retro_log_level) */
 #define OB_LOG_DEBUG 0
@@ -84,7 +98,10 @@ typedef struct ob_engine_settings
     int cheat_credits;
     int cheat_health;
     int cheat_onehit;
+    int cheat_ammo;             /* unlimited ammo for player-held weapons */
     int unlock_secrets;         /* expose secret/hidden playable characters */
+    int lns_game;               /* with unlock_secrets: 0 = not an LNS game, 1 = LNS
+                                   game, 2 = made for the Final Fight LNS fork */
     char start_as[64];          /* skip select and start P1 as this model ("" = off) */
     char cheat_status[1024];    /* append JSON state lines here for tests/Romset Studio ("" = off) */
     int compat_profile;         /* OB_PROFILE_* from common/fb_profile.h (0 = normal) */
@@ -164,6 +181,24 @@ typedef struct ob_engine
     void (*state_suspend)(void);
     /* Optional: non-zero while a video that never ends is playing. */
     int (*state_looping_video)(void);
+    /* Runtime cheat toggles (OB_CHEAT_*). Engines that implement them set
+     * OB_FEATURE_RUNTIME_CHEATS; NULL/0 otherwise. */
+    void (*set_cheats)(unsigned int mask);
+    unsigned int (*get_cheats)(void);
+    /* Give-weapon helpers (OB_FEATURE_WEAPON_CHEAT).  weapon_count returns
+     * the number of usable weapon item models for player `port`'s current
+     * character (0 when unavailable); a game with no weapon item models at
+     * all falls back to usable weapons-list forms.  weapon_info fills an
+     * opaque positive token (passed back to weapon_select) and display name
+     * for entry `index`: cleaned item/model name (no weapon-number suffix
+     * unless needed to distinguish duplicate or unnamed entries).
+     * weapon_select applies token (0 = None/default) to player `port` through
+     * the engine item-pickup path; none drops the held weapon.  weapon_selected
+     * returns the active token (0 = None). */
+    int (*weapon_count)(int port);
+    int (*weapon_info)(int port, int index, int *slot, char *name, int name_size);
+    int (*weapon_select)(int port, int slot);
+    int (*weapon_selected)(int port);
 } ob_engine;
 
 const ob_engine *ob_engine_3711(void);

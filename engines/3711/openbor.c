@@ -446,6 +446,7 @@ int                 livescheat          = 0;
 int                 keyscriptrate       = 0;
 int                 creditscheat        = 0;
 int                 healthcheat         = 0;
+int                 ammocheat           = 0;
 int                 showtimeover        = 0;
 int                 sameplayer          = 0;            		// 7-1-2005  flag to determine if players can use the same character
 int                 PLAYER_LIVES        = 3;					// 7-1-2005  default setting for Lives
@@ -11312,9 +11313,15 @@ void ent_set_model(entity * ent, char * modelname, int syncAnim)
 	ent_copy_uninit(ent, &oldmodel);
 	ent_set_colourmap(ent, ent->map);
 
-	if(syncAnim)
+	if(syncAnim && m->animation[ent->animnum] &&
+		m->animation[ent->animnum]->numframes > 0)
 	{
 		ent->animation = m->animation[ent->animnum];
+		if(ent->animpos >= ent->animation->numframes)
+		{
+			ent->animpos = ent->animation->numframes - 1;
+		}
+		if(ent->animpos < 0) ent->animpos = 0;
 	}
 	else
 	{
@@ -13271,6 +13278,7 @@ void update_ents()
 
 void display_ents()
 {
+	int fb_hide_player = 0;
 	unsigned f;
 	int i, z, wall = 0, wall2;
 	entity *e = NULL;
@@ -13296,6 +13304,7 @@ void display_ents()
 		if(ent_list[i] && ent_list[i]->exists)
 		{
 			e = ent_list[i];
+			fb_hide_player = fb_cheat_hidden && (e->modeldata.type & TYPE_PLAYER);
 			if(e->modeldata.hpbarstatus.sizex)
 			{
 				drawenemystatus(e);
@@ -13409,17 +13418,17 @@ void display_ents()
 
 					if(!use_mirror || z > MIRROR_Z) // don't display if behind the mirror
 					{
-						spriteq_add_sprite((int)(e->x - scrx), (int)(e->z-e->a - scry), z, f, drawmethod, sortid);
+						if(!fb_hide_player) spriteq_add_sprite((int)(e->x - scrx), (int)(e->z-e->a - scry), z, f, drawmethod, sortid);
 					}
 
 					can_mirror = (use_mirror && e->z>MIRROR_Z);
 					if(can_mirror)
 					{
-						spriteq_add_sprite((int)(e->x-scrx), (int)((2*MIRROR_Z - e->z)-e->a-scry), 2*PANEL_Z - z , f, drawmethod, ent_list_size*100 - sortid);
+						if(!fb_hide_player) spriteq_add_sprite((int)(e->x-scrx), (int)((2*MIRROR_Z - e->z)-e->a-scry), 2*PANEL_Z - z , f, drawmethod, ent_list_size*100 - sortid);
 					}
 				}//end of if(f<sprites_loaded)
 
-				if(e->modeldata.gfxshadow==1 && f<sprites_loaded)//gfx shadow
+				if(e->modeldata.gfxshadow==1 && f<sprites_loaded && !fb_hide_player)//gfx shadow
 				{
 					useshadow = (e->animation->shadow?e->animation->shadow[e->animpos]:1) && shadowcolor && light[1];
 					//printf("\n %d, %d, %d\n", shadowcolor, light[0], light[1]);
@@ -13503,7 +13512,7 @@ void display_ents()
 						}
 					}//end of gfxshadow
 				}
-				else //plain shadow
+				else if(!fb_hide_player) //plain shadow
 				{
 					useshadow = e->animation->shadow?e->animation->shadow[e->animpos]:e->modeldata.shadow;
 					if(useshadow<0) {useshadow=e->modeldata.shadow;}
@@ -13944,6 +13953,7 @@ entity* block_find_target(int anim, int iDetect){
 	//find the 'nearest' attacking one
 	for(i=0; i<ent_max; i++)
 	{
+        if (fb_cheat_blocks_target(ent_list[i])) continue;
 		if( ent_list[i]->exists && ent_list[i] != self //cant target self
 			&& (ent_list[i]->modeldata.candamage & self->modeldata.type)
 			&& (anim<0||(anim>=0 && check_range(self, ent_list[i], anim)))
@@ -13991,6 +14001,7 @@ entity* normal_find_target(int anim, int iDetect)
 	//find the 'nearest' one
 	for(i=0; i<ent_max; i++)
 	{
+        if (fb_cheat_blocks_target(ent_list[i])) continue;
 		if( ent_list[i]->exists && ent_list[i] != self //cant target self
 			&& (ent_list[i]->modeldata.type & self->modeldata.hostile)
 			&& (anim<0||(anim>=0 && check_range(self, ent_list[i], anim)))
@@ -19254,6 +19265,10 @@ int common_down_anim(entity* ent)
 //ammo count goes down
 void subtract_shot()
 {
+	if(fb_ammo_cheat_enabled() && self && (self->modeldata.type & TYPE_PLAYER))
+	{
+		return;
+	}
 	if(self->weapent && self->weapent->modeldata.shootnum)
 	{
 		self->weapent->modeldata.shootnum--;
@@ -19710,6 +19725,7 @@ entity * homing_find_target(int type){
 	}
 	//find the 'nearest' one
 	for(i=0; i<ent_max; i++){
+        if (fb_cheat_blocks_target(ent_list[i])) continue;
 		if( ent_list[i]->exists && ent_list[i] != self //cant target self
 			&& (ent_list[i]->modeldata.type & type)
 			&& diff(ent_list[i]->x,self->x)+ diff(ent_list[i]->z,self->z) >= min
@@ -21524,6 +21540,8 @@ void startup(){
 	for(i=0; i<MAX_PAL_SIZE/4; i++) neontable[i] = i;
 	if(savedata.logo++ > 10) savedata.logo = 0;
 	savesettings();
+	fb_unlock_save_apply();
+
 	startup_done = 1;
 
 }
@@ -23709,8 +23727,10 @@ void cheatoptions(){    //  LTB 1-13-05 took out sameplayer option
 		else if(!creditscheat) _menutext((selector==6), col1, 3, "Infinite Credits Off");//Enemies don't fall down when you respawn
 		if(healthcheat)        _menutext((selector==7), col1, 4, "Infinite Health On"); // Enemies fall down when you respawn
 		else if(!healthcheat)  _menutext((selector==7), col1, 4, "Infinite Health Off");//Enemies don't fall down when you respawn
+		if(ammocheat)          _menutext((selector==8), col1, 5, "Infinite Ammo On"); // Player weapons never run out of ammo
+		else if(!ammocheat)    _menutext((selector==8), col1, 5, "Infinite Ammo Off");//Player weapons use ammo normally
 
-		_menutextm((selector==8), 6, 0, "Back");
+		_menutextm((selector==9), 6, 0, "Back");
 
 		update((level!=NULL),0);
 
@@ -23726,8 +23746,8 @@ void cheatoptions(){    //  LTB 1-13-05 took out sameplayer option
 			if(SAMPLE_BEEP >= 0) sound_play_sample(SAMPLE_BEEP, 0, savedata.effectvol,savedata.effectvol, 100);
 		}
 
-		if(selector<0) selector = 8;  // 7-1-2005 //13-1-2005 changed to 11
-		if(selector>8) selector = 0;//    7-1-2005 6 changed to 10 //13-1-2005 changed to 11
+		if(selector<0) selector = 9;  // 7-1-2005 //13-1-2005 changed to 11
+		if(selector>9) selector = 0;//    7-1-2005 6 changed to 10 //13-1-2005 changed to 11
 
 #ifdef LIBRETRO
 		/* libretro: gamma and buttons are configured in the frontend */
@@ -23779,6 +23799,10 @@ void cheatoptions(){    //  LTB 1-13-05 took out sameplayer option
 				case 7:
 					if(!healthcheat) healthcheat = 1;
 					else if(healthcheat) healthcheat = 0;
+					break;
+				case 8:
+					if(!ammocheat) ammocheat = 1;
+					else if(ammocheat) ammocheat = 0;
 					break;
 
 				default:

@@ -40,6 +40,14 @@ ifneq ($(GIT_VERSION),)
 endif
 
 CC ?= gcc
+# windres: derived from CC (x86_64-w64-mingw32-gcc[-posix|-win32] -> ...-windres,
+# plain gcc -> windres); pass WINDRES=... to override.
+WINDRES_GUESS := $(patsubst %gcc-posix,%windres,$(patsubst %gcc-win32,%windres,$(patsubst %gcc,%windres,$(CC))))
+ifeq ($(WINDRES_GUESS),$(CC))
+   WINDRES_GUESS := windres
+endif
+# use the prefixed tool only when it exists (MSYS2 often ships only windres)
+WINDRES ?= $(shell if command -v $(WINDRES_GUESS) >/dev/null 2>&1; then echo $(WINDRES_GUESS); else echo windres; fi)
 OBJCOPY ?= objcopy
 OBJDUMP ?= objdump
 LIBS := -lm
@@ -99,6 +107,12 @@ else ifeq ($(platform), win)
    LIBS    += -lpsapi
    FB_WRAP_LDFLAGS := -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=free,--wrap=strdup,--wrap=_strdup
    STANDALONE_LDFLAGS += -Wl,--disable-dynamicbase,--disable-high-entropy-va
+   # libretro DLL only: RetroArch passes UTF-8 paths (common/fb_utf8_wrap.c)
+   FB_UTF8_WRAPPED := fopen open mkdir rmdir unlink remove rename stat _stat64 stat64 stat64i32 __imp__fullpath \
+      getenv opendir readdir closedir __imp__mkdir __imp__rmdir __imp__unlink \
+      __imp__stat64 __imp_CreateDirectoryA __imp_GetFileAttributesExA \
+      __imp_MoveFileExA __imp_GetModuleFileNameA __imp_GetFinalPathNameByHandleA
+   FB_UTF8_LDFLAGS := $(foreach s,$(FB_UTF8_WRAPPED),-Wl,--wrap=$(s))
 else ifeq ($(platform), android)
    # RetroArch Android loads <core>_libretro_android.so. Built with the NDK
    # clang wrapper (for example aarch64-linux-android26-clang) and llvm-objcopy.
@@ -186,6 +200,12 @@ else
       DEFINES += -DOB_BUILD_FLAVOR=\"\ extra\"
    endif
 endif
+# The set's objects (libretro.c's engine table, the save-state base in
+# FB_CORE_BASE, the standalone host) also depend on the main engine list and
+# the platform, which are not in the name above: hash them into the directory
+# too, so a change of TARGET_NAME or ENGINES never reuses stale objects.
+# (The engines' own objects use none of these macros and stay shared.)
+ENGINE_SET := $(ENGINE_SET)-$(shell echo '$(platform) $(FB_CORE_BASE) $(sort $(ENGINES_BUILT))' | md5sum | cut -c1-8)
 
 OBJECTS := $(patsubst %.c,$(OBJDIR)/$(ENGINE_SET)/%.o,$(SOURCES_C))
 
@@ -248,8 +268,12 @@ $(foreach e,$(ENGINES_BUILT),$(eval $(call ENGINE_RULES,$(e))))
 
 all: $(TARGET)
 
-$(TARGET): $(OBJECTS) $(ENGINE_OBJECTS)
-	$(CC) $(fpic) $(SHARED) $(LDFLAGS) $(FB_WRAP_LDFLAGS) -o $@ $(OBJECTS) $(ENGINE_OBJECTS) $(LIBS)
+ifeq ($(platform), win)
+   FB_UTF8_OBJECT := $(OBJDIR)/$(ENGINE_SET)/$(CORE_DIR)/common/fb_utf8_wrap.o
+endif
+
+$(TARGET): $(OBJECTS) $(ENGINE_OBJECTS) $(FB_UTF8_OBJECT)
+	$(CC) $(fpic) $(SHARED) $(LDFLAGS) $(FB_WRAP_LDFLAGS) $(FB_UTF8_LDFLAGS) -o $@ $(OBJECTS) $(ENGINE_OBJECTS) $(FB_UTF8_OBJECT) $(LIBS)
 
 $(OBJDIR)/$(ENGINE_SET)/%.o: %.c
 	@mkdir -p $(dir $@)
@@ -263,10 +287,16 @@ $(OBJDIR)/$(ENGINE_SET)/%.o: %.c
 SDL2_CONFIG ?= sdl2-config
 ifeq ($(platform), win)
    STANDALONE   := $(TARGET_NAME).exe
-   # one .exe: SDL2 and the C runtime linked in; a console program (the
-   # command line options and the messages)
+   # application manifest (UTF-8 active code page) for the standalone exe and
+   # the updater; not linked into the libretro DLL
+   MANIFEST_RES := $(OBJDIR)/$(ENGINE_SET)/standalone/romsetbor_manifest.o
+   # one .exe: SDL2 and the C runtime linked in; Windows GUI subsystem (no
+   # console window).  main.c attaches to the parent terminal for CLI output
+   # when stdout/stderr are not already redirected.
    # (clock_gettime: winpthreads)
-   SDL_LIBS      = $(shell $(SDL2_CONFIG) --static-libs) -static -mconsole -lpthread -lwinhttp
+   # -lopengl32: gl_video.c (listed here, not in LIBS, so a LIBS given on the
+   # command line does not drop it; a repeated -lopengl32 is harmless)
+   SDL_LIBS      = $(shell $(SDL2_CONFIG) --static-libs) -static -mwindows -lpthread -lwinhttp -lopengl32
    UPDATER       := romsetbor-updater.exe
 else
    STANDALONE   := $(TARGET_NAME)
@@ -306,6 +336,7 @@ STANDALONE_OBJECTS := \
 	$(OBJDIR)/$(ENGINE_SET)/standalone/main.o \
 	$(OBJDIR)/$(ENGINE_SET)/standalone/input.o \
 	$(OBJDIR)/$(ENGINE_SET)/standalone/overlay.o \
+	$(OBJDIR)/$(ENGINE_SET)/standalone/menu_theme.o \
 	$(OBJDIR)/$(ENGINE_SET)/standalone/gc_db.o \
 	$(OBJDIR)/$(ENGINE_SET)/standalone/gl_video.o \
 	$(OBJDIR)/$(ENGINE_SET)/standalone/image_io.o \
@@ -329,15 +360,19 @@ $(OBJDIR)/$(ENGINE_SET)/standalone/%.o: standalone/%.c
 
 standalone: $(STANDALONE) $(UPDATER)
 
-$(STANDALONE): $(OBJECTS) $(ENGINE_OBJECTS) $(STANDALONE_OBJECTS)
-	$(CC) $(LDFLAGS) $(STANDALONE_LDFLAGS) $(FB_WRAP_LDFLAGS) -o $@ $(STANDALONE_OBJECTS) $(OBJECTS) $(ENGINE_OBJECTS) $(SDL_LIBS) $(LIBS)
+$(STANDALONE): $(OBJECTS) $(ENGINE_OBJECTS) $(STANDALONE_OBJECTS) $(MANIFEST_RES)
+	$(CC) $(LDFLAGS) $(STANDALONE_LDFLAGS) $(FB_WRAP_LDFLAGS) -o $@ $(STANDALONE_OBJECTS) $(MANIFEST_RES) $(OBJECTS) $(ENGINE_OBJECTS) $(SDL_LIBS) $(LIBS)
 
 ifeq ($(platform), win)
 # The updater has its own main() and no SDL: keep -Dmain=SDL_main away.
 $(UPDATER_OBJ): SDL_CFLAGS :=
 
-$(UPDATER): $(UPDATER_OBJ)
-	$(CC) $(LDFLAGS) -o $@ $(UPDATER_OBJ) -static -mconsole
+$(UPDATER): $(UPDATER_OBJ) $(MANIFEST_RES)
+	$(CC) $(LDFLAGS) -o $@ $(UPDATER_OBJ) $(MANIFEST_RES) -static -mconsole
+
+$(MANIFEST_RES): standalone/romsetbor.rc standalone/romsetbor.manifest
+	@mkdir -p $(dir $@)
+	$(WINDRES) -I standalone -i standalone/romsetbor.rc -O coff -o $@
 endif
 
 -include $(STANDALONE_OBJECTS:.o=.d) $(UPDATER_OBJ:.o=.d)

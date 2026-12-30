@@ -135,7 +135,7 @@ static int pak_open(asset_source *src, const char *path)
     }
     start = (unsigned int)tail[0] | ((unsigned int)tail[1] << 8) |
             ((unsigned int)tail[2] << 16) | ((unsigned int)tail[3] << 24);
-    if (start < 8 || (long)start >= size - 4)
+    if (start < 8 || (long long)start >= (long long)size - 4)
     {
         fclose(f);
         return 0;
@@ -145,7 +145,7 @@ static int pak_open(asset_source *src, const char *path)
     src->size = size;
     pos = 0;
     fseek(f, start, SEEK_SET);
-    while ((long)start + (long)pos + 12 < size - 4)
+    while ((long long)start + (long long)pos + 12 < (long long)size - 4)
     {
         unsigned char hdr[12];
         unsigned int len, off, dlen, name_len;
@@ -158,7 +158,7 @@ static int pak_open(asset_source *src, const char *path)
               ((unsigned int)hdr[6] << 16) | ((unsigned int)hdr[7] << 24);
         dlen = (unsigned int)hdr[8] | ((unsigned int)hdr[9] << 8) |
                ((unsigned int)hdr[10] << 16) | ((unsigned int)hdr[11] << 24);
-        if (len <= 12 || len > 4096 || off + dlen > start)
+        if (len <= 12 || len > 4096 || (unsigned long long)off + dlen > (unsigned long long)start)
             break;
         name_len = len - 12;
         if (name_len >= sizeof(name))
@@ -177,7 +177,6 @@ static int pak_open(asset_source *src, const char *path)
 static void scan_folder(asset_source *src, const char *root, const char *rel)
 {
     char pattern[1200];
-    char sub[1200];
     WIN32_FIND_DATAA fd;
     HANDLE h;
     snprintf(pattern, sizeof(pattern), "%s\\*", root);
@@ -198,12 +197,6 @@ static void scan_folder(asset_source *src, const char *root, const char *rel)
             source_add(src, child, full, 0, (unsigned int)fd.nFileSizeLow);
     } while (FindNextFileA(h, &fd));
     FindClose(h);
-    (void)sub;
-}
-#else
-static void scan_folder(asset_source *src, const char *root, const char *rel)
-{
-    (void)src; (void)root; (void)rel;
 }
 #endif
 

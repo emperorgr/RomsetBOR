@@ -1,7 +1,145 @@
+# Changes
+
+## RomsetBOR 1.0 beta 9 published (2026-12-30)
+
+The entries below down to "RomsetBOR 1.0 beta 9 (2026-12-26)" are part of the
+published beta 9.
+
+### Fixes from the code audit
+
+* Saves: safer backups and save-info writes, ".." rejected in save paths, and
+  saves written to the normal `Saves` folder while the game folder was not
+  writable are copied back later (existing files are backed up first).
+* Self-update: no redirect from https to http, new files are rolled back on
+  failure, stricter file-name checks.
+* Fixes in save-state loading, key bindings, macro escapes, shader loading,
+  menu restart, weapon retry, detection, game database, cheats and build rules.
+* Windows programs use UTF-8 paths (Windows 10 1903 and newer); the Windows
+  libretro cores redirect file functions to the Unicode ones.
+* Removing an older document file of a loose-file game is now noticed.
+
+## Infinite special gauge and Give weapon (unreleased)
+
+* **Infinite special gauge** in the F1 Cheats tab for all 9 main engines,
+  plus `--cheat-special` / `cheat_special=on` and the `special` runtime-cheat
+  token. It keeps player MP at the model maximum every update, covering
+  AvP's special gauge (entity MP spent by `energycost`/`mponly` and script
+  `changeentityproperty(...,"mp",...)`), other engine MP/energy costs, and
+  the native Infinite Energy bit on 7555/7735/8025.
+* **Give weapon** in the F1 Cheats tab: Left/Right cycles None plus the
+  current character's usable weapon item models. The list is built from the
+  game's real pickup models (`type item`, `subtype weapon`, `weapnum N`), shows
+  the cleaned item display name (e.g. `Knife`; underscores become spaces, words
+  capitalised; weapon/slot numbers are not appended normally, only as a minimal
+  distinguisher for duplicate names or unnamed models), and only includes items whose weapon-list
+  slot exists for the current character (loaded or lazily loadable models;
+  items that the engine would consume as health/score/ammo pickups are
+  skipped; the target model must differ from the character's base form and
+  must not consist only of empty attack-animation stubs, excluding
+  same-looking forms and empty/vehicle alternate forms that would silently
+  no-op or crash).
+  Enter gives the chosen item to player 1 through the engine pickup
+  path: the item is spawned at the player, its pickup script runs, and the
+  engine's `didfind_item()` drops the old weapon, sets `weapent`, switches the
+  model through `set_weapon`, and applies ammo/limited-use state (`shootnum`
+  on older engines, `use_count` on 7555+). Choosing None drops the held weapon
+  and restores the default model. Weapon-list model switching is kept only as
+  a fallback when a game defines no weapon item models at all; when the game
+  has weapon items but the character cannot use any of them, the row shows
+  "No usable weapons" and Enter reports the same. Character or level changes
+  clear the gift, death waits for the respawned player and reapplies the same
+  character's choice, and all paths avoid dead/missing entities without
+  crashing.
+* **3711 model-switch crash fix for Night Slashers X 2021-09-15.** The 3711
+  `ent_set_model()` sync-animation path now checks that the target model has a
+  usable animation for the current `animnum` and clamps `animpos` to the new
+  animation's frame count (the guard/clamp already present in 4153+). This
+  prevents a drawmethod out-of-bounds crash when a weapon pickup/model switch
+  enters a form whose current animation is shorter (reproduced with Night
+  Slashers X 2021-09-15 on 3711 when switching to the axe form while idle).
+  All 7 listed weapon items and the F1 menu path were verified on that copy
+  through runtime engine state only; no locked pak was unpacked or modified.
+* `--cheat-status` now also records `mp`, `max_mp`, `cheat_special`,
+  `weapon_slot`, `weapon_model`, `weapon_item`, `weapon_index`, `weapent` and
+  `weapon_ammo`.
+
+## 6330-LNS synthetic mod crash and in-game unlimited ammo (unreleased)
+
+* **6330-LNS synthetic mod access violation fixed.** Quick loading kept only
+  `select`/`waiting` animations; a player model with neither (such as the
+  synthetic gameplay-test mod) was loaded with no animations and the select
+  screen entity dereferenced a NULL animation in the `check_edge` gravity
+  update. Models without those animations now load in full; real LNS
+  models with `select`/`waiting` still use quick loading. The LNS select screen
+  also accepts Start for automated runs, so the gameplay test leaves the select
+  screen and reaches the level.
+* **Infinite Ammo in the in-game cheat menu** for all 9 main engines, alongside
+  Infinite Lives, Credits and Health. It shares the same engine state as the
+  other menu cheats; `--cheat-ammo` and `cheat_ammo=on` are unchanged. The
+  7555/7735/8025 `global_config_cheats` values also accept `ammo_active` and
+  `ammo_menu`.
+
+## Game database lookup (unreleased)
+* `romsetbor_gamedb.txt` beside the program or libretro core recognises games
+  from the game database by total size and full SHA-256 (split paks by the
+  concatenated part digests), after the known-game table and before LNS and
+  normal detection. The log says `Game recognised: <name> (game database,
+  engine <id>)`.
+* Hashes are cached in the save folder by path, size and modification time;
+  files over 500 MB log a line before hashing.
+* `tools/gen_game_lookup.py` builds the lookup file from the game database
+  atomically, keeping only entries with a Working engine present in
+  `engine_table.h` (including alternate fingerprints).
+* `--no-known-games` / `known_games=off` disables it too. A remembered
+  save-states answer now wins over `known_games.txt` as well as the built-in
+  table, matching the documented precedence.
+
 # Changes in RomsetBOR
 
 Everything below happened after the FartsBOR fork, newest first within each
 group.
+
+## Saves beside the game (unreleased)
+
+* **`--saves-with-game`** (also `saves_with_game=on` in `romsetbor.ini`, off
+  by default, standalone program only): when a game is a loose `.pak` (also a
+  split `.pak` + `.pak.001`), the engine's per-game files are kept next to the
+  pak and named after it (`My Game.pak` gives `My Game.sav`, `My Game.hi`,
+  `My Game.cfg`, script saves and `My Game.state_slot_01.rbst`). Shared
+  settings, controls, logs, caches, captures and `default.cfg` stay in the
+  normal `OpenBOR/<engine>/` folders.
+* On first use, a file that does not exist next to the game but does exist in
+  the normal `Saves` folder for the current engine is copied beside the game.
+  Nothing in the normal folder is moved or deleted, and an existing file
+  beside the game is never overwritten by the copy. If the game folder is not
+  writable, saves fall back to the normal `Saves` folder and one line is
+  logged.
+* `My Game.saveinfo` records the engine that wrote the files. If another
+  engine starts the game, its existing save files are first copied to
+  `<file>.<old engine>.bak` (an already existing `.bak` is never overwritten),
+  the record is updated, a line is logged and a short on-screen notice is
+  shown. Folders, ZIP games and the libretro cores keep the normal behaviour.
+  Capture, gameplay-test and macro-test runs write nothing next to the game.
+
+## RomsetBOR 1.0 beta 9 (2026-12-26)
+
+* **Version / updater**: release label **1.0 beta 9**, tag `v1.0-beta9`
+  (semver `1.0.0-beta.9`). Save states from earlier builds do not load.
+* `--extract-info` reads the split LNS pak (version `0x00010100`, `.pak` +
+  `.pak.001`). An info file written by hand (empty `pak_sha256`) is never
+  overwritten.
+
+* `--unlock-secrets` on an LNS game now writes what the game's own unlocks ask
+  for into its `.sav` when the engine starts: the file is created if missing,
+  otherwise only the clear count is raised (never lowered) after a copy to
+  `.sav.bak` (`.bak2`, ...; earlier copies are kept). Capture runs write
+  nothing (they raise the count in memory only). Standalone program only; the libretro cores have no such option.
+* The Final Fight LNS games on the 6330 engines no longer stall with
+  `--unlock-secrets` (every model file was read again each frame).
+* A split Final Fight LNS pak (`.pak` + `.pak.001`) loads.
+* `--unlock-secrets` also writes the save for other games whose playable
+  characters are locked by the clear count. Games that lock only modes, enemies
+  or nothing get no save, as before. A save of another version is left alone.
 
 ## RomsetBOR 1.0 beta 8 (2026-12-25)
 

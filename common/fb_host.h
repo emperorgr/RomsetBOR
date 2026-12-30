@@ -6,8 +6,25 @@
 #ifndef FB_HOST_H
 #define FB_HOST_H
 
+#include <stddef.h>
 #include <stdint.h>
 #include "fb_state.h"
+#include "ob_api.h"
+
+/* Runtime cheat toggle bits, shared with ob_engine.set_cheats/get_cheats. */
+#define FB_CHEAT_LIVES        OB_CHEAT_LIVES
+#define FB_CHEAT_CREDITS      OB_CHEAT_CREDITS
+#define FB_CHEAT_HEALTH       OB_CHEAT_HEALTH
+#define FB_CHEAT_ONEHIT       OB_CHEAT_ONEHIT
+#define FB_CHEAT_AMMO         OB_CHEAT_AMMO
+#define FB_CHEAT_STEALTH      OB_CHEAT_STEALTH    /* enemies cannot see/target the player */
+#define FB_CHEAT_INVINCIBLE   OB_CHEAT_INVINCIBLE /* player invulnerable */
+#define FB_CHEAT_HIDDEN       OB_CHEAT_HIDDEN     /* player sprite and shadow not drawn */
+#define FB_CHEAT_SPECIAL      OB_CHEAT_SPECIAL    /* player special/MP gauge stays full */
+#define FB_CHEAT_ALL          OB_CHEAT_ALL
+
+/* fartsbor_engine_features() is provided by this core. */
+#define FB_HAVE_ENGINE_FEATURES 1
 
 #ifdef __cplusplus
 extern "C" {
@@ -22,6 +39,9 @@ int fartsbor_engine_loading(void);
 
 /* Engine id ("7735") or "-" before an engine is started. */
 const char *fartsbor_engine_id(void);
+
+/* Feature bits (OB_FEATURE_*) of the loaded engine, or 0 before one starts. */
+unsigned fartsbor_engine_features(void);
 
 /* Current character's com/freespecial/cancel definitions for one player.
  * Returns bytes written, or 0 when this engine build cannot provide them. */
@@ -61,6 +81,8 @@ typedef struct fb_gameplay_options
     int cheat_credits;
     int cheat_health;
     int cheat_onehit;
+    int cheat_ammo;
+    int cheat_special;          /* keep player MP/special gauge full */
     int unlock_secrets;
     char start_as[64];
     char cheat_status[1024];        /* append JSON state lines (empty = off) */
@@ -72,6 +94,10 @@ typedef struct fb_gameplay_options
 } fb_gameplay_options;
 
 void fartsbor_set_gameplay_options(const fb_gameplay_options *options);
+
+/* Standalone option --saves-with-game (saves_with_game= in romsetbor.ini).
+ * Off by default; the libretro core never calls this. */
+void fartsbor_set_saves_with_game(int enabled);
 
 /* The "save states question" (docs/save-question.md).
  *
@@ -124,6 +150,22 @@ void fartsbor_force_gameover(void);
  * navigation while a capture run is in progress. */
 void fartsbor_set_auto_start(int enabled);
 void fartsbor_set_bot_mode(int mode); /* automatic test player only */
+
+/* Runtime gameplay cheats: live while a game runs, remembered across save
+ * state loads. Returned/accepted mask uses the FB_CHEAT_* bits above. */
+unsigned int fartsbor_get_cheats(void);
+void fartsbor_set_cheats(unsigned int mask);
+int fartsbor_get_cheat(unsigned int cheat);
+void fartsbor_set_cheat(unsigned int cheat, int enabled);
+
+/* Give-weapon helpers for the F1 Cheats tab.  Port is 0-based (player 1 = 0).
+ * weapon_count/info describe the current character's usable weapons list
+ * entries; weapon_select applies slot (0 = None) live.  All return 0 when the
+ * loaded engine or game has no weapon support. */
+int fartsbor_weapon_count(int port);
+int fartsbor_weapon_info(int port, int index, int *slot, char *name, int name_size);
+int fartsbor_weapon_select(int port, int slot);
+int fartsbor_weapon_selected(int port);
 
 #ifdef __cplusplus
 }

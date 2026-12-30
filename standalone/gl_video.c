@@ -18,6 +18,8 @@
 #include <strings.h>
 #include <ctype.h>
 #include <math.h>
+#include <dirent.h>
+#include <sys/stat.h>
 
 #include "SDL_opengl.h"
 #include "gl_video.h"
@@ -28,6 +30,7 @@
 #define MAX_PARAMS 128
 #define MAX_UNIFORMS 192
 #define MAX_KV 512
+#define MAX_EXT_SHADERS 512
 
 typedef struct
 {
@@ -61,8 +64,18 @@ typedef struct
 typedef struct
 {
     char name[64];
-    float value;
+    char label[96];
+    float value;            /* default from #pragma parameter, or an override */
+    float min, max, step;
+    int has_range;
 } glv_param;
+
+typedef struct
+{
+    char name[128];         /* file name without ".glsl"/".glslp"; "folder/name" one level down */
+    char path[1200];
+    int is_preset;          /* 1: a .glslp preset, loaded through gl_video_set_preset */
+} glv_ext_shader;
 
 typedef struct
 {
@@ -105,6 +118,11 @@ static int g_shader_failed;
 static char g_current_preset[1200];
 
 static glv_preset g_preset;
+static glv_preset g_scratch;            /* preset being loaded; swapped into g_preset */
+static glv_ext_shader g_ext[MAX_EXT_SHADERS];
+static int g_ext_count;
+static int g_cur_ext = -1;              /* index into g_ext of the loaded shader, -1 if none */
+static int g_cycle_pos;                 /* F3 position: built-ins first, then external */
 static int g_src_w, g_src_h;
 static int g_scale_mode = GLV_SCALE_FIT;
 static int g_aspect_mode = GLV_ASPECT_ORIGINAL;
@@ -399,6 +417,9 @@ static void unquote(char *s)
     }
 }
 
+/* Largest expanded shader text (after #include) that is loaded. */
+#define GLV_SHADER_TEXT_MAX (4u * 1024u * 1024u)
+
 static int load_shader_includes(const char *path, int depth, glv_sb *out)
 {
     char *text;
@@ -439,6 +460,14 @@ static int load_shader_includes(const char *path, int depth, glv_sb *out)
                 }
             }
         }
+        if (out->len + (size_t)(next - line) + 2 > GLV_SHADER_TEXT_MAX)
+        {
+            fprintf(stderr, "[GL] shader include expansion is over %u bytes\n",
+                    GLV_SHADER_TEXT_MAX);
+            if (nl) *nl = save;
+            free(text);
+            return 0;
+        }
         if (!sb_reserve(out, (size_t)(next - line) + 2))
         {
             if (nl) *nl = save;
@@ -462,7 +491,17 @@ static int build_stage_source(const char *source, int fragment, char **out)
     char *copy;
     char *line;
     int had_version = 0;
+    int has_own_version = 0;
+    const char *scan;
     memset(&sb, 0, sizeof(sb));
+    /* A #version line may follow a licence comment: only add one when the
+     * shader has none at all. */
+    for (scan = source; scan && !has_own_version; scan = strchr(scan, '\n'))
+    {
+        while (*scan == '\n' || *scan == '\r' || *scan == ' ' || *scan == '\t')
+            scan++;
+        has_own_version = !strncmp(scan, "#version", 8);
+    }
     copy = (char *)malloc(strlen(source) + 1);
     if (!copy)
         return 0;
@@ -487,15 +526,15 @@ static int build_stage_source(const char *source, int fragment, char **out)
                  strncmp(t, "#pragma stage", 13) &&
                  strncmp(t, "#pragma format", 14))
         {
-            if (!had_version && *t)
+            if (!had_version && !has_own_version && *t)
             {
                 sb_appendf(&sb, "#version 120\n#define %s 1\n#define PARAMETER_UNIFORM 1\n",
                            fragment ? "FRAGMENT" : "VERTEX");
                 had_version = 1;
             }
-            if (sb.len + (size_t)(next - line) + 1 > sb.cap)
+            if (sb.len + (size_t)(next - line) + 2 > sb.cap)
             {
-                if (!sb_reserve(&sb, (size_t)(next - line) + 1))
+                if (!sb_reserve(&sb, (size_t)(next - line) + 2))
                 {
                     if (nl) *nl = save;
                     free(copy);
@@ -630,9 +669,13 @@ static int scan_parameters(const char *source, glv_preset *preset)
         t = trim(lbuf);
         if (!strncmp(t, "#pragma parameter", 17))
         {
+            /* #pragma parameter NAME "Label" default [min max [step]] */
             char *p = t + 17;
             char name[64];
-            size_t n = 0;
+            char label[96] = "";
+            float vals[4];
+            int nv = 0, i, found = 0;
+            size_t n = 0, m = 0;
             while (*p && isspace((unsigned char)*p)) p++;
             while (*p && !isspace((unsigned char)*p) && n + 1 < sizeof(name))
                 name[n++] = *p++;
@@ -641,27 +684,47 @@ static int scan_parameters(const char *source, glv_preset *preset)
             if (*p == '"')
             {
                 p++;
-                while (*p && *p != '"') p++;
+                while (*p && *p != '"')
+                {
+                    if (m + 1 < sizeof(label))
+                        label[m++] = *p;
+                    p++;
+                }
+                label[m] = 0;
                 if (*p == '"') p++;
             }
-            while (*p && isspace((unsigned char)*p)) p++;
-            if (name[0] && *p)
+            while (nv < 4)
             {
-                float value = (float)strtod(p, NULL);
-                int i, found = 0;
-                for (i = 0; i < preset->param_count; i++)
-                    if (!strcmp(preset->param[i].name, name))
-                    {
-                        found = 1;
-                        break;
-                    }
-                if (!found && preset->param_count < MAX_PARAMS)
+                char *end;
+                double d;
+                while (*p && isspace((unsigned char)*p)) p++;
+                if (!*p)
+                    break;
+                d = strtod(p, &end);
+                if (end == p)
+                    break;
+                vals[nv++] = (float)d;
+                p = end;
+            }
+            if (!name[0] || nv == 0)
+                continue;
+            for (i = 0; i < preset->param_count; i++)
+                if (!strcmp(preset->param[i].name, name))
                 {
-                    snprintf(preset->param[preset->param_count].name,
-                             sizeof(preset->param[preset->param_count].name), "%s", name);
-                    preset->param[preset->param_count].value = value;
-                    preset->param_count++;
+                    found = 1;
+                    break;
                 }
+            if (!found && preset->param_count < MAX_PARAMS)
+            {
+                glv_param *dst = &preset->param[preset->param_count++];
+                snprintf(dst->name, sizeof(dst->name), "%s", name);
+                snprintf(dst->label, sizeof(dst->label), "%s", label[0] ? label : name);
+                dst->value = vals[0];
+                dst->has_range = nv >= 3 && vals[2] > vals[1];
+                dst->min = nv >= 3 ? vals[1] : 0.0f;
+                dst->max = nv >= 3 ? vals[2] : 0.0f;
+                dst->step = nv >= 4 && vals[3] > 0.0f ? vals[3]
+                            : (dst->has_range ? (dst->max - dst->min) / 100.0f : 0.0f);
             }
         }
     }
@@ -773,6 +836,44 @@ fail:
     return 0;
 }
 
+/* Reads, scans and compiles pass `index` of p (its path must be set).
+ * Never leaves a half-built program behind; errors are reported in err. */
+static int compile_pass(glv_preset *p, int index, char *err, size_t errsz)
+{
+    glv_pass *pass = &p->pass[index];
+    glv_sb src;
+    char label[1200];
+    int ok;
+
+    if (!pass->path[0])
+    {
+        snprintf(err, errsz, "shader%d has no path", index);
+        return 0;
+    }
+    memset(&src, 0, sizeof(src));
+    if (!load_shader_includes(pass->path, 0, &src) || src.len > GLV_SHADER_TEXT_MAX)
+    {
+        snprintf(err, errsz, "cannot read shader%d (%s)", index, pass->path);
+        free(src.data);
+        return 0;
+    }
+    if (!src.data)
+    {
+        /* an empty file: give the compiler an empty string, not NULL */
+        if (!sb_reserve(&src, 1))
+        {
+            snprintf(err, errsz, "shader%d: out of memory", index);
+            return 0;
+        }
+        src.data[0] = 0;
+    }
+    scan_parameters(src.data, p);
+    snprintf(label, sizeof(label), "pass%d %.900s", index, pass->path);
+    ok = build_program(src.data, label, err, errsz, &pass->program, pass);
+    free(src.data);
+    return ok;
+}
+
 /* ------------------------------------------------------------------ preset */
 
 static void free_preset(glv_preset *p)
@@ -803,26 +904,31 @@ static void preset_set_defaults(glv_preset *p)
     }
 }
 
-static void preset_param_override(glv_preset *p, const char *name, const char *value)
+static void preset_param_set(glv_preset *p, const char *name, float v)
 {
     int i;
-    char *end = NULL;
-    double v = strtod(value, &end);
-    if (end == value)
-        return;
     for (i = 0; i < p->override_count; i++)
         if (!strcmp(p->override[i].name, name))
         {
-            p->override[i].value = (float)v;
+            p->override[i].value = v;
             return;
         }
     if (p->override_count < MAX_PARAMS)
     {
         snprintf(p->override[p->override_count].name,
                  sizeof(p->override[p->override_count].name), "%s", name);
-        p->override[p->override_count].value = (float)v;
+        p->override[p->override_count].value = v;
         p->override_count++;
     }
+}
+
+static void preset_param_override(glv_preset *p, const char *name, const char *value)
+{
+    char *end = NULL;
+    double v = strtod(value, &end);
+    if (end == value)
+        return;
+    preset_param_set(p, name, (float)v);
 }
 
 static int param_value(glv_preset *p, const char *name, float *value)
@@ -901,7 +1007,7 @@ static int parse_index_suffix(const char *key, const char *prefix, int *index)
 static int preset_load(glv_preset *p, const char *path, char *err, size_t errsz)
 {
     char *text;
-    glv_kv kv[MAX_KV];
+    static glv_kv kv[MAX_KV];   /* static: keeps the ~670 KB table off the stack */
     int kv_count = 0;
     char *line;
     char dir[1024];
@@ -1170,28 +1276,8 @@ static int preset_load(glv_preset *p, const char *path, char *err, size_t errsz)
     /* Load and compile passes. */
     for (i = 0; i < p->pass_count; i++)
     {
-        glv_sb src;
-        char label[1200];
-        if (!p->pass[i].path[0])
-        {
-            snprintf(err, errsz, "%s: shader%d has no path", path, i);
+        if (!compile_pass(p, i, err, errsz))
             return 0;
-        }
-        memset(&src, 0, sizeof(src));
-        if (!load_shader_includes(p->pass[i].path, 0, &src))
-        {
-            snprintf(err, errsz, "%s: cannot read shader%d (%s)", path, i, p->pass[i].path);
-            free(src.data);
-            return 0;
-        }
-        scan_parameters(src.data, p);
-        snprintf(label, sizeof(label), "pass%d %.900s", i, p->pass[i].path);
-        if (!build_program(src.data, label, err, errsz, &p->pass[i].program, &p->pass[i]))
-        {
-            free(src.data);
-            return 0;
-        }
-        free(src.data);
     }
 
     /* Load LUTs. */
@@ -1468,10 +1554,9 @@ static void bind_pass_uniforms(glv_pass *pass, int pass_index,
         else if (parse_pass_number(u->name, "PassPrev", &num) &&
                  name_has_suffix(u->name, "Texture"))
         {
+            /* the current pass's own target is never bound: it is being rendered */
             if (num >= 0 && num < pass_index && g_preset.pass[num].tex)
                 tex = g_preset.pass[num].tex;
-            else if (num == pass_index && g_preset.pass[0].tex)
-                tex = g_preset.pass[0].tex;
             else if (num >= g_preset.pass_count)
                 tex = g_game_tex;
             else
@@ -1541,9 +1626,6 @@ static void bind_pass_uniforms(glv_pass *pass, int pass_index,
             if (num >= 0 && num < pass_index && num < g_preset.pass_count)
                 pglUniform2f(u->loc, (float)g_preset.pass[num].out_w,
                              (float)g_preset.pass[num].out_h);
-            else if (num == pass_index && g_preset.pass_count > 0)
-                pglUniform2f(u->loc, (float)g_preset.pass[0].out_w,
-                             (float)g_preset.pass[0].out_h);
             else if (num >= g_preset.pass_count)
                 pglUniform2f(u->loc, (float)g_src_w, (float)g_src_h);
             else
@@ -1555,9 +1637,6 @@ static void bind_pass_uniforms(glv_pass *pass, int pass_index,
             if (num >= 0 && num < pass_index && num < g_preset.pass_count)
                 pglUniform2f(u->loc, (float)g_preset.pass[num].in_w,
                              (float)g_preset.pass[num].in_h);
-            else if (num == pass_index && g_preset.pass_count > 0)
-                pglUniform2f(u->loc, (float)g_preset.pass[0].in_w,
-                             (float)g_preset.pass[0].in_h);
             else if (num >= g_preset.pass_count)
                 pglUniform2f(u->loc, (float)g_src_w, (float)g_src_h);
             else
@@ -1608,6 +1687,8 @@ static int render_chain(void)
     {
         glv_pass *p = &g_preset.pass[i];
         int out_w, out_h;
+        int mip_input = 0;
+        GLint prev_min = GL_NEAREST;
         compute_pass_size(i, in_w, in_h, &out_w, &out_h);
         if (!ensure_pass_target(p, out_w, out_h))
             return -1;
@@ -1621,15 +1702,25 @@ static int render_chain(void)
             glEnable(GL_FRAMEBUFFER_SRGB);
         else
             glDisable(GL_FRAMEBUFFER_SRGB);
-        if (p->mipmap_input && pglGenerateMipmap)
+        mip_input = p->mipmap_input && pglGenerateMipmap;
+        if (mip_input)
         {
             pglActiveTexture(GL_TEXTURE0);
             glBindTexture(GL_TEXTURE_2D, input_tex);
             pglGenerateMipmap(GL_TEXTURE_2D);
+            /* the levels are only sampled when the minification filter uses them */
+            glGetTexParameteriv(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, &prev_min);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
         }
         bind_pass_uniforms(p, i, input_tex, in_w, in_h, p->out_w, p->out_h);
         bind_quad();
         glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+        if (mip_input)
+        {
+            pglActiveTexture(GL_TEXTURE0);
+            glBindTexture(GL_TEXTURE_2D, input_tex);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, prev_min);
+        }
         input_tex = p->tex;
         in_w = p->out_w;
         in_h = p->out_h;
@@ -1785,6 +1876,7 @@ int gl_video_init(SDL_Window *window)
         return 0;
     }
     g_ready = 1;
+    gl_video_shader_rescan();
     return 1;
 }
 
@@ -1810,6 +1902,7 @@ void gl_video_shutdown(void)
     g_ready = 0;
     g_have_preset = 0;
     g_shader_failed = 0;
+    g_cur_ext = -1;
     g_final_tex = 0;
     g_final_w = g_final_h = 0;
     g_game_tex_w = g_game_tex_h = 0;
@@ -1864,17 +1957,203 @@ static int resolve_preset_path(const char *name, char *out, size_t size)
     return file_exists(out);
 }
 
-int gl_video_set_preset(const char *path, char *err, size_t errsz)
-{
-    glv_preset next;
-    char resolved[1200];
+/* ------------------------------------------------ external GLSL shaders */
 
-    if (err && errsz) err[0] = 0;
+/* <exe folder>/shaders, the same folder the built-in .glslp presets use */
+static void shader_dir(char *out, size_t size)
+{
+    char *b = SDL_GetBasePath();
+    if (b)
+    {
+        snprintf(out, size, "%sshaders", b);
+        SDL_free(b);
+    }
+    else
+        snprintf(out, size, "shaders");
+}
+
+static int ext_name_compare(const void *a, const void *b)
+{
+    return strcasecmp(((const glv_ext_shader *)a)->name, ((const glv_ext_shader *)b)->name);
+}
+
+/* Adds one .glsl or .glslp file of a folder. prefix is "" or "subfolder/". */
+static void ext_add_file(const char *folder, const char *file, const char *prefix, int *n)
+{
+    size_t len = strlen(file);
+    size_t stem;
+    glv_ext_shader *s;
+    int preset;
+
+    if (*n >= MAX_EXT_SHADERS || file[0] == '.')
+        return;
+    if (len > 6 && !strcasecmp(file + len - 6, ".glslp"))
+        preset = 1;
+    else if (len > 5 && !strcasecmp(file + len - 5, ".glsl"))
+        preset = 0;
+    else
+        return;
+    stem = len - (preset ? 6 : 5);
+    s = &g_ext[*n];
+    snprintf(s->name, sizeof(s->name), "%s%.*s", prefix, (int)stem, file);
+    join_path(s->path, sizeof(s->path), folder, file);
+    s->is_preset = preset;
+    (*n)++;
+}
+
+/* Lists the shaders folder: .glsl and .glslp files, and the same one level
+ * down (a RetroArch category folder such as "crt/crt-royale.glslp"). */
+int gl_video_shader_rescan(void)
+{
+    char dir[1200];
+    char cur_path[1200] = "";
+    DIR *d;
+    struct dirent *de;
+    int n = 0, i;
+
+    shader_dir(dir, sizeof(dir));
+    if (g_cur_ext >= 0 && g_cur_ext < g_ext_count)
+        snprintf(cur_path, sizeof(cur_path), "%s", g_ext[g_cur_ext].path);
+
+    d = opendir(dir);
+    if (d)
+    {
+        while ((de = readdir(d)) != NULL)
+        {
+            char sub[1200], prefix[160];
+            struct stat st;
+
+            if (de->d_name[0] == '.')
+                continue;
+            join_path(sub, sizeof(sub), dir, de->d_name);
+            if (stat(sub, &st) == 0 && S_ISDIR(st.st_mode))
+            {
+                DIR *sd = opendir(sub);
+                struct dirent *se;
+                snprintf(prefix, sizeof(prefix), "%s/", de->d_name);
+                if (sd)
+                {
+                    while ((se = readdir(sd)) != NULL)
+                        ext_add_file(sub, se->d_name, prefix, &n);
+                    closedir(sd);
+                }
+            }
+            else
+                ext_add_file(dir, de->d_name, "", &n);
+        }
+        closedir(d);
+    }
+    qsort(g_ext, (size_t)n, sizeof(g_ext[0]), ext_name_compare);
+    g_ext_count = n;
+
+    /* keep pointing at the loaded shader if it is still there */
+    g_cur_ext = -1;
+    for (i = 0; cur_path[0] && i < g_ext_count; i++)
+        if (!strcmp(g_ext[i].path, cur_path))
+        {
+            g_cur_ext = i;
+            break;
+        }
+    if (g_ext_count)
+        fprintf(stderr, "[GL] %d external shader(s) in %s\n", g_ext_count, dir);
+    return g_ext_count;
+}
+
+int gl_video_shader_count(void)
+{
+    return g_ext_count;
+}
+
+const char *gl_video_shader_name(int index)
+{
+    if (index < 0 || index >= g_ext_count)
+        return "";
+    return g_ext[index].name;
+}
+
+int gl_video_shader_current(void)
+{
+    return g_cur_ext;
+}
+
+/* Puts a compiled preset in place of the one shown. Only called on success. */
+static void install_preset(const char *resolved)
+{
+    free_preset(&g_preset);
+    g_preset = g_scratch;
+    memset(&g_scratch, 0, sizeof(g_scratch));
+    g_have_preset = 1;
+    g_shader_failed = 0;
+    g_cur_ext = -1;
+    snprintf(g_current_preset, sizeof(g_current_preset), "%s", resolved);
+    fprintf(stderr, "[GL] shader preset loaded: %s (%d passes)\n", resolved, g_preset.pass_count);
+    if (g_preset.feedback_pass)
+        fprintf(stderr, "[GL] feedback_pass is not implemented; PassPrev uses current-frame outputs\n");
+}
+
+/* A RetroArch-style single file: one pass, nearest filtering unless the
+ * shader asks otherwise, no .glslp needed. */
+static int external_load(glv_preset *p, const char *path, char *err, size_t errsz)
+{
+    preset_set_defaults(p);
+    dir_name(path, p->dir, sizeof(p->dir));
+    snprintf(p->pass[0].path, sizeof(p->pass[0].path), "%s", path);
+    p->pass_count = 1;
+    return compile_pass(p, 0, err, errsz);
+}
+
+/* On failure the previous picture is replaced by plain scaling, not a crash. */
+static int apply_external(int index, char *err, size_t errsz)
+{
     if (!g_ready)
     {
-        if (err) snprintf(err, errsz, "OpenGL is not ready");
+        snprintf(err, errsz, "OpenGL is not ready");
         return 0;
     }
+    if (index < 0 || index >= g_ext_count)
+    {
+        snprintf(err, errsz, "no external shader %d", index);
+        return 0;
+    }
+    if (g_ext[index].is_preset)
+    {
+        /* a .glslp preset goes through the same path as the built-in presets */
+        if (!gl_video_set_preset(g_ext[index].path, err, errsz))
+            return 0;
+        g_cur_ext = index;
+        return 1;
+    }
+    g_cur_ext = -1;
+    if (!external_load(&g_scratch, g_ext[index].path, err, errsz))
+    {
+        free_preset(&g_scratch);
+        g_shader_failed = 1;
+        fprintf(stderr, "[GL] external shader '%s' failed: %s (plain scaling)\n",
+                g_ext[index].name, err);
+        return 0;
+    }
+    install_preset(g_ext[index].path);
+    g_cur_ext = index;
+    return 1;
+}
+
+int gl_video_set_preset(const char *path, char *err, size_t errsz)
+{
+    char resolved[1200];
+    char msg[1024];
+
+    if (!err || !errsz)
+    {
+        err = msg;
+        errsz = sizeof(msg);
+    }
+    err[0] = 0;
+    if (!g_ready)
+    {
+        snprintf(err, errsz, "OpenGL is not ready");
+        return 0;
+    }
+    g_cur_ext = -1;
     if (!path || !path[0] || !strcmp(path, "none"))
     {
         free_preset(&g_preset);
@@ -1885,26 +2164,19 @@ int gl_video_set_preset(const char *path, char *err, size_t errsz)
     }
     if (!resolve_preset_path(path, resolved, sizeof(resolved)))
     {
-        if (err) snprintf(err, errsz, "preset not found: %s", path);
+        snprintf(err, errsz, "preset not found: %s", path);
         fprintf(stderr, "[GL] preset not found: %s\n", path);
         g_shader_failed = 1;
         return 0;
     }
-    if (!preset_load(&next, resolved, err ? err : (char[1]){0}, errsz))
+    if (!preset_load(&g_scratch, resolved, err, errsz))
     {
-        free_preset(&next);
+        free_preset(&g_scratch);
         g_shader_failed = 1;
-        fprintf(stderr, "[GL] shader preset failed: %s\n", err ? err : resolved);
+        fprintf(stderr, "[GL] shader preset failed: %s\n", err);
         return 0;
     }
-    free_preset(&g_preset);
-    g_preset = next;
-    g_have_preset = 1;
-    g_shader_failed = 0;
-    snprintf(g_current_preset, sizeof(g_current_preset), "%s", resolved);
-    fprintf(stderr, "[GL] shader preset loaded: %s (%d passes)\n", resolved, g_preset.pass_count);
-    if (g_preset.feedback_pass)
-        fprintf(stderr, "[GL] feedback_pass is not implemented; PassPrev uses current-frame outputs\n");
+    install_preset(resolved);
     return 1;
 }
 
@@ -2017,6 +2289,7 @@ void gl_video_end_frame(void)
         SDL_GL_SwapWindow(g_window);
 }
 
+
 int gl_video_capture_rgba(unsigned char **rgba, int *width, int *height)
 {
     GLuint fbo = 0, tex = 0;
@@ -2119,22 +2392,93 @@ void gl_video_present_overlay(const uint32_t *argb, int width, int height)
     draw_texture_quad(g_overlay_tex, 1, dx, dy, outw, outh, dw, dh, 1);
 }
 
+/* Menu overlay: the F1 menu is drawn at window size over the whole drawable
+ * with nearest filtering, so its text stays sharp. The game frame is drawn
+ * underneath with the usual scaling. */
+void gl_video_present_menu_overlay(const uint32_t *argb, int width, int height)
+{
+    int dw = 640, dh = 480, dx, dy, outw, outh;
+    uint32_t *flipped;
+    if (!g_ready || !argb || width <= 0 || height <= 0)
+        return;
+    if (g_window)
+        SDL_GL_GetDrawableSize(g_window, &dw, &dh);
+    if (dw <= 0) dw = 640;
+    if (dh <= 0) dh = 480;
+    flipped = flip_argb(argb, width, height);
+    if (!flipped)
+        return;
+    if (!g_overlay_tex || g_overlay_tex_w != width || g_overlay_tex_h != height)
+    {
+        delete_texture(&g_overlay_tex);
+        glGenTextures(1, &g_overlay_tex);
+        glBindTexture(GL_TEXTURE_2D, g_overlay_tex);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_BGRA,
+                     GL_UNSIGNED_BYTE, flipped);
+        g_overlay_tex_w = width;
+        g_overlay_tex_h = height;
+    }
+    else
+    {
+        glBindTexture(GL_TEXTURE_2D, g_overlay_tex);
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, height, GL_BGRA,
+                        GL_UNSIGNED_BYTE, flipped);
+    }
+    set_texture_params(0, 0, 0);
+    pglBindFramebuffer(GL_FRAMEBUFFER, 0);
+    if (g_last_tex)
+    {
+        dest_rect(dw, dh, &dx, &dy, &outw, &outh);
+        glViewport(0, 0, dw, dh);
+        glClearColor(0, 0, 0, 1);
+        glClear(GL_COLOR_BUFFER_BIT);
+        draw_texture_quad(g_last_tex, g_last_linear, dx, dy, outw, outh, dw, dh, 0);
+    }
+    draw_texture_quad(g_overlay_tex, 0, 0, 0, dw, dh, dw, dh, 1);
+}
+
+/* F3. Walks built-in presets then external shaders, one step per press, and
+ * skips any that fail. On success err holds the reason the first skipped entry
+ * failed (empty if none); on failure err holds that reason. */
 int gl_video_cycle_preset(char *name, size_t namesz, char *err, size_t errsz)
 {
-    static int index;
+    int total = PRESET_NAME_COUNT + g_ext_count;
+    char first_fail[1024] = "";
     int tries;
+
     if (name && namesz) name[0] = 0;
-    for (tries = 0; tries < PRESET_NAME_COUNT; tries++)
+    if (err && errsz) err[0] = 0;
+    for (tries = 0; tries < total; tries++)
     {
-        const char *preset = g_preset_names[index];
-        index = (index + 1) % PRESET_NAME_COUNT;
-        if (gl_video_set_preset(preset, err, errsz))
+        int pos = g_cycle_pos % total;
+        char msg[1024] = "";
+        int ok;
+        const char *shown = "";
+
+        g_cycle_pos = (pos + 1) % total;
+        if (pos < PRESET_NAME_COUNT)
+        {
+            ok = gl_video_set_preset(g_preset_names[pos], msg, sizeof(msg));
+            shown = g_preset_names[pos];
+        }
+        else
+        {
+            ok = apply_external(pos - PRESET_NAME_COUNT, msg, sizeof(msg));
+            shown = g_ext[pos - PRESET_NAME_COUNT].name;
+        }
+        if (ok)
         {
             if (name && namesz)
-                snprintf(name, namesz, "%s", preset);
+                snprintf(name, namesz, "%s", shown);
+            if (err && errsz)
+                snprintf(err, errsz, "%s", first_fail);
             return 1;
         }
+        if (!first_fail[0])
+            snprintf(first_fail, sizeof(first_fail), "%s", msg[0] ? msg : "failed");
     }
+    if (err && errsz)
+        snprintf(err, errsz, "%s", first_fail);
     return 0;
 }
 
@@ -2148,6 +2492,101 @@ const char *gl_video_preset_name(int index)
     if (index < 0 || index >= PRESET_NAME_COUNT)
         return "";
     return g_preset_names[index];
+}
+
+/* ------------------------------------------- external shader menu API */
+
+int gl_video_shader_select(int index, char *err, size_t errsz)
+{
+    char msg[1024];
+    if (!err || !errsz)
+    {
+        err = msg;
+        errsz = sizeof(msg);
+    }
+    err[0] = 0;
+    if (index < 0)
+    {
+        /* no external shader: plain scaling, or the built-in chosen at start */
+        if (!gl_video_set_preset(NULL, err, errsz))
+            return 0;
+        return 1;
+    }
+    if (!apply_external(index, err, errsz))
+        return 0;
+    /* the next F3 press moves on from here */
+    g_cycle_pos = (PRESET_NAME_COUNT + index + 1) % (PRESET_NAME_COUNT + g_ext_count);
+    return 1;
+}
+
+/* Parameters of the shader now on screen (zero while plain scaling). */
+static glv_param *active_param(int index)
+{
+    if (!g_have_preset || g_shader_failed || index < 0 || index >= g_preset.param_count)
+        return NULL;
+    return &g_preset.param[index];
+}
+
+int gl_video_param_count(void)
+{
+    return g_have_preset && !g_shader_failed ? g_preset.param_count : 0;
+}
+
+const char *gl_video_param_name(int index)
+{
+    glv_param *p = active_param(index);
+    return p ? p->name : "";
+}
+
+const char *gl_video_param_label(int index)
+{
+    glv_param *p = active_param(index);
+    if (!p)
+        return "";
+    return p->label[0] ? p->label : p->name;
+}
+
+int gl_video_param_range(int index, float *min, float *max, float *step)
+{
+    glv_param *p = active_param(index);
+    if (!p || !p->has_range)
+        return 0;
+    if (min) *min = p->min;
+    if (max) *max = p->max;
+    if (step) *step = p->step;
+    return 1;
+}
+
+float gl_video_param_default(int index)
+{
+    glv_param *p = active_param(index);
+    return p ? p->value : 0.0f;
+}
+
+float gl_video_param_get(int index)
+{
+    glv_param *p = active_param(index);
+    float v = 0.0f;
+    if (!p)
+        return 0.0f;
+    if (!param_value(&g_preset, p->name, &v))
+        v = p->value;
+    return v;
+}
+
+/* Takes effect on the next frame; the value is clamped to the declared range. */
+int gl_video_param_set(int index, float value)
+{
+    glv_param *p = active_param(index);
+    if (!p || value != value)
+        return 0;
+    if (p->has_range)
+    {
+        if (value < p->min) value = p->min;
+        if (value > p->max) value = p->max;
+    }
+    preset_param_set(&g_preset, p->name, value);
+    return 1;
 }
 
 int gl_video_render_preview(const char *in_png, const char *preset,

@@ -532,17 +532,17 @@ class Program(Mod):
         self.assertChoice(log, normal, "detected")
 
     def test_extra_engine(self):
-        """6330 is only in romsetbor_full: used there, detection elsewhere."""
+        """4456 is only in romsetbor_full (6330 is a main engine now)."""
         engines = subprocess.run([self.exe, "--list-engines"], capture_output=True, text=True,
                                  env=self.env, timeout=60).stdout.split()
         normal = self.detected()
-        self.listed("6330")
+        self.listed("4456")
         log = self.launch()
-        if "6330" not in engines:
+        if "4456" not in engines:
             self.assertIn("not in this build", log)
             self.assertChoice(log, normal, "detected")
             return
-        self.assertIn("Engine choice: 6330 (known game)", log)
+        self.assertIn("Engine choice: 4456 (known game)", log)
         log = self.launch("--auto-legacy")
         self.assertIn("not used with auto-legacy", log)
         self.assertIn("(detected)", log)

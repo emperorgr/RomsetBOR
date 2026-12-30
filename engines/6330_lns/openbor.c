@@ -584,6 +584,7 @@ int                 livescheat          = 0;
 int                 keyscriptrate       = 0;
 int                 creditscheat        = 0;
 int                 healthcheat         = 0;
+int                 ammocheat           = 0;
 int                 showtimeover        = 0;
 int                 sameplayer          = 0;            		// 7-1-2005  flag to determine if players can use the same character
 int                 PLAYER_LIVES        = 3;					// 7-1-2005  default setting for Lives
@@ -6247,6 +6248,8 @@ void _peek_model_name(int index)
     modelCommands cmd;
     int got_name = 0;
 
+    model_cache[index].peeked_player = false;
+    model_cache[index].peeked_secret = 0;
     if(buffer_pakfile(model_cache[index].path, &buf, &size) != 1)
     {
         return;
@@ -6269,6 +6272,20 @@ void _peek_model_name(int index)
                 model_cache[index].name = malloc(len + 1);
                 strcpy(model_cache[index].name, value);
                 model_cache[index].name[len] = 0;
+                got_name = 1;
+            }
+            else if(cmd == CMD_MODEL_TYPE)
+            {
+                value = GET_ARG(1);
+                model_cache[index].peeked_player = (value && stricmp(value, "player") == 0);
+            }
+            else if(cmd == CMD_MODEL_SECRET)
+            {
+                value = GET_ARG(1);
+                model_cache[index].peeked_secret = value ? atoi(value) : 0;
+            }
+            else if(cmd == CMD_MODEL_ANIM && got_name)
+            {
                 break;
             }
         }
@@ -6324,6 +6341,8 @@ void cache_model(char *name, char *path, int flag)
     
     // quickload
     model_cache[models_cached].player = false;
+    model_cache[models_cached].peeked_player = false;
+    model_cache[models_cached].peeked_secret = 0;
     model_cache[models_cached].clearcount = 0;
     model_cache[models_cached].selectcol = 0;
 
@@ -8829,6 +8848,45 @@ void update_model_loadflag(s_model *model, char unload)
     model->unload = unload;
 }
 
+/* Quick loading keeps only the "select" and "waiting" animations. A player
+ * model that has neither (for example a non-LNS mod forced onto this engine)
+ * would be loaded with no animations at all and its select-screen entity would
+ * later dereference a NULL animation. Check the model text first and load such
+ * a model in full. Real LNS models keep quick loading unchanged. */
+static int lns_model_has_select_anim(const char *buf, size_t size)
+{
+    const char *p = buf;
+    const char *end = buf + size;
+
+    while (p < end)
+    {
+        const char *line = p;
+        const char *eol = p;
+        char key[32], value[64];
+        size_t k = 0, v = 0;
+
+        while (eol < end && *eol != '\r' && *eol != '\n')
+            eol++;
+        p = eol;
+        while (p < end && (*p == '\r' || *p == '\n'))
+            p++;
+        while (line < eol && (*line == ' ' || *line == '\t'))
+            line++;
+        while (line < eol && *line != ' ' && *line != '\t' && k + 1 < sizeof(key))
+            key[k++] = *line++;
+        key[k] = 0;
+        while (line < eol && (*line == ' ' || *line == '\t'))
+            line++;
+        while (line < eol && *line != ' ' && *line != '\t' && v + 1 < sizeof(value))
+            value[v++] = *line++;
+        value[v] = 0;
+        if (!stricmp(key, "anim") &&
+            (!strcmp(value, "select") || !strcmp(value, "waiting")))
+            return 1;
+    }
+    return 0;
+}
+
 s_model *load_cached_model(char *name, char *owner, char unload, bool quickload)
 {
 
@@ -9041,6 +9099,11 @@ s_model *load_cached_model(char *name, char *owner, char unload, bool quickload)
     if(buffer_pakfile(filename, &buf, &size) != 1)
     {
         borShutdown(1, "Unable to open file '%s'\n\n", filename);
+    }
+
+    if (quickload && !lns_model_has_select_anim(buf, size))
+    {
+        quickload = false;
     }
 
     sbsize = size + 1;
@@ -22265,6 +22328,7 @@ void update_ents()
 
 void display_ents()
 {
+	int fb_hide_player = 0;
     unsigned f;
     int i, z, wall = 0, wall2;
     entity *e = NULL;
@@ -22297,6 +22361,7 @@ void display_ents()
         if(ent_list[i] && ent_list[i]->exists)
         {
             e = ent_list[i];
+			fb_hide_player = fb_cheat_hidden && (e->modeldata.type & TYPE_PLAYER);
             // in a loop need to initialize to reset prev val. to avoid bugs.
             z = basemap = qx = qy = sy = sz = alty = sortid = temp1 = temp2 = 0;
 
@@ -22513,17 +22578,17 @@ void display_ents()
                             drawmethod->clipx += (int)(e->position.x - scrx);
                             drawmethod->clipy += (int)(e->position.z - e->position.y - scry);
                         }
-                        spriteq_add_sprite((int)(e->position.x - scrx), (int)(e->position.z - e->position.y - scry), z, f, drawmethod, sortid);
+                        if(!fb_hide_player) spriteq_add_sprite((int)(e->position.x - scrx), (int)(e->position.z - e->position.y - scry), z, f, drawmethod, sortid);
                     }
 
                     can_mirror = (use_mirror && e->position.z > MIRROR_Z);
                     if(can_mirror)
                     {
-                        spriteq_add_sprite((int)(e->position.x - scrx), (int)((2 * MIRROR_Z - e->position.z) - e->position.y - scry), 2 * PANEL_Z - z , f, drawmethod, ent_list_size * 100 - sortid);
+                        if(!fb_hide_player) spriteq_add_sprite((int)(e->position.x - scrx), (int)((2 * MIRROR_Z - e->position.z) - e->position.y - scry), 2 * PANEL_Z - z , f, drawmethod, ent_list_size * 100 - sortid);
                     }
                 }//end of if(f<sprites_loaded)
 
-                if(e->modeldata.gfxshadow == 1 && f < sprites_loaded) //gfx shadow
+                if(e->modeldata.gfxshadow == 1 && f < sprites_loaded && !fb_hide_player) //gfx shadow
                 {
                     useshadow = (e->animation->shadow ? e->animation->shadow[e->animpos] : 1) && shadowcolor && light.y;
                     //printf("\n %d, %d, %d\n", shadowcolor, light.x, light.y);
@@ -22652,7 +22717,7 @@ void display_ents()
                         }
                     }//end of gfxshadow
                 }
-                else //plain shadow
+                else if(!fb_hide_player) //plain shadow
                 {
                     useshadow = e->animation->shadow ? e->animation->shadow[e->animpos] : e->modeldata.shadow;
                     if(useshadow < 0)
@@ -23583,6 +23648,7 @@ entity *block_find_target(int anim, int detect_adj)
     //find the 'nearest' attacking one
     for(i = 0; i < ent_max; i++)
     {
+        if (fb_cheat_blocks_target(ent_list[i])) continue;
         attacker = ent_list[i];
 
         for(instance = 0; instance < max_collisons; instance++)
@@ -23647,6 +23713,7 @@ entity *normal_find_target(int anim, int detect_adj)
     //find the 'nearest' one
     for(i = 0; i < ent_max; i++)
     {
+        if (fb_cheat_blocks_target(ent_list[i])) continue;
         // Must exist.
         if(!ent_list[i]->exists)
         {
@@ -25822,7 +25889,7 @@ int common_try_duckattack(entity *other)
         them = self->modeldata.candamage;
     }
 
-    if(self->custom_target == NULL || !self->custom_target->exists ) target = normal_find_target(-1, 0);
+    if (self->custom_target == NULL || !self->custom_target->exists || fb_cheat_blocks_target(self->custom_target)) target = normal_find_target(-1, 0);
     else target = self->custom_target;
 
     if(target && !(target->modeldata.type & them))
@@ -29041,7 +29108,7 @@ int common_move()
 
         // find all possible entities for target
         // bad for optimization, but makes better sense
-        if(self->custom_target == NULL || !self->custom_target->exists ) target = normal_find_target(-1, 0); // confirm the target again
+        if (self->custom_target == NULL || !self->custom_target->exists || fb_cheat_blocks_target(self->custom_target)) target = normal_find_target(-1, 0); // confirm the target again
         else target = self->custom_target;
 
         other = ( (_time / GAME_SPEED + self->energy_status.health_current / 3 + 1000) % 15 < 10) ? normal_find_item() : NULL; // find an item
@@ -29615,7 +29682,7 @@ int ai_check_ducking()
         them = self->modeldata.candamage;
     }
 
-    if(self->custom_target == NULL || !self->custom_target->exists ) target = normal_find_target(-1, 0);
+    if (self->custom_target == NULL || !self->custom_target->exists || fb_cheat_blocks_target(self->custom_target)) target = normal_find_target(-1, 0);
     else target = self->custom_target;
 
     if(target && !(target->modeldata.type & them))
@@ -32178,6 +32245,10 @@ int is_in_backrun(entity* self)
 //ammo count goes down
 void subtract_shot()
 {
+    if(fb_ammo_cheat_enabled() && self && (self->modeldata.type & TYPE_PLAYER))
+    {
+        return;
+    }
     if(self->weapent && self->weapent->modeldata.shootnum)
     {
         self->weapent->modeldata.shootnum--;
@@ -33004,6 +33075,7 @@ entity *homing_find_target(int type)
     //find the 'nearest' one
     for(i = 0; i < ent_max; i++)
     {
+        if (fb_cheat_blocks_target(ent_list[i])) continue;
         if( ent_list[i]->exists && ent_list[i] != self //cant target self
                 && (ent_list[i]->modeldata.type & type)
                 && diff(ent_list[i]->position.x, self->position.x) + diff(ent_list[i]->position.z, self->position.z) >= min
@@ -35972,6 +36044,8 @@ void startup()
     savesettings();
     printf("Done!\n");
 
+    fb_unlock_save_apply();
+
     startup_done = 1;
 
     printf("\n\n");
@@ -37523,9 +37597,9 @@ int selectplayer(int *players, char *filename, int useSavedGame)
                     player[i].colourmap = (colourselect) ? selectrandomcolourmap(example[i]->model, i) : 0;
                     ent_set_colourmap(example[i], player[i].colourmap);
                 }
-                /* LNS picks with Attack only. Automated runs (--auto-start and the
-                 * gameplay test) confirm with Start, so take it there too. */
-                else if((player[i].newkeys & (FLAG_ATTACK | (fb_auto_start ? FLAG_START : 0))) && example[i])
+                /* LNS picks with Attack. Automated runs (gameplay test, capture,
+                 * --auto-start) confirm with Start, so accept it as well. */
+                else if((player[i].newkeys & (FLAG_ATTACK | FLAG_START)) && example[i])
                 {
                     if(SAMPLE_BEEP2 >= 0)
                     {
@@ -40059,7 +40133,7 @@ void menu_options_video()
 
 void menu_options()
 {
-    #define TOT_CHEATS          3
+    #define TOT_CHEATS          4
     #define OPT_Y_POS          -1
     #define OPT_X_POS          -7
     #define CHEAT_PAUSE_POSY    3
@@ -40075,6 +40149,7 @@ void menu_options()
         LIVES_CHEAT,
         CREDITS_CHEAT,
         HEALTH_CHEAT,
+        AMMO_CHEAT,
 
         END_OPTION
     } e_selector;
@@ -40098,7 +40173,7 @@ void menu_options()
 
     while(!quit)
     {
-        if (!cheats || forcecheatsoff) _menutextm(2, -5, 0, Tr("Options")); else _menutextm(2, -5, 0, Tr("Cheat Options"));
+        if (!cheats || forcecheatsoff) _menutextm(2, -5, 0, Tr("Options")); else _menutextm(2, y_offset-1, 0, Tr("Cheat Options"));
 
         _menutextm((selector == VIDEO_OPTION), y_offset+VIDEO_OPTION, 0, Tr("Video Options..."));
         _menutextm((selector == SOUND_OPTION), y_offset+SOUND_OPTION, 0, Tr("Sound Options..."));
@@ -40112,6 +40187,7 @@ void menu_options()
             _menutext((selector == LIVES_CHEAT), OPT_X_POS, y_offset+cheat_opt_offset+LIVES_CHEAT, (livescheat)?Tr("Infinite Lives On"):Tr("Infinite Lives Off"));
             _menutext((selector == CREDITS_CHEAT), OPT_X_POS, y_offset+cheat_opt_offset+CREDITS_CHEAT, (creditscheat)?Tr("Infinite Credits On"):Tr("Infinite Credits Off"));    // Enemies fall/don't fall down when you respawn
             _menutext((selector == HEALTH_CHEAT), OPT_X_POS, y_offset+cheat_opt_offset+HEALTH_CHEAT, (healthcheat)?Tr("Infinite Health On"):Tr("Infinite Health Off"));    // Enemies fall/don't down when you respawn
+            _menutext((selector == AMMO_CHEAT), OPT_X_POS, y_offset+cheat_opt_offset+AMMO_CHEAT, (ammocheat)?Tr("Infinite Ammo On"):Tr("Infinite Ammo Off"));
         }
 
         _menutextm((selector == BACK_OPTION), y_offset+cheat_opt_offset+BACK_OPTION+2, 0, Tr("Back"));
@@ -40184,6 +40260,7 @@ void menu_options()
                 else if(selector==LIVES_CHEAT) livescheat = !livescheat;
                 else if(selector==CREDITS_CHEAT) creditscheat = !creditscheat;
                 else if(selector==HEALTH_CHEAT) healthcheat = !healthcheat;
+                else if(selector==AMMO_CHEAT) ammocheat = !ammocheat;
                 else quit = 1;
             }
         }

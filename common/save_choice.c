@@ -268,7 +268,9 @@ static int normalise_path(const char *in, char *out, size_t size)
     DWORD n;
     char *p;
 
-    if (!MultiByteToWideChar(CP_ACP, 0, in, -1, w, 2048))
+    /* UTF-8 (the libretro frontend, and the .exe with its manifest), else ANSI */
+    if (!MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, in, -1, w, 2048) &&
+        !MultiByteToWideChar(CP_ACP, 0, in, -1, w, 2048))
         return 0;
     n = GetFullPathNameW(w, 2048, full, NULL);
     if (!n || n >= 2048)

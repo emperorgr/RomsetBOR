@@ -226,12 +226,21 @@ static const ob_engine engine = {
     glue_set_settings,
     OB_FEATURE_CHEATS | OB_FEATURE_SKIP_INTRO | OB_FEATURE_AUTO_START |
     OB_FEATURE_TRANSLATION | OB_FEATURE_SKIP_ENDINGS | OB_FEATURE_SKIP_OUTRO |
-    OB_FEATURE_DIRECT_CHEATS | OB_FEATURE_UNLOCK_SECRETS | OB_FEATURE_START_AS,
+    OB_FEATURE_DIRECT_CHEATS | OB_FEATURE_UNLOCK_SECRETS | OB_FEATURE_START_AS | OB_FEATURE_RUNTIME_CHEATS | OB_FEATURE_WEAPON_CHEAT,
     glue_get_state,
     glue_state_region,
     glue_state_preserve,
     glue_state_fixup,
     glue_get_capture_info,
+    NULL,                       /* state_block_reason */
+    NULL,                       /* state_suspend */
+    NULL,                       /* state_looping_video */
+    glue_set_cheats,
+    glue_get_cheats,
+    glue_weapon_count,
+    glue_weapon_info,
+    glue_weapon_select,
+    glue_weapon_selected,
 };
 
 const ob_engine *OB_ENGINE_ACCESSOR(void)

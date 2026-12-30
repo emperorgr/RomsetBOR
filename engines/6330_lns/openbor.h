@@ -2245,6 +2245,8 @@ typedef struct
 
     //quickload
     bool player;
+    bool peeked_player;
+    int peeked_secret;
     int clearcount;
     int selectcol;
 } s_modelcache;

@@ -23,11 +23,12 @@ them have save states.
 ## Your answer counts as your choice of engine
 
 The answer is stored together with the engine it stood for, and that engine is
-used from then on, without asking. It goes before the known-game table (and its
-saved-progress rule) and before detection, so later saves do not change it.
+used from then on, without asking. It goes before the known-game table, the
+game database lookup, LNS content detection and detection (and the known-game
+saved-progress rule), so later saves do not change it.
 
 These still go before a stored answer: `--engine` / `engine=`, an engine tag in
-the file name, `<game>.pak.ini` / `.anybor`, and `known_games.txt`.
+the file name, and `<game>.pak.ini` / `.anybor`.
 
 If the stored engine can no longer load the game, RomsetBOR goes back to its
 normal choice, records the failure and does not ask again. The same happens if

@@ -68,6 +68,10 @@ void fb_filecache_state_set_fd(int fd);
 // Streets of Rage X (SoRX) ships its pak with the magic 1D 11 14 7F
 #define	PACKMAGIC_SORX		0x7F14111D
 #define	PACKVERSION		0x00000000
+/* Final Fight LNS split pak: "name.pak" continues in "name.pak.001". Each part
+   is a PACK archive with its own directory. */
+#define	PACKVERSION_LNS_SPLIT	0x00010100
+static size_t fb_split_boundary; /* merged directory: entries from here on are in .001 */
 static const size_t USED_FLAG = (((size_t) 1) << ((sizeof(size_t) * 8) - 1));
 
 /////////////////////////////////////////////////////////////////////////////
@@ -577,7 +581,14 @@ int openPackfile(const char *filename, const char *packfilename)
             return -1;
         }
         hpos = (size_t)n->value & ~USED_FLAG;
-        if((handle = open(packfilename, O_RDONLY | O_BINARY, 777)) == -1)
+        char partname[1024];
+        const char *source = packfilename;
+        if(fb_split_boundary && hpos >= fb_split_boundary)
+        {
+            snprintf(partname, sizeof(partname), "%s.001", packfilename);
+            source = partname;
+        }
+        if((handle = open(source, O_RDONLY | O_BINARY, 777)) == -1)
         {
             return -1;
         }
@@ -595,7 +606,7 @@ int openPackfile(const char *filename, const char *packfilename)
                 packhandle[h] = -1;
                 return -1;
             }
-            fb_packhandle_setpath(h, packfilename, (long long)start);
+            fb_packhandle_setpath(h, source, (long long)start);
         }
         return h;
     }
@@ -1329,6 +1340,47 @@ void pak_term()
 
 /////////////////////////////////////////////////////////////////////////////
 
+/* Append the directory of "<pak>.001" to the cached directory of the first part. */
+static int fb_append_split_directory(void)
+{
+    char partname[1024];
+    unsigned char head[8], tail[4], *merged;
+    long long size, start, len;
+    int fd;
+
+    snprintf(partname, sizeof(partname), "%s.001", packfile);
+    if((fd = open(partname, O_RDONLY | O_BINARY, 777)) == -1)
+        return 0;
+    size = lseek(fd, 0, SEEK_END);
+    if(size < 12 || lseek(fd, 0, SEEK_SET) == -1 || read(fd, head, 8) != 8 ||
+       readlsb32(head) != PACKMAGIC || readlsb32(head + 4) != PACKVERSION_LNS_SPLIT ||
+       lseek(fd, -4, SEEK_END) == -1 || read(fd, tail, 4) != 4)
+        goto fail;
+    start = readlsb32(tail);
+    len = size - 4 - start;
+    if(start < 8 || len <= 0 || lseek(fd, start, SEEK_SET) == -1)
+        goto fail;
+    merged = (unsigned char *)malloc((size_t)(pak_headersize + len + 1));
+    if(!merged)
+        goto fail;
+    memcpy(merged, pak_header, (size_t)pak_headersize);
+    if(read(fd, merged + pak_headersize, (unsigned int)len) != (int)len)
+    {
+        free(merged);
+        goto fail;
+    }
+    close(fd);
+    free(pak_cdheader);
+    fb_split_boundary = (size_t)pak_headersize;
+    pak_cdheader = pak_header = merged;
+    pak_headersize += len;
+    pak_header[pak_headersize] = 0;
+    return 1;
+fail:
+    close(fd);
+    return 0;
+}
+
 int pak_init()
 {
     int i;
@@ -1395,7 +1447,8 @@ int pak_init()
         return -1;
     }
     // Read version from packfile
-    if(read(pakfd, &version, 4) != 4 || version != SwapLSB32(PACKVERSION))
+    if(read(pakfd, &version, 4) != 4 ||
+       (version != SwapLSB32(PACKVERSION) && version != SwapLSB32(PACKVERSION_LNS_SPLIT)))
     {
         close(pakfd);
         return -1;
@@ -1403,7 +1456,8 @@ int pak_init()
 
     /* PAK32 offsets are unsigned, but the cached reader's int sector math cannot represent a
        pack above 2 GiB. Use the direct 64-bit reader (the same rule 7735 already uses). */
-    if(paksize > 0x7FFFFFFF)
+    fb_split_boundary = 0;
+    if(paksize > 0x7FFFFFFF || version == SwapLSB32(PACKVERSION_LNS_SPLIT))
     {
         unsigned char tail[4];
         long long header_len;
@@ -1447,6 +1501,14 @@ int pak_init()
         if (pak_headersize > 12) {
             unsigned int fb_first = readlsb32(pak_header + 4);
             if (fb_first > (unsigned int) paksize) pak_data_shift = fb_first - 8;
+        }
+        if(version == SwapLSB32(PACKVERSION_LNS_SPLIT) && !fb_append_split_directory())
+        {
+            printf("Unable to read the second part %s.001\n", packfile);
+            free(pak_cdheader);
+            pak_cdheader = pak_header = NULL;
+            close(pakfd);
+            return 0;
         }
         makefilenamecache();
         close(pakfd);

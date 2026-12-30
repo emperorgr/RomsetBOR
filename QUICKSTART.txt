@@ -1,4 +1,4 @@
-RomsetBOR 1.0 beta 8 - quick start (Windows x64; Linux/macOS BETA)
+RomsetBOR 1.0 beta 9 - quick start (Windows x64; Linux/macOS BETA)
 ==================================================================
 
 1. Unzip this folder anywhere. Keep the .exe, .dll, .info,
@@ -41,6 +41,7 @@ RomsetBOR 1.0 beta 8 - quick start (Windows x64; Linux/macOS BETA)
        --skip-intro --auto-start          fast start
        --allow-cheats                     expose the engine Cheat menu
        --cheat-lives --cheat-credits      keep lives/credits high
+       --cheat-health --cheat-onehit --cheat-ammo  more direct cheats
        --unlock-secrets --start-as NAME   character selection helpers
        --fullscreen --scale 3             video
        --controls my-controls.ini         remap pads/keys
@@ -67,7 +68,7 @@ Linux x64 and macOS (arm64/x64) packages are BETA builds; see README.md for
 dependencies, the unsigned macOS Right-click -> Open / xattr instructions and
 the Windows-only self-update note. Self-update does not exist on Linux/macOS.
 
-More options: README.md, RELEASE-NOTES-1.0-beta8.md and docs/ROMSETBOR_OPTIONS.md.
+More options: README.md, RELEASE-NOTES-1.0-beta9.md and docs/ROMSETBOR_OPTIONS.md.
 Save states: F5 save, F6 next slot, F7 load (10 slots per game; all 44 builds;
 docs/savestates.md). In the standalone program .pak slots follow pak content (a
 renamed or moved .pak keeps its slots); unpacked folders and ZIP games use

@@ -822,6 +822,7 @@ typedef struct
     char *name;
     uint64_t start;
     uint64_t size;
+    int part;              /* 1 = in "<pak>.001" */
 } g_pak_entry;
 
 typedef struct
@@ -831,6 +832,7 @@ typedef struct
     g_pak_entry *entries;
     int count;
     int cap;
+    FILE *f2;              /* second part of a split Final Fight LNS pak */
 } g_pak;
 
 typedef struct
@@ -893,6 +895,64 @@ static int g_pak_entry_cmp(const void *a, const void *b)
     return strcmp(ea->name, eb->name);
 }
 
+/* Append the directory of "<pak>.001" (split Final Fight LNS pak). */
+static int g_pak_open_split(g_pak *pak, const char *path)
+{
+    char partname[2048], name[1024];
+    unsigned char b[12];
+    uint64_t size, pos;
+    int before = pak->count;
+
+    snprintf(partname, sizeof(partname), "%s.001", path);
+    pak->f2 = fopen(partname, "rb");
+    if (!pak->f2) return 0;
+    if (fread(b, 1, 8, pak->f2) != 8 || memcmp(b, "PACK", 4) || g_rd32(b + 4) != 0x00010100)
+        return 0;
+#ifdef _WIN32
+    if (_fseeki64(pak->f2, 0, SEEK_END) != 0) return 0;
+#else
+    if (fseeko(pak->f2, 0, SEEK_END) != 0) return 0;
+#endif
+    size = g_ftell64(pak->f2);
+    if (size < 12 || g_seek64(pak->f2, size - 4) || fread(b, 1, 4, pak->f2) != 4)
+        return 0;
+    pos = g_rd32(b);
+    if (pos < 8 || pos >= size - 4 || g_seek64(pak->f2, pos))
+        return 0;
+    while (pos + 12 < size - 4 && pak->count < 2000000)
+    {
+        uint32_t len;
+        size_t nlen, i;
+        if (fread(b, 1, 12, pak->f2) != 12) break;
+        len = g_rd32(b);
+        if (len <= 12 || len > 12 + sizeof(name)) break;
+        nlen = (size_t)len - 12;
+        if (nlen >= sizeof(name)) nlen = sizeof(name) - 1;
+        if (fread(name, 1, nlen, pak->f2) != nlen) break;
+        name[nlen] = 0;
+        pos += len;
+        if (pak->count >= pak->cap)
+        {
+            int nc = pak->cap ? pak->cap * 2 : 1024;
+            pak->entries = (g_pak_entry *)g_xrealloc(pak->entries,
+                                                     (size_t)nc * sizeof(g_pak_entry));
+            pak->cap = nc;
+        }
+        for (i = 0; name[i]; i++)
+        {
+            unsigned char c = (unsigned char)name[i];
+            if (c == '\\') name[i] = '/';
+            else if (c >= 'A' && c <= 'Z') name[i] = (char)(c - 'A' + 'a');
+        }
+        pak->entries[pak->count].name = g_strdup(name);
+        pak->entries[pak->count].start = g_rd32(b + 4);
+        pak->entries[pak->count].size = g_rd32(b + 8);
+        pak->entries[pak->count].part = 1;
+        pak->count++;
+    }
+    return pak->count > before;
+}
+
 static int g_pak_open(g_pak *pak, const char *path, char *err, size_t err_cap)
 {
     unsigned char hdr[8], b[12];
@@ -918,7 +978,7 @@ static int g_pak_open(g_pak *pak, const char *path, char *err, size_t err_cap)
         if (err) snprintf(err, err_cap, "not a PACK/OpenBOR pak");
         goto fail;
     }
-    if (g_rd32(hdr + 4) != 0)
+    if (g_rd32(hdr + 4) != 0 && g_rd32(hdr + 4) != 0x00010100)
     {
         if (err) snprintf(err, err_cap, "unsupported PACK version");
         goto fail;
@@ -1011,8 +1071,14 @@ static int g_pak_open(g_pak *pak, const char *path, char *err, size_t err_cap)
             pak->entries[pak->count].name = g_strdup(name);
             pak->entries[pak->count].start = start64;
             pak->entries[pak->count].size = fsize;
+            pak->entries[pak->count].part = 0;
             pak->count++;
         }
+    }
+    if (g_rd32(hdr + 4) == 0x00010100 && !g_pak_open_split(pak, path))
+    {
+        if (err) snprintf(err, err_cap, "cannot read the second part (.001) of this split pak");
+        goto fail;
     }
     if (pak->count > 1)
         qsort(pak->entries, (size_t)pak->count, sizeof(g_pak_entry), g_pak_entry_cmp);
@@ -1026,6 +1092,7 @@ static int g_pak_open(g_pak *pak, const char *path, char *err, size_t err_cap)
 fail:
     if (pak->f) fclose(pak->f);
     pak->f = NULL;
+    if (pak->f2) fclose(pak->f2);
     while (pak->count > 0)
     {
         pak->count--;
@@ -1044,6 +1111,7 @@ static void g_pak_close(g_pak *pak)
         free(pak->entries[i].name);
     free(pak->entries);
     if (pak->f) fclose(pak->f);
+    if (pak->f2) fclose(pak->f2);
     memset(pak, 0, sizeof(*pak));
 }
 
@@ -1068,7 +1136,8 @@ static int g_pak_read(g_pak *pak, g_pak_entry *e, unsigned char **data, size_t *
         return 0;
     buf = (unsigned char *)malloc((size_t)e->size + 1);
     if (!buf) return 0;
-    if (g_seek64(pak->f, e->start) || fread(buf, 1, (size_t)e->size, pak->f) != (size_t)e->size)
+    FILE *from = e->part ? pak->f2 : pak->f;
+    if (!from || g_seek64(from, e->start) || fread(buf, 1, (size_t)e->size, from) != (size_t)e->size)
     {
         free(buf);
         return 0;
@@ -1147,18 +1216,6 @@ static int g_source_read(g_source *src, const char *rel, unsigned char **data, s
     }
 }
 
-static char *g_source_read_text(g_source *src, const char *rel)
-{
-    unsigned char *data = NULL;
-    size_t len = 0;
-    char *text;
-    if (!g_source_read(src, rel, &data, &len))
-        return NULL;
-    text = g_decode_text(data, len);
-    free(data);
-    return text;
-}
-
 /* ======================================================================== */
 /* Dynamic collections                                                      */
 /* ======================================================================== */
@@ -1177,21 +1234,6 @@ static void g_info_free(g_info *gi)
 {
     gi_info_free(&gi->info);
     memset(gi, 0, sizeof(*gi));
-}
-
-static gi_character *g_info_add_char(g_info *gi)
-{
-    gi_character *n;
-    if (gi->info.char_count >= gi->char_cap)
-    {
-        int nc = gi->char_cap ? gi->char_cap * 2 : 32;
-        n = (gi_character *)g_xrealloc(gi->info.characters, (size_t)nc * sizeof(*n));
-        gi->info.characters = n;
-        gi->char_cap = nc;
-    }
-    n = &gi->info.characters[gi->info.char_count++];
-    memset(n, 0, sizeof(*n));
-    return n;
 }
 
 static gi_move *g_char_add_move(gi_character *ch)
@@ -1681,6 +1723,7 @@ static int g_find_python(char *out, size_t cap)
     return 1;
 }
 
+#ifdef _WIN32
 static void g_trim_reason(char *s)
 {
     size_t n;
@@ -1693,13 +1736,13 @@ static void g_trim_reason(char *s)
         if (s[n] == '\n' || s[n] == '\r' || s[n] == '\t') s[n] = ' ';
     g_trim_inplace(s);
 }
+#endif
 
 static char *g_run_doc_helper(const char *helper, const char *python,
                               const char *path, char *reason, size_t reason_cap)
 {
     char tess_exe[1024] = "", tess_data[1024] = "";
     char out_path[1600], err_path[1600], cmdline[6000];
-    char *text = NULL;
     static int seq = 0;
     const char *tmp = getenv("TEMP");
     int timeout_ms = 120000;
@@ -1718,6 +1761,7 @@ static char *g_run_doc_helper(const char *helper, const char *python,
              python, helper, path, tess_exe, tess_data, langs);
 #ifdef _WIN32
     {
+        char *text = NULL;
         SECURITY_ATTRIBUTES sa;
         HANDLE hOut, hErr, hNul;
         STARTUPINFOA si;
@@ -1926,6 +1970,14 @@ static void g_scan_dir_rec(const char *abs_dir, const char *rel_dir, const char 
         {
             if (g_ci_equal(de->d_name, "logs") || g_ci_equal(de->d_name, ".git"))
                 continue;
+#ifndef _WIN32
+            {
+                /* g_stat follows links: a symlinked folder could loop back on itself */
+                struct stat lst;
+                if (lstat(path, &lst) == 0 && S_ISLNK(lst.st_mode))
+                    continue;
+            }
+#endif
             g_join(inner_rel, sizeof(inner_rel), rel_dir, de->d_name);
             g_scan_dir_rec(path, inner_rel, prefix, data_idx, ctx);
             continue;
@@ -1994,6 +2046,16 @@ static int g_is_player_model(const char *text)
         if (n >= 2 && g_ci_equal(w[0], "type") && g_ci_equal(w[1], "player"))
             return 1;
     }
+    return 0;
+}
+
+/* 1 if a '/'-separated path has a ".." component (models.txt must not escape the pak or folder) */
+static int g_path_has_dotdot(const char *s)
+{
+    const char *p;
+    for (p = s; *p; p++)
+        if (p[0] == '.' && p[1] == '.' && (p == s || p[-1] == '/') && (p[2] == '/' || p[2] == 0))
+            return 1;
     return 0;
 }
 
@@ -2180,7 +2242,7 @@ static int g_extract_pak_characters(g_source *src, gi_info *info, char *err, siz
                 snprintf(tmp, sizeof(tmp), "data/%s", rel);
                 snprintf(rel, sizeof(rel), "%s", tmp);
             }
-            if (!g_source_read(src, rel, &mdata, &mlen))
+            if (g_path_has_dotdot(rel) || !g_source_read(src, rel, &mdata, &mlen))
                 continue;
             mtext = g_decode_text(mdata, mlen);
             free(mdata);
@@ -2680,7 +2742,7 @@ static int g_split_trailing_input(const char *text, const gi_info *info, int all
     len = strlen(norm);
     for (pos = 0; pos < len; pos++)
     {
-        char cbuf[192], dbuf[192];
+        char cbuf[192];
         int steps = 0, ok;
         if (pos > 0)
         {
@@ -3757,24 +3819,6 @@ static int g_line_is_pure_input(const char *line, const gi_info *info)
     return g_parse_input_notation(norm, info, canon, sizeof(canon), NULL) ? 1 : 0;
 }
 
-static int g_next_column_is_input(char lines[][2048], int nlines, int i, int col,
-                                  const gi_info *info)
-{
-    int j;
-    for (j = i + 1; j < nlines && j <= i + 2; j++)
-    {
-        char segs[8][1024];
-        int ns, c;
-        ns = g_split_columns_line(lines[j], segs, 8);
-        if (ns <= 0) continue;
-        c = col < ns ? col : (ns == 1 ? 0 : col);
-        if (c >= ns) continue;
-        if (!segs[c][0]) continue;
-        return g_line_is_pure_input(segs[c], info);
-    }
-    return 0;
-}
-
 static int g_text_list_name_ok(const char *s)
 {
     char tmp[256];
@@ -4260,7 +4304,7 @@ static int g_key_looks_valid(const char *key)
         "accion", "atacar", "saltar", "especial", "disparo", "bloqueo"
     };
     size_t n = strlen(key), i;
-    int letters = 0, has_lower = 0, lower_done = 0;
+    int letters = 0, has_lower = 0;
     char low[128], compact[64];
     size_t cu = 0;
     if (n < 1 || n > 32) return 0;
@@ -4524,7 +4568,6 @@ static void g_extract_description(g_info *gi, g_doc *docs, int doc_count)
         buf[0] = 0;
         while (line && *line && lines < 12)
         {
-            size_t l = strlen(line);
             char tmp[1024];
             size_t n;
             if (g_is_decorative(line)) break;
@@ -4886,6 +4929,80 @@ static void g_loose_data_mtime(const char *libdir, const char *stem, time_t *mti
         g_join(path, sizeof(path), dp_path, de->d_name);
         if (g_stat(path, &st) == 0 && (st.st_mode & S_IFMT) != S_IFDIR && st.st_mtime > *mtime)
             *mtime = st.st_mtime;
+    }
+    closedir(dp);
+}
+
+/* FNV-1a 64 over one data file's identity: the path the info shows it by,
+ * its size and its mtime.  Little-endian bytes, so the value does not depend
+ * on the host. */
+static unsigned long long g_data_file_hash(const char *rel, unsigned long long size, long long mtime)
+{
+    unsigned long long h = 14695981039346656037ULL;
+    const unsigned char *p = (const unsigned char *)rel;
+    int i;
+    do { h = (h ^ *p) * 1099511628211ULL; } while (*p++);
+    for (i = 0; i < 8; i++) h = (h ^ (unsigned char)(size >> (8 * i))) * 1099511628211ULL;
+    for (i = 0; i < 8; i++) h = (h ^ (unsigned char)((unsigned long long)mtime >> (8 * i))) * 1099511628211ULL;
+    return h;
+}
+
+/* Same walk as g_mtime_tree_quick (same folders skipped, same mtime result),
+ * also summing g_data_file_hash() of every file into *sig.  The sum does not
+ * depend on the order the directory is read in.  A removed file takes its
+ * hash out of the sum even when it is not the newest one. */
+static void g_data_tree_scan(const char *dir, const char *rel, time_t *mtime, unsigned long long *sig)
+{
+    DIR *dp;
+    struct dirent *de;
+    g_stat_t st;
+    if (!dir || !dir[0]) return;
+    if (g_stat(dir, &st) == 0 && st.st_mtime > *mtime)
+        *mtime = st.st_mtime;
+    dp = opendir(dir);
+    if (!dp) return;
+    while ((de = readdir(dp)) != NULL)
+    {
+        char path[2000], child[2200];
+        if (!strcmp(de->d_name, ".") || !strcmp(de->d_name, ".."))
+            continue;
+        g_join(path, sizeof(path), dir, de->d_name);
+        if (g_stat(path, &st) != 0) continue;
+        snprintf(child, sizeof(child), "%s/%s", rel, de->d_name);
+        if ((st.st_mode & S_IFMT) == S_IFDIR)
+        {
+            if (g_ci_equal(de->d_name, "logs") || g_ci_equal(de->d_name, ".git"))
+                continue;
+            g_data_tree_scan(path, child, mtime, sig);
+        }
+        else
+        {
+            if (st.st_mtime > *mtime)
+                *mtime = st.st_mtime;
+            *sig += g_data_file_hash(child, (unsigned long long)st.st_size, (long long)st.st_mtime);
+        }
+    }
+    closedir(dp);
+}
+
+/* The loose files g_loose_data_mtime() looks at, for g_data_tree_scan(). */
+static void g_loose_data_sig(const char *libdir, const char *stem, unsigned long long *sig)
+{
+    char dp_path[1600];
+    DIR *dp;
+    struct dirent *de;
+    g_join(dp_path, sizeof(dp_path), libdir, "_Data");
+    dp = opendir(dp_path);
+    if (!dp) return;
+    while ((de = readdir(dp)) != NULL)
+    {
+        char path[2200], rel[2200];
+        g_stat_t st;
+        if (!g_loose_data_match(de->d_name, stem)) continue;
+        g_join(path, sizeof(path), dp_path, de->d_name);
+        if (g_stat(path, &st) != 0 || (st.st_mode & S_IFMT) == S_IFDIR) continue;
+        snprintf(rel, sizeof(rel), "_Data/%s", de->d_name);
+        *sig += g_data_file_hash(rel, (unsigned long long)st.st_size, (long long)st.st_mtime);
     }
     closedir(dp);
 }
@@ -5513,12 +5630,15 @@ typedef struct
     char sha[65];
     unsigned long long pak_size;
     long long pak_mtime;
+    long long pak_ctime;            /* change time; valid only when has_ctime */
+    int has_ctime;
     long long data_mtime;
     int ocr_images;
     int ocr_frames;
     int ocr_ok_frames;
     unsigned long long reviewed;    /* gi_reviewed_hash() last applied */
     unsigned long long data_dirs;   /* g_data_dirs_hash(), 0 = not recorded */
+    unsigned long long data_sig;    /* g_data_sig(), 0 = not recorded */
 } g_meta;
 
 typedef struct
@@ -5583,14 +5703,32 @@ static void g_meta_load(const char *path, g_meta *meta)
         meta->valid = meta->sha[0] != 0;
         if (g_meta_find_str(text, "pak_size", tmp, sizeof(tmp))) meta->pak_size = strtoull(tmp, NULL, 10);
         if (g_meta_find_str(text, "pak_mtime", tmp, sizeof(tmp))) meta->pak_mtime = strtoll(tmp, NULL, 10);
+        if (g_meta_find_str(text, "pak_ctime", tmp, sizeof(tmp)))
+        {
+            meta->pak_ctime = strtoll(tmp, NULL, 10);
+            meta->has_ctime = 1;
+        }
         if (g_meta_find_str(text, "data_mtime", tmp, sizeof(tmp))) meta->data_mtime = strtoll(tmp, NULL, 10);
         if (g_meta_find_str(text, "ocr_images", tmp, sizeof(tmp))) meta->ocr_images = atoi(tmp);
         if (g_meta_find_str(text, "ocr_frames", tmp, sizeof(tmp))) meta->ocr_frames = atoi(tmp);
         if (g_meta_find_str(text, "ocr_ok_frames", tmp, sizeof(tmp))) meta->ocr_ok_frames = atoi(tmp);
         if (g_meta_find_str(text, "reviewed", tmp, sizeof(tmp))) meta->reviewed = strtoull(tmp, NULL, 10);
         if (g_meta_find_str(text, "data_dirs", tmp, sizeof(tmp))) meta->data_dirs = strtoull(tmp, NULL, 10);
+        if (g_meta_find_str(text, "data_sig", tmp, sizeof(tmp))) meta->data_sig = strtoull(tmp, NULL, 10);
     }
     free(text);
+}
+
+static int g_info_is_hand_written(const char *path)
+{
+    char head[4096], sha[80];
+    size_t n;
+    FILE *f = fopen(path, "rb");
+    if (!f) return 0;
+    n = fread(head, 1, sizeof(head) - 1, f);
+    fclose(f);
+    head[n] = 0;
+    return g_meta_find_str(head, "pak_sha256", sha, sizeof(sha)) && !sha[0];
 }
 
 static int g_meta_write(const char *path, const g_meta *meta)
@@ -5601,10 +5739,14 @@ static int g_meta_write(const char *path, const g_meta *meta)
                "\"data_mtime\":%lld,\"ocr_images\":%d,\"ocr_frames\":%d,\"ocr_ok_frames\":%d",
             meta->sha, meta->pak_size, meta->pak_mtime, meta->data_mtime,
             meta->ocr_images, meta->ocr_frames, meta->ocr_ok_frames);
+    if (meta->has_ctime)
+        fprintf(f, ",\"pak_ctime\":%lld", meta->pak_ctime);
     if (meta->reviewed)
         fprintf(f, ",\"reviewed\":%llu", meta->reviewed);
     if (meta->data_dirs)
         fprintf(f, ",\"data_dirs\":%llu", meta->data_dirs);
+    if (meta->data_sig)
+        fprintf(f, ",\"data_sig\":%llu", meta->data_sig);
     fputs("}\n", f);
     return fclose(f) == 0;
 }
@@ -5857,17 +5999,17 @@ static int g_extract_game(const char *source_path, const char *out_dir,
     g_source src;
     g_data_root roots[4];
     char reviewed_file[2048];
-    unsigned long long reviewed_hash, data_dirs;
+    unsigned long long reviewed_hash, data_dirs, data_sig = 0;
     int root_count = 0;
     g_doc_list docs;
     g_img_list images;
     time_t data_mtime = 0;
     time_t src_mtime = 0;
     unsigned long long src_size = 0;
+    long long src_ctime = 0;
     int source_is_dir;
     g_doc_move_list dms;
     int doc_counter = 0, doc_matches = 0, doc_unmatched = 0;
-    int cache_hit = 0;
     time_t t0 = time(NULL);
     int i;
 
@@ -5915,10 +6057,14 @@ static int g_extract_game(const char *source_path, const char *out_dir,
     g_dirname(abs_src, libdir, sizeof(libdir));
     root_count = g_find_data_roots(abs_src, game, source_is_dir, data_override, roots, 4);
     for (i = 0; i < root_count; i++)
-        g_mtime_tree_quick(roots[i].abs_path, &data_mtime);
+        g_data_tree_scan(roots[i].abs_path, roots[i].prefix, &data_mtime, &data_sig);
     data_dirs = g_data_dirs_hash(roots, root_count);
     if (!(data_override && data_override[0]))
+    {
         g_loose_data_mtime(libdir, game, &data_mtime);
+        g_loose_data_sig(libdir, game, &data_sig);
+    }
+    if (!data_sig) data_sig = 1;
 
     if (!source_is_dir)
     {
@@ -5927,6 +6073,7 @@ static int g_extract_game(const char *source_path, const char *out_dir,
         {
             src_size = (unsigned long long)st.st_size;
             src_mtime = st.st_mtime;
+            src_ctime = (long long)st.st_ctime;
         }
     }
     else
@@ -5938,9 +6085,28 @@ static int g_extract_game(const char *source_path, const char *out_dir,
     if (exe_dir && exe_dir[0])
         g_join(reviewed_file, sizeof(reviewed_file), exe_dir, GI_REVIEWED_FILE);
 
+    /* An info file with an empty "pak_sha256" was not made by this program
+       (it always records one): it was written by hand and is kept. */
+    if (g_info_is_hand_written(info_path))
+    {
+        fprintf(stderr, "extract-info: %s: hand-written info file kept\n", game);
+        res.cached = 1;
+        g_stats_append(stats_csv, game, key, 1, &res);
+        if (print_summary)
+        {
+            printf("{\"game\":"); g_json_print_string(stdout, game);
+            printf(",\"cache_key\":"); g_json_print_string(stdout, key);
+            printf(",\"file\":"); g_json_print_string(stdout, info_path);
+            printf(",\"cached\":true,\"hand_written\":true}\n");
+        }
+        if (res_out) *res_out = res;
+        return 0;
+    }
+
     g_meta_load(meta_path, &meta);
     if (!force && meta.valid && !source_is_dir &&
-        meta.pak_size == src_size && meta.pak_mtime == (long long)src_mtime)
+        meta.pak_size == src_size && meta.pak_mtime == (long long)src_mtime &&
+        meta.has_ctime && meta.pak_ctime == src_ctime)
     {
         snprintf(sha, sizeof(sha), "%s", meta.sha);
     }
@@ -5979,14 +6145,30 @@ static int g_extract_game(const char *source_path, const char *out_dir,
 
     if (!force && meta.valid && meta.sha[0] && !strcmp(meta.sha, sha) &&
         meta.data_mtime == (long long)data_mtime &&
-        (!meta.data_dirs || meta.data_dirs == data_dirs) && g_is_file(info_path))
+        (!meta.data_dirs || meta.data_dirs == data_dirs) &&
+        (!meta.data_sig || meta.data_sig == data_sig) && g_is_file(info_path))
     {
         gi_info loaded;
         if (gi_load_files(info_path, NULL, &loaded) &&
             (meta.data_dirs || g_cached_paths_ok(&loaded, roots, root_count)))
         {
-            int meta_changed = !meta.data_dirs;
+            /* a meta from before "data_sig" is kept as it is: only the
+             * signature is recorded, the info file is not rebuilt */
+            int meta_changed = !meta.data_dirs || !meta.data_sig;
+            /* same hash, but the pak was renamed, copied or touched: keep the
+             * info file and record the identity it now has */
+            if (!source_is_dir && (!meta.has_ctime || meta.pak_ctime != src_ctime ||
+                                   meta.pak_size != src_size ||
+                                   meta.pak_mtime != (long long)src_mtime))
+            {
+                meta.pak_size = src_size;
+                meta.pak_mtime = (long long)src_mtime;
+                meta.pak_ctime = src_ctime;
+                meta.has_ctime = 1;
+                meta_changed = 1;
+            }
             meta.data_dirs = data_dirs;
+            meta.data_sig = data_sig;
             /* reviewed names added or changed since the file was built:
              * apply them to it without reading the game again */
             reviewed_hash = gi_reviewed_hash(sha, reviewed_file);
@@ -6255,8 +6437,11 @@ static int g_extract_game(const char *source_path, const char *out_dir,
     snprintf(meta.sha, sizeof(meta.sha), "%s", sha);
     meta.pak_size = src_size;
     meta.pak_mtime = (long long)src_mtime;
+    meta.pak_ctime = src_ctime;
+    meta.has_ctime = !source_is_dir;
     meta.data_mtime = (long long)data_mtime;
     meta.data_dirs = data_dirs;
+    meta.data_sig = data_sig;
     meta.ocr_images = res.ocr_images;
     meta.ocr_frames = res.ocr_frames;
     meta.ocr_ok_frames = res.ocr_ok_frames;
@@ -6302,13 +6487,6 @@ int gameinfo_extract_one(const char *source, const char *out_dir,
             fprintf(stderr, "extract-info: %s\n", res.error);
         return rc;
     }
-}
-
-static int g_cmp_str_ci(const void *a, const void *b)
-{
-    const char *sa = *(const char *const *)a;
-    const char *sb = *(const char *const *)b;
-    return strcasecmp(sa, sb);
 }
 
 int gameinfo_extract_all(const char *library_root, const char *out_dir,

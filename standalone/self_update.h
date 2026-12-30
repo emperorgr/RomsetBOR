@@ -56,6 +56,8 @@ int su_check_update(const char *installed, SuCheck *out);
 /*
  * Verify SHA256SUMS.txt (or the .sha256 asset), download the zip, verify it,
  * extract it next to the executable and start romsetbor-updater.exe hidden.
+ * When update_pubkey.h holds a key, the release must also carry "<asset>.sig"
+ * and its ECDSA P-256 signature must verify, or the install is refused.
  * The helper waits for this process to exit before touching engine files.
  * Returns 0 when the helper was started. Nothing in the target folder is
  * modified on any failure.

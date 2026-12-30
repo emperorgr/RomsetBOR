@@ -294,7 +294,13 @@ static void rv_add(rv_apply *a, gi_character *ch, const rv_target *t,
     if (!m)
         return;
     if (keep_id)
+    {
+        /* keep the counter above a kept doc:N, or a later new id repeats it */
+        long v = strtol(id + 4, NULL, 10);
         rv_set(m->id, sizeof(m->id), id);
+        if (v >= a->next_doc && v < 1000000000L)
+            a->next_doc = (int)v + 1;
+    }
     else
         snprintf(m->id, sizeof(m->id), "doc:%d", a->next_doc++);
     m->has_name = 1;

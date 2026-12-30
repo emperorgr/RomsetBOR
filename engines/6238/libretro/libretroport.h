@@ -15,6 +15,7 @@
 #include <strings.h>
 
 #include "globals.h"
+#include "fb_saves_engine.h"
 
 /* older builds do not define them */
 #ifndef MAX_FILENAME_LEN

@@ -911,8 +911,8 @@ static void fb_cleanup_zipcache(const char *cache_root, const char *keep)
             continue;
         if (strstr(e->d_name, ".partial-"))
         {
-            if (!keep || strcmp(e->d_name, keep) != 0)
-                fb_c_remove_tree(full);
+            /* May belong to another running instance that is still
+             * extracting; the owner clears its own staging folder. */
             continue;
         }
         {

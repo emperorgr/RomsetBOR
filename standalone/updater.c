@@ -995,9 +995,11 @@ int main(int argc, char **argv)
                         rel_win[k] = '\\';
                 snprintf(src, sizeof(src), "%s\\%s", backup_dir, rel_win);
                 snprintf(dst, sizeof(dst), "%s\\%s", target, rel_win);
-                if (path_exists(src))
-                    copy_replace(src, dst, own_exe, err, sizeof(err));
+                if (path_exists(src) &&
+                    !copy_replace(src, dst, own_exe, err, sizeof(err)))
+                    up_log("swap: rollback of %s failed: %s", rel, err);
             }
+            cleanup_created_from_info(backup_dir, target);
             up_log("swap: failed; restored previous files where possible");
             goto done;
         }

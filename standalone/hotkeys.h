@@ -25,7 +25,8 @@ enum
 {
     HK_NAV_UP = 1 << 0, HK_NAV_DOWN = 1 << 1, HK_NAV_LEFT = 1 << 2, HK_NAV_RIGHT = 1 << 3,
     HK_NAV_OK = 1 << 4, HK_NAV_BACK = 1 << 5, HK_NAV_CLEAR = 1 << 6,
-    HK_NAV_PAGEUP = 1 << 7, HK_NAV_PAGEDOWN = 1 << 8, HK_NAV_CLOSE = 1 << 9
+    HK_NAV_PAGEUP = 1 << 7, HK_NAV_PAGEDOWN = 1 << 8, HK_NAV_CLOSE = 1 << 9,
+    HK_NAV_TAB_PREV = 1 << 10, HK_NAV_TAB_NEXT = 1 << 11   /* LB / RB, joystick 4 / 5 */
 };
 
 /* A "pad_..." line of romsetbor.ini (key with underscores). */
@@ -64,7 +65,8 @@ void hk_page_open(void);
 int hk_page_key(SDL_Keycode sym);
 int hk_page_nav(unsigned nav);
 int hk_page_capturing(void);
-void hk_page_draw(ob_overlay *overlay, int width, int height);
+/* Draws the page body inside x,y,width,height at an integer scale. */
+void hk_page_draw(ob_overlay *overlay, int x, int y, int width, int height, int scale);
 void hk_page_set_key_names(const char *fast_forward_key, const char *rewind_key);
 
 #endif

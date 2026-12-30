@@ -53,11 +53,14 @@ static void fb_lock(void) {}
 static void fb_unlock(void) {}
 #endif
 
+#ifdef _WIN32
 static int fb_is_sep(char c)
 {
     return c == '/' || c == '\\';
 }
+#endif
 
+#ifdef _WIN32
 static void fb_dirname(const char *path, char *out, size_t out_size)
 {
     size_t n;
@@ -78,6 +81,7 @@ static void fb_dirname(const char *path, char *out, size_t out_size)
     else
         out[n] = 0;
 }
+#endif
 
 static void fb_exe_dir(char *out, size_t out_size)
 {

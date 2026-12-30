@@ -23,6 +23,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdarg.h>
+#include <ctype.h>
 #include <strings.h>
 #include <time.h>
 #include <sys/stat.h>
@@ -36,6 +37,7 @@
 #include "ob_api.h"
 #include "detect.h"
 #include "known_games.h"
+#include "game_db.h"
 #include "save_choice.h"
 #include "pak_tag.h"
 #include "fb_trace.h"
@@ -44,6 +46,7 @@
 #include "fb_translation.h"
 #include "fb_profile.h"
 #include "fb_savestate.h"
+#include "fb_saves.h"
 #include "fb_module_id.h"
 #include "pak_prepare.h"
 #include "fb_content.h"
@@ -116,6 +119,15 @@ static bool have_bitmasks;
 enum { ENGINE_NONE, ENGINE_RUNNING, ENGINE_EXITED };
 
 static const ob_engine *engine;            /* engine in use */
+/* Host runtime cheat choices (OB_CHEAT_*).  Kept here, outside the engine's
+ * save-state regions, so a restored state gets the current choices back. */
+static unsigned int runtime_cheat_mask;
+
+static void apply_runtime_cheats_to_engine(void)
+{
+    if (engine && engine->set_cheats)
+        engine->set_cheats(runtime_cheat_mask);
+}
 static int engine_used[MAX_ENGINES];                /* engines already started (single use each) */
 static cothread_t main_thread;
 static cothread_t engine_thread;
@@ -156,9 +168,12 @@ static void host_state_preserve(void *ctx, int ctx_size)
 
 static int host_state_fixup(void *ctx)
 {
+    int ok = 1;
     if (engine && engine->state_fixup)
-        return engine->state_fixup(ctx);
-    return 1;
+        ok = engine->state_fixup(ctx);
+    if (ok)
+        apply_runtime_cheats_to_engine();
+    return ok;
 }
 
 static const char *host_state_block_reason(void)
@@ -230,6 +245,7 @@ static fb_gameplay_options gameplay_options;
 static int gameplay_options_set;
 /* OB_PROFILE_* chosen from the game path in retro_load_game(). */
 static int active_profile = OB_PROFILE_NONE;
+static int unlock_lns_game;     /* ob_engine_settings.lns_game */
 static char translation_path[1024];
 static char dump_text_path[1024];
 
@@ -260,6 +276,136 @@ static void set_host_env(const char *name, const char *value)
 #endif
 }
 
+static unsigned int gameplay_cheat_mask(const fb_gameplay_options *options)
+{
+    unsigned int mask = 0;
+    if (!options)
+        return 0;
+    if (options->cheat_lives) mask |= OB_CHEAT_LIVES;
+    if (options->cheat_credits) mask |= OB_CHEAT_CREDITS;
+    if (options->cheat_health) mask |= OB_CHEAT_HEALTH;
+    if (options->cheat_onehit) mask |= OB_CHEAT_ONEHIT;
+    if (options->cheat_ammo) mask |= OB_CHEAT_AMMO;
+    if (options->cheat_special) mask |= OB_CHEAT_SPECIAL;
+    return mask;
+}
+
+static unsigned int cheat_bit_from_token(const char *token, int *clear)
+{
+    char t[64];
+    size_t n = 0;
+    const char *p = token;
+    *clear = 0;
+    while (*p && isspace((unsigned char)*p))
+        p++;
+    if (*p == '-' || *p == '!' || *p == '+')
+    {
+        *clear = (*p != '+');
+        p++;
+    }
+    if ((p[0] == 'n' || p[0] == 'N') && (p[1] == 'o' || p[1] == 'O') && p[2] == '_')
+    {
+        *clear = 1;
+        p += 3;
+    }
+    while (*p && !isspace((unsigned char)*p) && *p != ',' && *p != ';' && n + 1 < sizeof(t))
+        t[n++] = (char)tolower((unsigned char)*p++);
+    t[n] = 0;
+    if (!t[0])
+        return 0;
+    if (!strcmp(t, "lives") || !strcmp(t, "life") ||
+        !strcmp(t, "infinite_lives") || !strcmp(t, "inf_lives"))
+        return OB_CHEAT_LIVES;
+    if (!strcmp(t, "credits") || !strcmp(t, "credit") ||
+        !strcmp(t, "infinite_credits") || !strcmp(t, "inf_credits"))
+        return OB_CHEAT_CREDITS;
+    if (!strcmp(t, "health") || !strcmp(t, "hp") ||
+        !strcmp(t, "infinite_health") || !strcmp(t, "inf_health"))
+        return OB_CHEAT_HEALTH;
+    if (!strcmp(t, "onehit") || !strcmp(t, "one_hit") || !strcmp(t, "one-hit") ||
+        !strcmp(t, "onehitkills") || !strcmp(t, "one_hit_kills") ||
+        !strcmp(t, "instakill"))
+        return OB_CHEAT_ONEHIT;
+    if (!strcmp(t, "ammo") || !strcmp(t, "infinite_ammo") || !strcmp(t, "inf_ammo"))
+        return OB_CHEAT_AMMO;
+    if (!strcmp(t, "special") || !strcmp(t, "special_gauge") || !strcmp(t, "gauge") ||
+        !strcmp(t, "mp") || !strcmp(t, "energy") ||
+        !strcmp(t, "infinite_special") || !strcmp(t, "infinite_gauge") ||
+        !strcmp(t, "infinite_mp") || !strcmp(t, "infinite_energy") ||
+        !strcmp(t, "inf_special") || !strcmp(t, "inf_gauge") ||
+        !strcmp(t, "inf_mp") || !strcmp(t, "inf_energy"))
+        return OB_CHEAT_SPECIAL;
+    if (!strcmp(t, "stealth") || !strcmp(t, "untargetable") || !strcmp(t, "no_target") ||
+        !strcmp(t, "notarget") || !strcmp(t, "unseen") ||
+        !strcmp(t, "invisible_to_enemies") || !strcmp(t, "hide_from_enemies"))
+        return OB_CHEAT_STEALTH;
+    if (!strcmp(t, "invincible") || !strcmp(t, "invulnerable") ||
+        !strcmp(t, "god") || !strcmp(t, "godmode") || !strcmp(t, "god_mode"))
+        return OB_CHEAT_INVINCIBLE;
+    if (!strcmp(t, "hidden") || !strcmp(t, "hide") || !strcmp(t, "vanish") ||
+        !strcmp(t, "invisible_sprite") || !strcmp(t, "hide_sprite") ||
+        !strcmp(t, "no_sprite"))
+        return OB_CHEAT_HIDDEN;
+    if (!strcmp(t, "invisible") || !strcmp(t, "invisibility"))
+        return OB_CHEAT_STEALTH | OB_CHEAT_HIDDEN;
+    if (!strcmp(t, "all"))
+        return OB_CHEAT_ALL;
+    if (!strcmp(t, "none") || !strcmp(t, "off"))
+    {
+        *clear = 1;
+        return OB_CHEAT_ALL;
+    }
+    return 0;
+}
+
+static unsigned int parse_cheat_env_string(const char *value, unsigned int mask)
+{
+    while (value && *value)
+    {
+        char token[64];
+        size_t n = 0;
+        int clear = 0;
+        unsigned int bit;
+        const char *start;
+        while (*value && (isspace((unsigned char)*value) || *value == ',' || *value == ';'))
+            value++;
+        start = value;
+        while (*value && !isspace((unsigned char)*value) && *value != ',' && *value != ';')
+        {
+            value++;
+            n++;
+        }
+        /* an over-long token is dropped whole, not split into a shorter prefix and a tail */
+        if (!n || n >= sizeof(token))
+            continue;
+        memcpy(token, start, n);
+        token[n] = 0;
+        bit = cheat_bit_from_token(token, &clear);
+        if (!bit)
+            continue;
+        if (clear)
+            mask &= ~bit;
+        else
+            mask |= bit;
+    }
+    return mask;
+}
+
+/* Test-only: ROMSETBOR_TEST_CHEATS / ROMSETBOR_RUNTIME_CHEATS, a comma or
+ * space separated list of toggle names (optionally prefixed with '-'/'!'). */
+static unsigned int test_cheat_mask_from_env(void)
+{
+    unsigned int mask = 0;
+    const char *v = getenv("ROMSETBOR_TEST_CHEATS");
+    if (v)
+        mask = parse_cheat_env_string(v, mask);
+    v = getenv("ROMSETBOR_RUNTIME_CHEATS");
+    if (v)
+        mask = parse_cheat_env_string(v, mask);
+    return mask & OB_CHEAT_ALL;
+}
+
+
 void fartsbor_set_gameplay_options(const fb_gameplay_options *options)
 {
     fb_translation_clear();
@@ -268,11 +414,17 @@ void fartsbor_set_gameplay_options(const fb_gameplay_options *options)
     memset(&gameplay_options, 0, sizeof(gameplay_options));
     translation_path[0] = 0;
     dump_text_path[0] = 0;
+    runtime_cheat_mask = test_cheat_mask_from_env();
 
     if (!options)
+    {
+        apply_runtime_cheats_to_engine();
         return;
+    }
     gameplay_options = *options;
     gameplay_options_set = 1;
+    runtime_cheat_mask = gameplay_cheat_mask(&gameplay_options) | test_cheat_mask_from_env();
+    apply_runtime_cheats_to_engine();
     /* Macro options are internal process plumbing to every engine build
      * (including extra builds that predate the set_settings hook). */
     if (options->macros_file[0])
@@ -320,13 +472,16 @@ void fartsbor_force_quick_exit(void)
     settings.cheat_credits = gameplay_options.cheat_credits;
     settings.cheat_health = gameplay_options.cheat_health;
     settings.cheat_onehit = gameplay_options.cheat_onehit;
+    settings.cheat_ammo = gameplay_options.cheat_ammo;
     settings.unlock_secrets = gameplay_options.unlock_secrets;
+    settings.lns_game = unlock_lns_game;
     settings.compat_profile = active_profile;
     settings.force_gameover = &host_force_gameover_request;
     settings.capture_mode = gameplay_options.capture_mode;
     snprintf(settings.start_as, sizeof(settings.start_as), "%s", gameplay_options.start_as);
     snprintf(settings.cheat_status, sizeof(settings.cheat_status), "%s", gameplay_options.cheat_status);
     engine->set_settings(&settings);
+    apply_runtime_cheats_to_engine();
 }
 
 void fartsbor_force_gameover(void)
@@ -364,13 +519,44 @@ void fartsbor_set_auto_start(int enabled)
     settings.cheat_credits = gameplay_options.cheat_credits;
     settings.cheat_health = gameplay_options.cheat_health;
     settings.cheat_onehit = gameplay_options.cheat_onehit;
+    settings.cheat_ammo = gameplay_options.cheat_ammo;
     settings.unlock_secrets = gameplay_options.unlock_secrets;
+    settings.lns_game = unlock_lns_game;
     settings.compat_profile = active_profile;
     settings.force_gameover = &host_force_gameover_request;
     settings.capture_mode = gameplay_options.capture_mode;
     snprintf(settings.start_as, sizeof(settings.start_as), "%s", gameplay_options.start_as);
     snprintf(settings.cheat_status, sizeof(settings.cheat_status), "%s", gameplay_options.cheat_status);
     engine->set_settings(&settings);
+    apply_runtime_cheats_to_engine();
+}
+
+unsigned int fartsbor_get_cheats(void)
+{
+    if (engine && engine->get_cheats)
+        return engine->get_cheats();
+    return runtime_cheat_mask;
+}
+
+void fartsbor_set_cheats(unsigned int mask)
+{
+    runtime_cheat_mask = mask & OB_CHEAT_ALL;
+    apply_runtime_cheats_to_engine();
+}
+
+int fartsbor_get_cheat(unsigned int cheat)
+{
+    return (fartsbor_get_cheats() & cheat) != 0;
+}
+
+void fartsbor_set_cheat(unsigned int cheat, int enabled)
+{
+    unsigned int mask = runtime_cheat_mask;
+    if (enabled)
+        mask |= cheat;
+    else
+        mask &= ~cheat;
+    fartsbor_set_cheats(mask);
 }
 
 /* ------------------------------------------------------------------------ */
@@ -397,6 +583,22 @@ static void show_message(const char *msg, unsigned frames)
     rmsg.msg = msg;
     rmsg.frames = frames;
     environ_cb(RETRO_ENVIRONMENT_SET_MESSAGE, &rmsg);
+}
+
+/* --saves-with-game log/notice lines go through the normal host services. */
+static void fb_saves_host_log(const char *line)
+{
+    core_log(RETRO_LOG_INFO, "[RomsetBOR] %s\n", line ? line : "");
+}
+
+static void fb_saves_host_notice(const char *text)
+{
+    show_message(text, 240);
+}
+
+void fartsbor_set_saves_with_game(int enabled)
+{
+    fb_saves_set_enabled(enabled);
 }
 
 static void advance_virtual_clock(void)
@@ -860,6 +1062,8 @@ RETRO_API void retro_init(void)
     have_bitmasks = environ_cb(RETRO_ENVIRONMENT_GET_INPUT_BITMASKS, NULL);
     core_ff_latched = core_ff_prev = core_ff_internal = 0;
     frontend_ff_active = netplay_active = 0;
+    fb_saves_set_log(fb_saves_host_log);
+    fb_saves_set_notice(fb_saves_host_notice);
     fb_state_arena_init();
 }
 
@@ -876,6 +1080,7 @@ RETRO_API void retro_deinit(void)
     fb_text_dump_close();
     fb_translation_clear();
     gameplay_options_set = 0;
+    fb_saves_unbind();
     /* last: what was allocated for the engine goes with it */
     fb_state_arena_release();
 }
@@ -890,7 +1095,7 @@ RETRO_API void retro_get_system_info(struct retro_system_info *info)
 #ifndef OB_BUILD_FLAVOR
 #define OB_BUILD_FLAVOR ""
 #endif
-    info->library_version  = "1.0 beta 8 multi-engine" OB_BUILD_FLAVOR GIT_VERSION;
+    info->library_version  = "1.0 beta 9 multi-engine" OB_BUILD_FLAVOR GIT_VERSION;
     info->valid_extensions = "pak|zip";
     info->need_fullpath    = true;
     info->block_extract    = false;
@@ -1067,6 +1272,7 @@ static fb_save_question_fn save_question;
 static fb_save_remembered_fn save_remembered;
 static int remembered_failed;
 static int known_game_from_file;    /* the match came from known_games.txt */
+static int known_game_from_db;      /* the match came from the game database */
 
 void fartsbor_set_save_question(fb_save_question_fn fn, fb_save_remembered_fn remembered)
 {
@@ -1198,10 +1404,10 @@ static int save_state_alternative(int primary, const fb_content_result *content,
 static int remembered_engine(const fb_content_result *content, const char *save_base)
 {
     ob_detect_hints hints;
-    char name[32], list[PATH_LEN + 32];
-    kg_match match;
+    char name[32];
     int idx;
 
+    (void)save_base;
     if (!save_remembered)
         return -1;
     ob_detect_collect_hints(content->path, content->hint_path, &hints);
@@ -1211,12 +1417,6 @@ static int remembered_engine(const fb_content_result *content, const char *save_
     {
         ob_detect_collect_hints(content->content_hint, content->content_hint, &hints);
         if (hints.override_build)
-            return -1;
-    }
-    if (!content->is_folder && !content->from_zip)
-    {
-        snprintf(list, sizeof(list), "%s/known_games.txt", save_base);
-        if (kg_find_for_pak(content->path, list, &match) == KG_MATCH && match.from_file)
             return -1;
     }
     if (!save_remembered(content->is_folder ? NULL : content->path, content->hint_path,
@@ -1274,42 +1474,109 @@ static int save_state_engine(int primary, const fb_content_result *content,
     return answer > 0 ? alt : (answer < 0 ? -2 : -1);
 }
 
-/* Engine index for a tested .pak (known_games.c), -1 to go on to detection.
- * The external list is <exe folder>/known_games.txt in the standalone program
- * (set by main.c) and <save folder>/known_games.txt otherwise. */
+/* For --unlock-secrets: 2 = made for the Final Fight LNS fork (its scripts count
+ * mode clears), 1 = another game whose tested title says LNS, 0 = neither.
+ * Decided by content; the only name used is the existing FFLNS profile. */
+static int unlock_lns_kind(const char *path, const char *hint_path, int is_folder,
+                           const char *save_base)
+{
+    char list[PATH_LEN + 32];
+    kg_match match;
+    size_t i;
+
+    if (active_profile == OB_PROFILE_FFLNS || ob_detect_is_lns(path, hint_path))
+        return 2;
+    if (is_folder)
+        return 0;
+    snprintf(list, sizeof(list), "%s/known_games.txt", save_base);
+    memset(&match, 0, sizeof(match));
+    if (kg_find_for_pak(path, list, &match) == KG_NONE)
+        return 0;
+    for (i = 0; match.title[i] && match.title[i + 1] && match.title[i + 2]; i++)
+        if ((match.title[i] | 32) == 'l' && (match.title[i + 1] | 32) == 'n' &&
+            (match.title[i + 2] | 32) == 's')
+            return 1;
+    return 0;
+}
+
+static void game_db_log(const char *line)
+{
+    core_log(RETRO_LOG_INFO, "%s\n", line ? line : "");
+}
+
+/* Engine index for a tested .pak (known_games.c, then game database), -1 to
+ * go on to LNS/detection. The external list is <exe folder>/known_games.txt in
+ * the standalone program (set by main.c) and <save folder>/known_games.txt
+ * otherwise. romsetbor_gamedb.txt sits beside the program/core. */
 static int known_game_engine(const char *pak, const char *save_base,
                              const char *root_dir, const char *save_pak, uint64_t pak_size)
 {
     char list[PATH_LEN + 32];
     kg_match match;
-    int found, idx, other;
+    gdb_match db;
+    int found, idx, other, from_db = 0;
 
     snprintf(list, sizeof(list), "%s/known_games.txt", save_base);
     known_game_from_file = 0;
+    known_game_from_db = 0;
     found = kg_find_for_pak(pak, list, &match);
     if (found == KG_MATCH)
         known_game_from_file = match.from_file;
-    if (found == KG_NONE)
-        return -1;
     if (found == KG_OVERRIDDEN)
     {
         core_log(RETRO_LOG_INFO, "Known game '%s': the per-game engine setting is used instead.\n", match.title);
         return -1;
     }
+    if (found == KG_NONE)
+    {
+        ob_detect_hints hints;
+        if (!kg_enabled())
+            return -1;
+        gdb_set_log(game_db_log);
+        if (!gdb_lookup(pak, save_base, &db))
+            return -1;
+        memset(&match, 0, sizeof(match));
+        snprintf(match.engine, sizeof(match.engine), "%s", db.engine);
+        snprintf(match.title, sizeof(match.title), "%s", db.name);
+        from_db = 1;
+        ob_detect_collect_hints(pak, pak, &hints);
+        if (hints.override_build)
+        {
+            core_log(RETRO_LOG_INFO, "Game database '%s': the per-game engine setting is used instead.\n",
+                     match.title);
+            return -1;
+        }
+    }
     idx = engine_by_name(match.engine);
     if (idx < 0 || (ob_detect_get_legacy() && engines[idx].extra))
     {
-        core_log(RETRO_LOG_WARN, "Known game '%s' was tested with engine %s, which is not %s; detecting.\n",
-                 match.title, match.engine, idx < 0 ? "in this build" : "used with auto-legacy");
+        if (from_db)
+            core_log(RETRO_LOG_WARN, "Game database '%s' lists engine %s, which is not %s; detecting.\n",
+                     match.title, match.engine, idx < 0 ? "in this build" : "used with auto-legacy");
+        else
+            core_log(RETRO_LOG_WARN, "Known game '%s' was tested with engine %s, which is not %s; detecting.\n",
+                     match.title, match.engine, idx < 0 ? "in this build" : "used with auto-legacy");
         return -1;
     }
     other = progress_elsewhere(root_dir, save_pak, idx, pak_size);
     if (other)
     {
-        core_log(RETRO_LOG_WARN, "Known game '%s' was tested with engine %s, but your saved progress is under engine %d; detecting as before. Choose engine %s to use the tested one.\n",
-                 match.title, engines[idx].name, other, engines[idx].name);
-        fb_trace("known game: saved progress is under engine %d, not %s; detecting", other, engines[idx].name);
+        if (from_db)
+            core_log(RETRO_LOG_WARN, "Game database '%s' lists engine %s, but your saved progress is under engine %d; detecting as before. Choose engine %s to use the tested one.\n",
+                     match.title, engines[idx].name, other, engines[idx].name);
+        else
+            core_log(RETRO_LOG_WARN, "Known game '%s' was tested with engine %s, but your saved progress is under engine %d; detecting as before. Choose engine %s to use the tested one.\n",
+                     match.title, engines[idx].name, other, engines[idx].name);
+        fb_trace("%s: saved progress is under engine %d, not %s; detecting",
+                 from_db ? "game database" : "known game", other, engines[idx].name);
         return -1;
+    }
+    if (from_db)
+    {
+        known_game_from_db = 1;
+        core_log(RETRO_LOG_INFO, "Game recognised: %s (game database, engine %s)\n",
+                 match.title, engines[idx].name);
+        return idx;
     }
     if (match.builtin_engine[0])
         core_log(RETRO_LOG_WARN, "known_games.txt says engine %s for '%s', the built-in table says %s; using known_games.txt. Delete that line if it is an old one.\n",
@@ -1366,7 +1633,10 @@ static int start_engine(int idx, const char *pak, const char *root_dir, const ch
         settings.cheat_credits = gameplay_options.cheat_credits;
         settings.cheat_health = gameplay_options.cheat_health;
         settings.cheat_onehit = gameplay_options.cheat_onehit;
+        settings.cheat_ammo = gameplay_options.cheat_ammo;
         settings.unlock_secrets = gameplay_options.unlock_secrets;
+        settings.lns_game = unlock_lns_game;
+    settings.lns_game = unlock_lns_game;
         settings.compat_profile = active_profile;
         settings.force_gameover = &host_force_gameover_request;
         settings.capture_mode = gameplay_options.capture_mode;
@@ -1378,7 +1648,8 @@ static int start_engine(int idx, const char *pak, const char *root_dir, const ch
         if (settings.auto_start) requested |= OB_FEATURE_AUTO_START;
         if (settings.skip_outro) requested |= OB_FEATURE_SKIP_OUTRO;
         if (settings.skip_endings) requested |= OB_FEATURE_SKIP_ENDINGS;
-        if (settings.cheat_lives || settings.cheat_credits || settings.cheat_health || settings.cheat_onehit)
+        if (settings.cheat_lives || settings.cheat_credits || settings.cheat_health || settings.cheat_onehit ||
+            settings.cheat_ammo)
             requested |= OB_FEATURE_DIRECT_CHEATS;
         if (settings.unlock_secrets) requested |= OB_FEATURE_UNLOCK_SECRETS;
         if (settings.start_as[0]) requested |= OB_FEATURE_START_AS;
@@ -1420,6 +1691,9 @@ static int start_engine(int idx, const char *pak, const char *root_dir, const ch
         settings.force_gameover = &host_force_gameover_request;
         engine->set_settings(&settings);
     }
+    if (!gameplay_options_set)
+        runtime_cheat_mask = test_cheat_mask_from_env();
+    apply_runtime_cheats_to_engine();
 
     /* Each engine version gets its own data directory: the settings, high
      * score and save game files are raw structures whose layout differs
@@ -1427,11 +1701,14 @@ static int start_engine(int idx, const char *pak, const char *root_dir, const ch
     snprintf(engine_root, sizeof(engine_root), "%s%d/", root_dir, engines[idx].id);
     fb_trace("start_engine: make_dir '%s'", engine_root);
     make_dir(engine_root);
+    fb_saves_bind(engine->id, engine_root, active_content_path,
+                  active_content_is_folder, active_content_from_zip);
     fb_trace("start_engine: set_paths begin");
     if (!engine->set_paths(pak, engine_root, paks_dir))
     {
         snprintf(last_error, sizeof(last_error), "Path too long for the OpenBOR engine: %s", pak);
         fb_trace("start_engine: set_paths FAILED (path too long)");
+        fb_saves_unbind();
         return 0;
     }
     fb_trace("start_engine: content is %s", is_raw_folder ? "unpacked folder (read-only)" : "packed pak");
@@ -1510,6 +1787,7 @@ static int start_engine(int idx, const char *pak, const char *root_dir, const ch
         engine_thread = NULL;
         engine->video_free();
         engine_state = ENGINE_NONE;
+        fb_saves_unbind();
         return 0;
     }
     fb_trace("start_engine: success");
@@ -1587,6 +1865,7 @@ RETRO_API bool retro_load_game(const struct retro_game_info *game)
         return false;
 
     fb_state_unbind();
+    fb_saves_unbind();
     serialize_size = 0;
     fb_trace("retro_load_game: begin path='%s' num_engines=%d", game->path, NUM_ENGINES);
     active_profile = ob_profile_for_path(game->path);
@@ -1732,6 +2011,12 @@ RETRO_API bool retro_load_game(const struct retro_game_info *game)
     }
 
 choose_engine:
+    unlock_lns_game = 0;
+    if (gameplay_options_set && gameplay_options.unlock_secrets)
+    {
+        unlock_lns_game = unlock_lns_kind(content.path, content.hint_path, content.is_folder, save_base);
+        fb_trace("retro_load_game: unlock-secrets LNS kind %d", unlock_lns_game);
+    }
     if (forced >= 0)
         order[n++] = forced;
     else if (remembered >= 0)
@@ -1741,7 +2026,7 @@ choose_engine:
     }
     else if (known >= 0)
     {
-        why = "known game";
+        why = known_game_from_db ? "game database" : "known game";
         order[n++] = known;
     }
     else if (forced_by_content >= 0)
@@ -1774,6 +2059,13 @@ choose_engine:
                                            allow_extra);
         for (i = 0; i < ncand; i++)
             if (ids[i] == det.version) first = i;
+        if (ncand == 0)
+        {
+            show_message("RomsetBOR: no engine could load this game", 600);
+            fb_trace("retro_load_game: FAILED, no engine candidates");
+            engine = NULL;
+            return false;
+        }
         if (first < 0) first = ncand - 1;
         core_log(RETRO_LOG_INFO, "Auto-detected engine %s (%s%s).\n", engines[cand[first]].name, det.reason,
                  engines[cand[first]].webm ? (det.fab_calls > 0 ? "; FAB extensions" : "; the pak has WebM videos") : "");
@@ -1859,8 +2151,12 @@ choose_engine:
     if (known >= 0)
     {
         /* The tested engine failed here: carry on exactly as without a table. */
-        core_log(RETRO_LOG_WARN, "The known-game engine could not load the game; detecting.\n");
+        if (known_game_from_db)
+            core_log(RETRO_LOG_WARN, "The game-database engine could not load the game; detecting.\n");
+        else
+            core_log(RETRO_LOG_WARN, "The known-game engine could not load the game; detecting.\n");
         known = -1;
+        known_game_from_db = 0;
         known_failed = 1;
         n = 0;
         goto choose_engine;
@@ -1908,7 +2204,9 @@ RETRO_API void retro_unload_game(void)
     engine_state = ENGINE_EXITED;
     if (engine)
         engine->video_free();
+    engine = NULL;
     fb_state_unbind();
+    fb_saves_unbind();
     serialize_size = 0;
     fb_text_dump_flush();
     fb_trace("retro_unload_game: done");
@@ -2309,6 +2607,11 @@ const char *fartsbor_engine_id(void)
     return engine ? engine->id : "-";
 }
 
+unsigned fartsbor_engine_features(void)
+{
+    return engine ? engine->features : 0;
+}
+
 int fartsbor_move_list(int port, char *buf, int size)
 {
     if (buf && size > 0)
@@ -2316,6 +2619,36 @@ int fartsbor_move_list(int port, char *buf, int size)
     if (!engine || engine_state != ENGINE_RUNNING || !engine->get_moves)
         return 0;
     return engine->get_moves(port, buf, size);
+}
+
+int fartsbor_weapon_count(int port)
+{
+    if (engine && engine->weapon_count)
+        return engine->weapon_count(port);
+    return 0;
+}
+
+int fartsbor_weapon_info(int port, int index, int *slot, char *name, int name_size)
+{
+    if (engine && engine->weapon_info)
+        return engine->weapon_info(port, index, slot, name, name_size);
+    if (name && name_size > 0)
+        name[0] = 0;
+    return 0;
+}
+
+int fartsbor_weapon_select(int port, int slot)
+{
+    if (engine && engine->weapon_select)
+        return engine->weapon_select(port, slot);
+    return 0;
+}
+
+int fartsbor_weapon_selected(int port)
+{
+    if (engine && engine->weapon_selected)
+        return engine->weapon_selected(port);
+    return 0;
 }
 
 const uint32_t *fartsbor_native_frame(int *width, int *height)

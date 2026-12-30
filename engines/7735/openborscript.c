@@ -4862,7 +4862,7 @@ HRESULT openbor_getentityproperty(ScriptVariant **varlist , ScriptVariant **pret
     }
     case _ep_custom_target:
     {
-        if(ent->custom_target) // always return an empty var if it is NULL
+        if(ent->custom_target && !(fb_cheat_stealth && (ent->custom_target->modeldata.type & TYPE_PLAYER))) // hidden players are not a target
         {
             ScriptVariant_ChangeType(*pretvar, VT_PTR);
             (*pretvar)->ptrVal = (VOID *)ent->custom_target;

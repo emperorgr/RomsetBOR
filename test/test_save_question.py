@@ -435,7 +435,7 @@ class Program(h.Case):
         r.key("Return")
         self.running(r, "4153")
 
-    def test_known_games_list_beats_a_remembered_answer(self):
+    def test_remembered_answer_beats_a_known_games_list(self):
         game = self.table_game()
         self.answer_table(game, "y", "4153")
         sys.path.insert(0, os.path.join(ROOT, "tools"))
@@ -444,7 +444,7 @@ class Program(h.Case):
         exe = self.path("app", "romsetbor")
         shutil.copy(ARGS.table_exe, exe)
         self.write("app/known_games.txt", "%s 7735 Listed\n" % gen.fingerprint(game))
-        self.table_run(game, "7735 (known game)", exe=exe)
+        self.table_run(game, "4153 (remembered answer)", exe=exe)
         self.assertEqual(self.answers(), ["yes"])
 
     def test_remembered_engine_that_stops_loading(self):

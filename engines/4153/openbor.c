@@ -466,6 +466,7 @@ int                 livescheat          = 0;
 int                 keyscriptrate       = 0;
 int                 creditscheat        = 0;
 int                 healthcheat         = 0;
+int                 ammocheat           = 0;
 int                 showtimeover        = 0;
 int                 sameplayer          = 0;            		// 7-1-2005  flag to determine if players can use the same character
 int                 PLAYER_LIVES        = 3;					// 7-1-2005  default setting for Lives
@@ -18136,6 +18137,7 @@ void update_ents()
 
 void display_ents()
 {
+	int fb_hide_player = 0;
     unsigned f;
     int i, z, wall = 0, wall2;
     entity *e = NULL;
@@ -18167,6 +18169,7 @@ void display_ents()
         if(ent_list[i] && ent_list[i]->exists)
         {
             e = ent_list[i];
+			fb_hide_player = fb_cheat_hidden && (e->modeldata.type & TYPE_PLAYER);
 
             if(Script_IsInitialized(e->scripts->ondraw_script))
             {
@@ -18336,17 +18339,17 @@ void display_ents()
                             drawmethod->clipx += (int)(e->position.x - scrx);
                             drawmethod->clipy += (int)(e->position.z - e->position.y - scry);
                         }
-                        spriteq_add_sprite((int)(e->position.x - scrx), (int)(e->position.z - e->position.y - scry), z, f, drawmethod, sortid);
+                        if(!fb_hide_player) spriteq_add_sprite((int)(e->position.x - scrx), (int)(e->position.z - e->position.y - scry), z, f, drawmethod, sortid);
                     }
 
                     can_mirror = (use_mirror && e->position.z > MIRROR_Z);
                     if(can_mirror)
                     {
-                        spriteq_add_sprite((int)(e->position.x - scrx), (int)((2 * MIRROR_Z - e->position.z) - e->position.y - scry), 2 * PANEL_Z - z , f, drawmethod, ent_list_size * 100 - sortid);
+                        if(!fb_hide_player) spriteq_add_sprite((int)(e->position.x - scrx), (int)((2 * MIRROR_Z - e->position.z) - e->position.y - scry), 2 * PANEL_Z - z , f, drawmethod, ent_list_size * 100 - sortid);
                     }
                 }//end of if(f<sprites_loaded)
 
-                if(e->modeldata.gfxshadow == 1 && f < sprites_loaded) //gfx shadow
+                if(e->modeldata.gfxshadow == 1 && f < sprites_loaded && !fb_hide_player) //gfx shadow
                 {
                     useshadow = (e->animation->shadow ? e->animation->shadow[e->animpos] : 1) && shadowcolor && light.y;
                     //printf("\n %d, %d, %d\n", shadowcolor, light.x, light.y);
@@ -18440,7 +18443,7 @@ void display_ents()
                         }
                     }//end of gfxshadow
                 }
-                else //plain shadow
+                else if(!fb_hide_player) //plain shadow
                 {
                     useshadow = e->animation->shadow ? e->animation->shadow[e->animpos] : e->modeldata.shadow;
                     if(useshadow < 0)
@@ -19121,6 +19124,7 @@ entity *block_find_target(int anim, int iDetect)
     //find the 'nearest' attacking one
     for(i = 0; i < ent_max; i++)
     {
+        if (fb_cheat_blocks_target(ent_list[i])) continue;
         if( ent_list[i]->exists && ent_list[i] != self //cant target self
                 && (ent_list[i]->modeldata.candamage & self->modeldata.type)
                 && (anim < 0 || (anim >= 0 && check_range(self, ent_list[i], anim)))
@@ -19171,6 +19175,7 @@ entity *normal_find_target(int anim, int iDetect)
     //find the 'nearest' one
     for(i = 0; i < ent_max; i++)
     {
+        if (fb_cheat_blocks_target(ent_list[i])) continue;
         if( ent_list[i]->exists && ent_list[i] != self //cant target self
                 && (ent_list[i]->modeldata.type & self->modeldata.hostile)
                 && (anim < 0 || (anim >= 0 && check_range(self, ent_list[i], anim)))
@@ -25907,6 +25912,10 @@ endthinkcheck:
 //ammo count goes down
 void subtract_shot()
 {
+    if(fb_ammo_cheat_enabled() && self && (self->modeldata.type & TYPE_PLAYER))
+    {
+        return;
+    }
     if(self->weapent && self->weapent->modeldata.shootnum)
     {
         self->weapent->modeldata.shootnum--;
@@ -26567,6 +26576,7 @@ entity *homing_find_target(int type)
     //find the 'nearest' one
     for(i = 0; i < ent_max; i++)
     {
+        if (fb_cheat_blocks_target(ent_list[i])) continue;
         if( ent_list[i]->exists && ent_list[i] != self //cant target self
                 && (ent_list[i]->modeldata.type & type)
                 && diff(ent_list[i]->position.x, self->position.x) + diff(ent_list[i]->position.z, self->position.z) >= min
@@ -29004,6 +29014,8 @@ void startup()
     printf("Save settings so far........\t");
     savesettings();
     printf("Done!\n");
+
+    fb_unlock_save_apply();
 
     startup_done = 1;
 
@@ -31584,8 +31596,16 @@ void cheatoptions()     //  LTB 1-13-05 took out sameplayer option
         {
             _menutext((selector == 7), col1, 4, Tr("Infinite Health Off"));    //Enemies don't fall down when you respawn
         }
+        if(ammocheat)
+        {
+            _menutext((selector == 8), col1, 5, Tr("Infinite Ammo On"));    // Player weapons never run out of ammo
+        }
+        else if(!ammocheat)
+        {
+            _menutext((selector == 8), col1, 5, Tr("Infinite Ammo Off"));    //Player weapons use ammo normally
+        }
 
-        _menutextm((selector == 8), 6, 0, Tr("Back"));
+        _menutextm((selector == 9), 6, 0, Tr("Back"));
 
         update((level != NULL), 0);
 
@@ -31614,9 +31634,9 @@ void cheatoptions()     //  LTB 1-13-05 took out sameplayer option
 
         if(selector < 0)
         {
-            selector = 8;    // 7-1-2005 //13-1-2005 changed to 11
+            selector = 9;    // 7-1-2005 //13-1-2005 changed to 11
         }
-        if(selector > 8)
+        if(selector > 9)
         {
             selector = 0;    //    7-1-2005 6 changed to 10 //13-1-2005 changed to 11
         }
@@ -31711,6 +31731,16 @@ void cheatoptions()     //  LTB 1-13-05 took out sameplayer option
                 else if(healthcheat)
                 {
                     healthcheat = 0;
+                }
+                break;
+            case 8:
+                if(!ammocheat)
+                {
+                    ammocheat = 1;
+                }
+                else if(ammocheat)
+                {
+                    ammocheat = 0;
                 }
                 break;
 

@@ -24,6 +24,7 @@
 #endif
 
 #include "fb_state_dirs.h"
+#include "fb_saves.h"
 #include "fb_savestate.h"
 
 #define DIRS_PATH 1200
@@ -270,13 +271,24 @@ static int game_dir(const fb_state_game *game, int create, char *out, size_t out
     return 1;
 }
 
-int fb_state_dirs_slot_path(const fb_state_game *game, int slot, int create,
+static int slot_path_normal(const fb_state_game *game, int slot, int create,
                             char *out, size_t out_size)
 {
     char dir[DIRS_PATH];
     if (slot < 1 || slot > FB_STATE_SLOTS || !game_dir(game, create, dir, sizeof(dir)))
         return 0;
     return (size_t)snprintf(out, out_size, "%s/state_slot_%02d.rbst", dir, slot) < out_size;
+}
+
+int fb_state_dirs_slot_path(const fb_state_game *game, int slot, int create,
+                            char *out, size_t out_size)
+{
+    char normal[DIRS_PATH];
+    if (fb_saves_active() &&
+        slot_path_normal(game, slot, 0, normal, sizeof(normal)) &&
+        fb_saves_state_slot_path(slot, normal, create, out, out_size))
+        return 1;
+    return slot_path_normal(game, slot, create, out, out_size);
 }
 
 /* ---- writing ------------------------------------------------------------ */
@@ -309,6 +321,8 @@ int fb_state_dirs_write_file(const char *path, const void *head, size_t head_siz
 #endif
     if (!ok)
         remove(tmp);
+    else
+        fb_saves_note_fallback(path);
     return ok;
 }
 

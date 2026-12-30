@@ -57,6 +57,7 @@
 #include "fb_host.h"
 #include "input.h"
 #include "overlay.h"
+#include "menu_theme.h"
 #include "gl_video.h"
 #include "capture.h"
 #include "video_record.h"
@@ -66,6 +67,7 @@
 #include "gameinfo_extract.h"
 #include "detect_build.h"
 #include "known_games.h"
+#include "game_db.h"
 #include "save_choice.h"
 #include "save_prompt.h"
 #include "hotkeys.h"
@@ -79,7 +81,7 @@
 
 #define MAX_PORTS 4
 #ifndef ROMSETBOR_VERSION
-#define ROMSETBOR_VERSION "1.0 beta 8"
+#define ROMSETBOR_VERSION "1.0 beta 9"
 #endif
 
 /* Self-update is compiled out of non-Windows builds (Windows only). */
@@ -126,6 +128,12 @@ typedef struct state_test_step { long frame; char op[24]; int arg; int done; } s
 static state_test_step state_test_steps[1024];
 static int state_test_count;
 static int state_test_rewind_hold;
+/* Optional test hook (ROMSETBOR_TEST_WEAPON=<token>): give that weapon item
+ * token to player 1 once a live player exists (0 = None). Used by the test
+ * suite. */
+static int test_weapon_checked;
+static int test_weapon_done;
+static int test_weapon_slot = -1;
 static int opt_skip_outro;
 static int opt_skip_endings;
 static int opt_check_updates_at_startup;
@@ -133,7 +141,10 @@ static int opt_cheat_lives;
 static int opt_cheat_credits;
 static int opt_cheat_health;
 static int opt_cheat_onehit;
+static int opt_cheat_ammo;
+static int opt_cheat_special;
 static int opt_unlock_secrets;
+static int opt_saves_with_game;
 static char opt_start_as[64];
 static char opt_cheat_status[1024];
 static char opt_macros[1024];
@@ -182,6 +193,8 @@ static int opt_capture_mute = 1;
 static int opt_capture_audio = 1;
 
 static uint16_t synthetic_buttons[MAX_PORTS];
+/* Extra buttons injected only by ROMSETBOR_STATE_TEST (hidden-window tests). */
+static uint16_t state_test_buttons[MAX_PORTS];
 static unsigned capture_request_mask;
 static unsigned capture_done_mask;
 static int capture_state;
@@ -213,6 +226,8 @@ static char capture_tracked_level[128];
 static fb_capture_info capture_last_ready;
 static int capture_have_last_ready;
 static Uint32 capture_fight_start_tick;
+static Uint32 capture_track_base_tick;   /* first tick the capture tracker saw */
+static int capture_track_base_set;
 static int capture_first_fight_ms = -1;
 static int capture_tutorial_seen;
 static int capture_training_level_seen;
@@ -290,14 +305,14 @@ static int overlay_moves;
 static int overlay_inputs;
 static int overlay_player;
 static char move_text[16384];
-static int f1_page;              /* 0 options+engine move list, 1 Move list page */
+static int f1_page;              /* 0 tabbed menu (Game/Cheats/System), 1 Moves, 2 Controls */
 static int f1_move_scroll;
 static int f1_move_char;
 static gi_info f1_info;
 static int f1_info_loaded;
 static char f1_key[1200];
 static char f1_info_dir[2048];
-static char f1_lines[768][64];
+static char f1_lines[768][160];
 static int f1_line_count;
 static char f1_title[160];
 static char game_arg_path[2048];
@@ -321,6 +336,15 @@ static char update_menu_message[1024];
 static char update_exe_dir[1024];
 static char update_start_latest[128];
 static int update_start_available;
+/* Newest update backup name. Refreshed when the menu opens and after an
+ * update or rollback, so the System tab does not scan the folder every frame. */
+static char rollback_backup[256];
+
+static void refresh_rollback_backup(void)
+{
+    rollback_backup[0] = 0;
+    su_latest_backup_name(update_exe_dir, rollback_backup, sizeof(rollback_backup));
+}
 static int g_argc;
 static char **g_argv;
 
@@ -569,7 +593,9 @@ static int16_t RETRO_CALLCONV input_state_cb(unsigned port, unsigned device, uns
         return 0;
     if (device == RETRO_DEVICE_JOYPAD)
     {
-        uint16_t mask = (uint16_t)(ob_input_buttons((int)port) | synthetic_buttons[port]);
+        uint16_t mask = (uint16_t)(ob_input_buttons((int)port) |
+                                   synthetic_buttons[port] |
+                                   state_test_buttons[port]);
         if (id == RETRO_DEVICE_ID_JOYPAD_MASK)
             return (int16_t)mask;
         if (id >= 16)
@@ -656,16 +682,117 @@ static void f1_ascii_copy(const char *src, char *dst, size_t cap)
     dst[u] = 0;
 }
 
+/* Fits src into cols overlay characters: ASCII-copies it and adds "..." when
+ * it has to be shortened. Never leaves a line longer than cols. */
+static void f1_fit_text(const char *src, int cols, char *out, size_t cap)
+{
+    char ascii[512];
+    int len;
+
+    if (!out || cap == 0)
+        return;
+    out[0] = 0;
+    if (cols <= 0)
+        return;
+    f1_ascii_copy(src, ascii, sizeof(ascii));
+    len = (int)strlen(ascii);
+    if (len <= cols)
+        snprintf(out, cap, "%s", ascii);
+    else if (cols <= 3)
+        snprintf(out, cap, "%.*s", cols, ascii);
+    else
+        snprintf(out, cap, "%.*s...", cols - 3, ascii);
+}
+
+/* Word-wraps src into at most maxlines lines of cols characters, joined by
+ * '\n'. A word longer than cols is cut and the last line gets "...". */
+static int f1_wrap_text(const char *src, int cols, int maxlines, char *out, size_t cap)
+{
+    char ascii[512];
+    char lines[4][256];
+    char wrapped[1200];
+    const char *p;
+    int n = 0, i, len = 0;
+
+    if (out && cap)
+        out[0] = 0;
+    if (!out || cap == 0)
+        return 0;
+    if (cols < 4)
+        cols = 4;
+    if (maxlines < 1)
+        maxlines = 1;
+    if (maxlines > 4)
+        maxlines = 4;
+    f1_ascii_copy(src, ascii, sizeof(ascii));
+    p = ascii;
+    while (*p && n < maxlines)
+    {
+        int fit = 0, take, j;
+
+        while (*p == ' ')
+            p++;
+        if (!*p)
+            break;
+        while (p[fit] && fit < cols)
+            fit++;
+        if (!p[fit])
+            take = fit;
+        else
+        {
+            j = fit;
+            while (j > 0 && p[j] != ' ')
+                j--;
+            take = (j > 0) ? j : fit;
+        }
+        if (take < 1)
+            take = 1;
+        if (take > 255)
+            take = 255;
+        memcpy(lines[n], p, (size_t)take);
+        lines[n][take] = 0;
+        while (take > 0 && lines[n][take - 1] == ' ')
+            lines[n][--take] = 0;
+        p += take;
+        while (*p == ' ')
+            p++;
+        n++;
+    }
+    if (n == maxlines && *p && n > 0)
+    {
+        int ll = (int)strlen(lines[n - 1]);
+        if (cols > 3 && ll >= 3)
+        {
+            if (ll > cols - 3)
+                ll = cols - 3;
+            memcpy(lines[n - 1] + ll, "...", 4);
+        }
+    }
+    wrapped[0] = 0;
+    for (i = 0; i < n; i++)
+    {
+        if (i)
+        {
+            size_t u = strlen(wrapped);
+            if (u + 1 < sizeof(wrapped))
+            {
+                wrapped[u++] = '\n';
+                wrapped[u] = 0;
+            }
+        }
+        strncat(wrapped, lines[i], sizeof(wrapped) - strlen(wrapped) - 1);
+    }
+    snprintf(out, cap, "%s", wrapped);
+    len = n;
+    return len;
+}
+
 static void f1_add_line(const char *text)
 {
-    char tmp[220], ascii[64];
+    char ascii[160];
     if (f1_line_count >= (int)(sizeof(f1_lines) / sizeof(f1_lines[0])))
         return;
-    snprintf(tmp, sizeof(tmp), "%s", text ? text : "");
-    f1_ascii_copy(tmp, ascii, sizeof(ascii));
-    /* keep lines within ~49 columns for the 5x7 overlay font */
-    if (strlen(ascii) > 49)
-        ascii[49] = 0;
+    f1_ascii_copy(text, ascii, sizeof(ascii));
     snprintf(f1_lines[f1_line_count], sizeof(f1_lines[0]), "%s", ascii);
     f1_line_count++;
 }
@@ -1658,6 +1785,11 @@ static void capture_track_info(const fb_capture_info *info)
     }
     capture_info = *info;
     capture_info_valid = 1;
+    if (!capture_track_base_set)
+    {
+        capture_track_base_tick = SDL_GetTicks();
+        capture_track_base_set = 1;
+    }
     if (info->state >= 0 && info->state < 6)
         capture_state_seen_mask |= 1u << info->state;
     if (info->level_name[0] &&
@@ -1691,7 +1823,7 @@ static void capture_track_info(const fb_capture_info *info)
         {
             capture_gameplay_seen = 1;
             if (capture_first_fight_ms < 0)
-                capture_first_fight_ms = (int)capture_fight_start_tick;
+                capture_first_fight_ms = (int)(capture_fight_start_tick - capture_track_base_tick);
             fb_trace("capture: real fight detected: level='%s' enemies_onscreen=%d enemies_alive=%d visible=%d entities=%d time_to_first_fight_ms=%d",
                      info->level_name, info->enemies_onscreen,
                      info->enemies_alive, info->enemies_visible,
@@ -1742,7 +1874,7 @@ static void state_watch_tick(int state, const fb_capture_info *info)
         auto_synthetic_input(state, info);
     else
         memset(synthetic_buttons, 0, sizeof(synthetic_buttons));
-}
+    }
 
 static void auto_capture_tick(int state, int entities, const fb_capture_info *info)
 {
@@ -1752,6 +1884,8 @@ static void auto_capture_tick(int state, int entities, const fb_capture_info *in
     int limit;
 
     if (!capture_request_mask || capture_finished)
+        return;
+    if (state < 0 || state >= 32)
         return;
     if (capture_force_gameover_sent &&
         !(capture_done_mask & (1u << CAP_STATE_GAMEOVER)))
@@ -2180,6 +2314,7 @@ static void update_menu_confirm_yes(void)
             quit = 1;
         }
     }
+    refresh_rollback_backup();
 }
 
 static int env_flag(const char *name);
@@ -2187,10 +2322,6 @@ static void state_notice(const char *text, unsigned ms);
 
 /* ---------------------------------------- the "save states question" ---- */
 
-#define F1_ITEM_SAVE_QUESTION 6
-#define F1_ITEM_SAVE_RESET    7
-#define F1_ITEM_PADS          8
-#define F1_ITEM_UPDATES       9     /* three entries, Windows only */
 
 /* What this run did because of the question, for after the load. */
 static struct
@@ -2221,6 +2352,16 @@ static int save_question_automation(void)
            opt_capture_force_gameover || opt_auto_clip_seconds > 0 || opt_auto_clip_gameplay ||
            opt_gameplay_test[0] || opt_gameplay_exit || opt_macro_test ||
            getenv("ROMSETBOR_STATE_TEST") || getenv("ROMSETBOR_FF_TEST");
+}
+
+/* Capture and gameplay-test runs keep their promise of no Saves writes next
+ * to the game: --saves-with-game stays inactive there (normal Saves only). */
+static int saves_with_game_disabled_for_mode(void)
+{
+    return capture_request_mask || opt_auto_capture[0] ||
+           opt_capture_exit || opt_capture_force_gameover ||
+           opt_auto_clip_seconds > 0 || opt_auto_clip_gameplay ||
+           opt_gameplay_test[0] || opt_gameplay_exit || opt_macro_test;
 }
 
 /* The key of this game in the choices file; 0 when nothing may be asked or
@@ -2481,6 +2622,9 @@ static void state_hash_log(const char *tag)
              fartsbor_engine_stage(), state_slot);
 }
 
+static void host_action(int function);
+static int f1_menu_key(SDL_Keycode sym);
+
 static void state_test_parse(void)
 {
     const char *env = getenv("ROMSETBOR_STATE_TEST");
@@ -2537,6 +2681,83 @@ static void state_test_run(long frame)
             char tag[64];
             snprintf(tag, sizeof(tag), "frame%ld", frame);
             state_hash_log(tag);
+        }
+        else if (!strcmp(s->op, "shot"))
+        {
+            do_manual_screenshot();
+            fb_trace("state test: screenshot at frame %ld", frame);
+        }
+        else if (!strcmp(s->op, "menu"))
+        {
+            host_action(HK_MENU);
+        }
+        else if (!strcmp(s->op, "left"))
+        {
+            if (overlay_moves) f1_menu_key(SDLK_LEFT);
+        }
+        else if (!strcmp(s->op, "right"))
+        {
+            if (overlay_moves) f1_menu_key(SDLK_RIGHT);
+        }
+        else if (!strcmp(s->op, "up"))
+        {
+            if (overlay_moves) f1_menu_key(SDLK_UP);
+        }
+        else if (!strcmp(s->op, "down"))
+        {
+            if (overlay_moves) f1_menu_key(SDLK_DOWN);
+        }
+        else if (!strcmp(s->op, "enter"))
+        {
+            if (overlay_moves) f1_menu_key(SDLK_RETURN);
+        }
+        else if (!strcmp(s->op, "tab_next"))
+        {
+            if (overlay_moves) f1_menu_key(SDLK_e);
+        }
+        else if (!strcmp(s->op, "tab_prev"))
+        {
+            if (overlay_moves) f1_menu_key(SDLK_q);
+        }
+        else if (!strcmp(s->op, "btn"))
+        {
+            state_test_buttons[0] = (uint16_t)s->arg;
+        }
+        else if (!strcmp(s->op, "btn1"))
+        {
+            state_test_buttons[1] = (uint16_t)s->arg;
+        }
+        else if (!strcmp(s->op, "weapon"))
+        {
+            int token = 0;
+            if (s->arg == 0)
+            {
+                token = 0;
+            }
+            else
+            {
+                int slot = 0;
+                char name[96] = "";
+                if (fartsbor_weapon_info(0, s->arg - 1, &slot, name, (int)sizeof(name)))
+                    token = slot;
+                else
+                    token = -1;
+            }
+            if (token >= 0)
+                fartsbor_weapon_select(0, token);
+        }
+        else if (!strcmp(s->op, "list_weapons"))
+        {
+            int n = fartsbor_weapon_count(0);
+            int k;
+            fb_trace("state test: weapon list count=%d", n);
+            for (k = 0; k < n; k++)
+            {
+                int slot = 0;
+                char name[96] = "";
+                if (fartsbor_weapon_info(0, k, &slot, name, (int)sizeof(name)))
+                    fb_trace("state test: weapon[%d] token=%d name=%s", k, slot, name);
+            }
         }
         else if (!strcmp(s->op, "rewind_on"))
         {
@@ -2678,59 +2899,1036 @@ static void ff_test_run(long frame)
     }
 }
 
-static int f1_menu_count(void)
+/* ---------------------------------------------- F1 menu: tabs and rows */
+
+static void host_action(int function);
+static void f1_shader_step(int dir);
+static void f1_param_step(int k, int dir);
+static void f1_set_tab(int tab);
+
+enum { F1_TAB_GAME, F1_TAB_CHEATS, F1_TAB_MOVES, F1_TAB_CONTROLS, F1_TAB_SYSTEM, F1_TAB_COUNT };
+
+static const char *const f1_tab_names[F1_TAB_COUNT] = { "Game", "Cheats", "Moves", "Controls", "System" };
+
+/* Items of the Game and System tabs (row order is set by f1_row_item()). */
+enum
 {
-    int updates = ROMSETBOR_SELF_UPDATE && !su_is_studio_launch();
-    return F1_ITEM_UPDATES + (updates ? 3 : 0);
+    F1_ITEM_SAVE, F1_ITEM_LOAD, F1_ITEM_SLOT, F1_ITEM_REWIND, F1_ITEM_FF, F1_ITEM_RESUME,
+    F1_ITEM_SAVE_QUESTION, F1_ITEM_SAVE_RESET, F1_ITEM_UPDATES, F1_ITEM_UPDATE_STARTUP,
+    F1_ITEM_ROLLBACK, F1_ITEM_QUIT, F1_ITEM_SHADERS, F1_ITEM_SHADER_ON, F1_ITEM_SHADER_PICK,
+    F1_ITEM_MENU_COLOR, F1_ITEM_PARAM = 100 /* shader parameters: F1_ITEM_PARAM + index */
+};
+
+/* Cheats tab: a table-driven list. To add a live toggle set its FB_CHEAT_*
+ * bit; restart rows carry a CLI flag; the Give weapon row cycles the current
+ * character's usable weapons list and applies the chosen one to player 1. */
+enum { CHEAT_ROW_TOGGLE, CHEAT_ROW_RESTART, CHEAT_ROW_WEAPON };
+typedef struct
+{
+    const char *label;
+    unsigned bit;               /* FB_CHEAT_* for a live toggle, 0 otherwise */
+    const char *restart_flag;   /* "--start-as" / "--unlock-secrets" for a restart row */
+    int kind;                   /* CHEAT_ROW_* */
+} cheat_row_t;
+
+static const cheat_row_t cheat_rows[] = {
+    { "Infinite lives", FB_CHEAT_LIVES, NULL, CHEAT_ROW_TOGGLE },
+    { "Infinite credits", FB_CHEAT_CREDITS, NULL, CHEAT_ROW_TOGGLE },
+    { "Infinite health", FB_CHEAT_HEALTH, NULL, CHEAT_ROW_TOGGLE },
+    { "One-hit kills", FB_CHEAT_ONEHIT, NULL, CHEAT_ROW_TOGGLE },
+    { "Infinite ammo", FB_CHEAT_AMMO, NULL, CHEAT_ROW_TOGGLE },
+    { "Infinite special gauge", FB_CHEAT_SPECIAL, NULL, CHEAT_ROW_TOGGLE },
+    { "Give weapon", 0, NULL, CHEAT_ROW_WEAPON },
+    { "Enemies can't see you", FB_CHEAT_STEALTH, NULL, CHEAT_ROW_TOGGLE },
+    { "Invincible", FB_CHEAT_INVINCIBLE, NULL, CHEAT_ROW_TOGGLE },
+    { "Character not drawn", FB_CHEAT_HIDDEN, NULL, CHEAT_ROW_TOGGLE },
+    { "Start as character (next start)", 0, "--start-as", CHEAT_ROW_RESTART },
+    { "Unlock secrets (next start)", 0, "--unlock-secrets", CHEAT_ROW_RESTART },
+};
+
+/* Runtime cheats need an engine built with OB_FEATURE_RUNTIME_CHEATS. The host
+ * has no accessor for the engine's feature bits yet, so until one exists
+ * (define FB_HAVE_ENGINE_FEATURES once fartsbor_engine_features() is declared)
+ * the live toggles read "not available". */
+static int cheats_supported(void)
+{
+#ifdef FB_HAVE_ENGINE_FEATURES
+    return fartsbor_engine_loaded() &&
+           (fartsbor_engine_features() & OB_FEATURE_RUNTIME_CHEATS) != 0;
+#else
+    return 0;
+#endif
 }
 
-static void f1_menu_label(int i, char *out, size_t out_size)
+/* Value of --start-as for the next start, "" for the select screen (Random). */
+static char cheat_start_as[64];
+
+/* Start-as picker: Random plus the game's playable models from the same
+ * source as --list-characters (data/models.txt through ob_list_characters). */
+#define START_CHAR_MAX 512
+#define START_CHAR_LEN 64
+typedef struct
 {
-    switch (i)
+    char label[START_CHAR_LEN];  /* shown in the menu (ASCII copy is fitted) */
+    char value[START_CHAR_LEN];  /* passed to --start-as, "" for Random */
+} start_char_t;
+
+static start_char_t start_char_list[START_CHAR_MAX];
+static int start_char_count;
+static int start_char_loaded;
+static int cheat_start_pick;
+
+/* Restart confirm: shown when a cheat needs the game to start again. */
+static int relaunch_confirm;     /* 1 while the dialog is open */
+static int relaunch_yes;         /* 0 No (default), 1 Yes */
+static int relaunch_row;         /* cheat row that asked */
+static int relaunch_turn_on;     /* the new state of that row */
+
+static int f1_ci_equal(const char *a, const char *b)
+{
+    if (!a || !b)
+        return a == b;
+    while (*a && *b)
     {
-    case 0: snprintf(out, out_size, "Save state (F5) slot %d", state_slot); break;
-    case 1: snprintf(out, out_size, "Load state (F7) slot %d", state_slot); break;
-    case 2: snprintf(out, out_size, "State slot: %d (F6)", state_slot); break;
-    case 3: snprintf(out, out_size, "Rewind: %s", opt_rewind ? "ON" : "OFF"); break;
-    case 4: snprintf(out, out_size, "Fast-forward speed: %dx", opt_ff_speed); break;
-    case 5: snprintf(out, out_size, "Move list"); break;
+        if (tolower((unsigned char)*a) != tolower((unsigned char)*b))
+            return 0;
+        a++;
+        b++;
+    }
+    return *a == 0 && *b == 0;
+}
+
+static int f1_hexval(int c)
+{
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return -1;
+}
+
+static int f1_json_string(const char **pp, char *out, size_t cap)
+{
+    const char *p = *pp;
+    size_t u = 0;
+
+    if (!out || cap == 0)
+        return 0;
+    out[0] = 0;
+    if (*p != '"')
+        return 0;
+    p++;
+    while (*p && *p != '"')
+    {
+        unsigned char c = (unsigned char)*p++;
+        if (c == '\\')
+        {
+            char e;
+            if (!*p)
+                break;      /* trailing backslash: stop at the end of the input */
+            e = *p++;
+            if (e == '"') c = '"';
+            else if (e == '\\') c = '\\';
+            else if (e == '/') c = '/';
+            else if (e == 'b') c = '\b';
+            else if (e == 'f') c = '\f';
+            else if (e == 'n') c = '\n';
+            else if (e == 'r') c = '\r';
+            else if (e == 't') c = '\t';
+            else if (e == 'u')
+            {
+                unsigned int cp = 0;
+                int k, h;
+                for (k = 0; k < 4 && p[k]; k++)
+                {
+                    h = f1_hexval((unsigned char)p[k]);
+                    if (h < 0)
+                        break;
+                    cp = cp * 16u + (unsigned int)h;
+                }
+                p += k;
+                if (k == 4 && cp >= 0xD800 && cp <= 0xDBFF &&
+                    p[0] == '\\' && p[1] == 'u')
+                {
+                    unsigned int lo = 0;
+                    int ok = 1;
+                    for (k = 0; k < 4; k++)
+                    {
+                        h = f1_hexval((unsigned char)p[2 + k]);
+                        if (h < 0) { ok = 0; break; }
+                        lo = lo * 16u + (unsigned int)h;
+                    }
+                    if (ok && lo >= 0xDC00 && lo <= 0xDFFF)
+                    {
+                        cp = 0x10000u + ((cp - 0xD800u) << 10) + (lo - 0xDC00u);
+                        p += 6;
+                    }
+                }
+                if (cp < 0x80u)
+                {
+                    if (u + 1 < cap) out[u++] = (char)cp;
+                }
+                else if (cp < 0x800u)
+                {
+                    if (u + 2 < cap)
+                    {
+                        out[u++] = (char)(0xC0u | (cp >> 6));
+                        out[u++] = (char)(0x80u | (cp & 0x3Fu));
+                    }
+                }
+                else if (cp < 0x10000u)
+                {
+                    if (u + 3 < cap)
+                    {
+                        out[u++] = (char)(0xE0u | (cp >> 12));
+                        out[u++] = (char)(0x80u | ((cp >> 6) & 0x3Fu));
+                        out[u++] = (char)(0x80u | (cp & 0x3Fu));
+                    }
+                }
+                else
+                {
+                    if (u + 4 < cap)
+                    {
+                        out[u++] = (char)(0xF0u | (cp >> 18));
+                        out[u++] = (char)(0x80u | ((cp >> 12) & 0x3Fu));
+                        out[u++] = (char)(0x80u | ((cp >> 6) & 0x3Fu));
+                        out[u++] = (char)(0x80u | (cp & 0x3Fu));
+                    }
+                }
+                continue;
+            }
+            else
+                c = (unsigned char)e;
+        }
+        if (u + 1 < cap)
+            out[u++] = (char)c;
+    }
+    out[u] = 0;
+    if (*p == '"')
+        p++;
+    *pp = p;
+    return 1;
+}
+
+/* Reads the JSON from --list-characters (same ob_list_characters call) and
+ * fills the picker: entry 0 is Random, then each player model's name. */
+static void start_chars_load(void)
+{
+    char path[2048], root[1200];
+    fb_content_result content;
+    FILE *tf;
+    char *buf = NULL;
+    size_t len = 0;
+    const char *want;
+    int i;
+
+    if (start_char_loaded)
+        return;
+    start_char_loaded = 1;
+    start_char_count = 0;
+    snprintf(start_char_list[0].label, START_CHAR_LEN, "Random");
+    start_char_list[0].value[0] = 0;
+    start_char_count = 1;
+    cheat_start_pick = 0;
+
+    if (!game_arg_path[0])
+        return;
+    snprintf(path, sizeof(path), "%s", game_arg_path);
+    if (save_dir[0])
+    {
+        snprintf(root, sizeof(root), "%s/OpenBOR/", save_dir);
+        if (fb_content_resolve(game_arg_path, root, &content) &&
+            content.path[0])
+            snprintf(path, sizeof(path), "%s", content.path);
+    }
+    tf = tmpfile();
+    if (tf)
+    {
+        if (ob_list_characters(path, tf) == 0)
+        {
+            long sz;
+            fseek(tf, 0, SEEK_END);
+            sz = ftell(tf);
+            fseek(tf, 0, SEEK_SET);
+            if (sz > 0 && sz < 8 * 1024 * 1024)
+            {
+                buf = (char *)malloc((size_t)sz + 1);
+                if (buf)
+                {
+                    len = fread(buf, 1, (size_t)sz, tf);
+                    buf[len] = 0;
+                }
+            }
+        }
+        fclose(tf);
+    }
+    if (buf)
+    {
+        const char *p = strstr(buf, "\"characters\"");
+        if (p)
+            p = strchr(p, '[');
+        if (p)
+        {
+            p++;
+            while (*p && start_char_count < START_CHAR_MAX)
+            {
+                char name[START_CHAR_LEN] = "";
+                while (*p && isspace((unsigned char)*p))
+                    p++;
+                if (*p == ',') { p++; continue; }
+                if (*p == ']')
+                    break;
+                if (*p != '{') { p++; continue; }
+                p++;
+                while (*p && *p != '}')
+                {
+                    while (*p && (isspace((unsigned char)*p) || *p == ','))
+                        p++;
+                    if (*p == '}' || !*p)
+                        break;
+                    if (*p == '"')
+                    {
+                        char key[64], val[START_CHAR_LEN];
+                        if (!f1_json_string(&p, key, sizeof(key)))
+                            break;
+                        while (*p && isspace((unsigned char)*p))
+                            p++;
+                        if (*p == ':')
+                            p++;
+                        while (*p && isspace((unsigned char)*p))
+                            p++;
+                        if (*p == '"')
+                        {
+                            if (f1_json_string(&p, val, sizeof(val)) &&
+                                !strcmp(key, "name") && !name[0])
+                                snprintf(name, sizeof(name), "%s", val);
+                        }
+                        else
+                        {
+                            while (*p && *p != ',' && *p != '}')
+                                p++;
+                        }
+                    }
+                    else
+                        p++;
+                }
+                if (*p == '}')
+                    p++;
+                if (name[0])
+                {
+                    snprintf(start_char_list[start_char_count].label,
+                             START_CHAR_LEN, "%s", name);
+                    snprintf(start_char_list[start_char_count].value,
+                             START_CHAR_LEN, "%s", name);
+                    start_char_count++;
+                }
+            }
+        }
+        free(buf);
+    }
+    want = cheat_start_as[0] ? cheat_start_as : opt_start_as;
+    if (want && want[0])
+    {
+        for (i = 1; i < start_char_count; i++)
+        {
+            if (f1_ci_equal(start_char_list[i].value, want))
+            {
+                cheat_start_pick = i;
+                snprintf(cheat_start_as, sizeof(cheat_start_as), "%s",
+                         start_char_list[i].value);
+                break;
+            }
+        }
+    }
+}
+
+static void cheat_start_step(int dir)
+{
+    int n;
+
+    if (!start_char_loaded)
+        start_chars_load();
+    n = start_char_count > 0 ? start_char_count : 1;
+    cheat_start_pick = (cheat_start_pick + (dir >= 0 ? 1 : -1) + n) % n;
+    if (cheat_start_pick <= 0 || cheat_start_pick >= start_char_count)
+    {
+        cheat_start_pick = 0;
+        cheat_start_as[0] = 0;
+    }
+    else
+        snprintf(cheat_start_as, sizeof(cheat_start_as), "%s",
+                 start_char_list[cheat_start_pick].value);
+}
+
+#define GIVE_WEAPON_MAX 256
+typedef struct
+{
+    int slot;
+    char name[96];
+} give_weapon_entry_t;
+
+static give_weapon_entry_t gw_entries[GIVE_WEAPON_MAX];
+static give_weapon_entry_t gw_fetched[GIVE_WEAPON_MAX];
+static int gw_count;
+static int gw_pick;             /* 0 = None, 1..gw_count = entry + 1 */
+static int gw_last_engine_sel;
+
+static int weapons_supported(void)
+{
+#ifdef FB_HAVE_ENGINE_FEATURES
+    return fartsbor_engine_loaded() &&
+           (fartsbor_engine_features() & OB_FEATURE_WEAPON_CHEAT) != 0;
+#else
+    return 0;
+#endif
+}
+
+/* Reads the current character's usable weapons list into gw_fetched. */
+static int give_weapon_fetch(void)
+{
+    int total, i, n = 0;
+
+    if (!weapons_supported())
+        return 0;
+    total = fartsbor_weapon_count(0);
+    if (total < 0)
+        total = 0;
+    if (total > GIVE_WEAPON_MAX)
+        total = GIVE_WEAPON_MAX;
+    for (i = 0; i < total; i++)
+    {
+        int slot = 0;
+        char name[96] = "";
+        if (!fartsbor_weapon_info(0, i, &slot, name, (int)sizeof(name)))
+            continue;
+        if (slot <= 0 || !name[0])
+            continue;
+        gw_fetched[n].slot = slot;
+        snprintf(gw_fetched[n].name, sizeof(gw_fetched[n].name), "%s", name);
+        n++;
+    }
+    return n;
+}
+
+static int give_weapon_find_slot(int slot)
+{
+    int i;
+    if (slot <= 0)
+        return 0;
+    for (i = 0; i < gw_count; i++)
+        if (gw_entries[i].slot == slot)
+            return i + 1;
+    return 0;
+}
+
+/* Refreshes the weapon list and reconciles the menu choice with character
+ * changes and with selections reset/applied by the engine. */
+static void give_weapon_sync(void)
+{
+    int n = give_weapon_fetch();
+    int changed = n != gw_count;
+    int i, engsel;
+
+    if (!changed)
+    {
+        for (i = 0; i < n; i++)
+        {
+            if (gw_entries[i].slot != gw_fetched[i].slot ||
+                strcmp(gw_entries[i].name, gw_fetched[i].name) != 0)
+            {
+                changed = 1;
+                break;
+            }
+        }
+    }
+    if (changed)
+    {
+        gw_count = n;
+        for (i = 0; i < n; i++)
+            gw_entries[i] = gw_fetched[i];
+        {
+            char list[1400];
+            size_t used = 0;
+            list[0] = 0;
+            for (i = 0; i < n; i++)
+            {
+                if (used + strlen(gw_entries[i].name) + 4 < sizeof(list))
+                    used += (size_t)snprintf(list + used, sizeof(list) - used,
+                                             "%s%s", i ? ", " : "", gw_entries[i].name);
+            }
+            fb_trace("give weapon list (%d): %s", n, n ? list : "(none)");
+        }
+    }
+    engsel = weapons_supported() ? fartsbor_weapon_selected(0) : 0;
+    if (changed)
+    {
+        gw_last_engine_sel = engsel;
+        gw_pick = give_weapon_find_slot(engsel);
+    }
+    else if (engsel != gw_last_engine_sel)
+    {
+        gw_last_engine_sel = engsel;
+        gw_pick = give_weapon_find_slot(engsel);
+    }
+    if (gw_pick < 0 || gw_pick > gw_count)
+        gw_pick = 0;
+}
+
+static void give_weapon_step(int dir)
+{
+    int n;
+    give_weapon_sync();
+    n = gw_count + 1;
+    if (n <= 1)
+        return;
+    gw_pick = (gw_pick + (dir >= 0 ? 1 : -1) + n) % n;
+}
+
+static void give_weapon_apply(void)
+{
+    int slot = 0;
+    const char *name = "None";
+    char msg[160];
+
+    if (!weapons_supported())
+    {
+        state_notice("Give weapon is not available for this engine", 2500);
+        return;
+    }
+    give_weapon_sync();
+    if (gw_count == 0)
+    {
+        state_notice("No usable weapons for this character", 2500);
+        fb_trace("give weapon: no usable weapons for player 1");
+        return;
+    }
+    if (gw_pick > 0 && gw_pick <= gw_count)
+    {
+        slot = gw_entries[gw_pick - 1].slot;
+        name = gw_entries[gw_pick - 1].name;
+    }
+    if (!fartsbor_weapon_select(0, slot))
+    {
+        state_notice("Could not give weapon to player 1", 2500);
+        return;
+    }
+    fb_trace("give weapon apply: token=%d name=%s", fartsbor_weapon_selected(0), name);
+    gw_last_engine_sel = fartsbor_weapon_selected(0);
+    snprintf(msg, sizeof(msg), "Weapon: %s", name);
+    state_notice(msg, 2000);
+}
+
+static int cheat_count(void)
+{
+    return (int)(sizeof(cheat_rows) / sizeof(cheat_rows[0]));
+}
+
+/* Value text of cheat row i. Live toggles read the engine's state. */
+static void cheat_value(int i, char *out, size_t out_size)
+{
+    const cheat_row_t *r = &cheat_rows[i];
+
+    if (r->kind == CHEAT_ROW_WEAPON)
+    {
+        if (!weapons_supported())
+        {
+            snprintf(out, out_size, "not available");
+            return;
+        }
+        give_weapon_sync();
+        if (gw_count == 0)
+            snprintf(out, out_size, "No usable weapons");
+        else if (gw_pick > 0 && gw_pick <= gw_count)
+            snprintf(out, out_size, "%s", gw_entries[gw_pick - 1].name);
+        else
+            snprintf(out, out_size, "None");
+        return;
+    }
+    if (r->kind == CHEAT_ROW_RESTART || r->restart_flag)
+    {
+        if (r->restart_flag && !strcmp(r->restart_flag, "--start-as"))
+            snprintf(out, out_size, "%s", cheat_start_as[0] ? cheat_start_as : "Random");
+        else
+            snprintf(out, out_size, "%s", opt_unlock_secrets ? "On" : "Off");
+        return;
+    }
+    if (!cheats_supported())
+        snprintf(out, out_size, "not available");
+    else
+        snprintf(out, out_size, "%s", fartsbor_get_cheat(r->bit) ? "On" : "Off");
+}
+
+/* Opens the restart confirm for a row that needs a relaunch. */
+static void cheat_open_confirm(int i, int turn_on)
+{
+    relaunch_row = i;
+    relaunch_turn_on = turn_on;
+    relaunch_yes = 0;
+    relaunch_confirm = 1;
+}
+
+/* Left/Right on cheat row i. Start-as cycles Random + loaded characters;
+ * Give weapon cycles None + current character's weapons; the other rows
+ * behave like Enter (toggle / ask to restart). */
+static void cheat_adjust(int i, int dir)
+{
+    const cheat_row_t *r = &cheat_rows[i];
+
+    if (r->kind == CHEAT_ROW_WEAPON)
+    {
+        give_weapon_step(dir);
+        return;
+    }
+    if (r->restart_flag && !strcmp(r->restart_flag, "--start-as"))
+    {
+        cheat_start_step(dir);
+        return;
+    }
+    if (r->restart_flag)
+    {
+        cheat_open_confirm(i, !opt_unlock_secrets);
+        return;
+    }
+    if (!cheats_supported())
+    {
+        state_notice("Not available: this engine has no runtime cheats", 2500);
+        return;
+    }
+    fartsbor_set_cheat(r->bit, !fartsbor_get_cheat(r->bit));
+}
+
+/* Enter/A on cheat row i. Live toggles flip at once; restart rows ask first;
+ * Give weapon applies the chosen weapon to player 1. */
+static void cheat_activate(int i)
+{
+    const cheat_row_t *r = &cheat_rows[i];
+
+    if (r->kind == CHEAT_ROW_WEAPON)
+    {
+        give_weapon_apply();
+        return;
+    }
+    if (r->restart_flag)
+    {
+        if (!strcmp(r->restart_flag, "--start-as"))
+        {
+            /* Always relaunch: Random removes --start-as from the child. */
+            cheat_open_confirm(i, 1);
+            return;
+        }
+        cheat_open_confirm(i, !opt_unlock_secrets);
+        return;
+    }
+    if (!cheats_supported())
+    {
+        state_notice("Not available: this engine has no runtime cheats", 2500);
+        return;
+    }
+    fartsbor_set_cheat(r->bit, !fartsbor_get_cheat(r->bit));
+}
+
+/* Windows: relaunch the same command line with the cheat options replaced.
+ * strip: option names removed (--start-as also drops its value); add: options
+ * appended. Arguments are quoted for CreateProcess, non-ASCII paths included. */
+#ifdef _WIN32
+typedef struct { wchar_t *s; size_t n, cap; } relaunch_buf;
+
+static int rb_put(relaunch_buf *b, wchar_t c)
+{
+    if (b->n + 2 > b->cap)
+    {
+        size_t nc = b->cap ? b->cap * 2 : 512;
+        wchar_t *nw = (wchar_t *)realloc(b->s, nc * sizeof(wchar_t));
+        if (!nw)
+            return 0;
+        b->s = nw;
+        b->cap = nc;
+    }
+    b->s[b->n++] = c;
+    b->s[b->n] = 0;
+    return 1;
+}
+
+/* One argument, quoted the way the MS C runtime parses it back. */
+static int rb_arg(relaunch_buf *b, const wchar_t *a)
+{
+    int quote = !*a || wcspbrk(a, L" \t\"") != NULL;
+    if (!quote)
+    {
+        for (; *a; a++)
+            if (!rb_put(b, *a))
+                return 0;
+        return 1;
+    }
+    if (!rb_put(b, L'"'))
+        return 0;
+    for (;;)
+    {
+        size_t bs = 0, k;
+        while (*a == L'\\')
+        {
+            bs++;
+            a++;
+        }
+        if (*a == L'\0')
+        {
+            for (k = 0; k < bs * 2; k++)
+                if (!rb_put(b, L'\\'))
+                    return 0;
+            break;
+        }
+        if (*a == L'"')
+        {
+            for (k = 0; k < bs * 2 + 1; k++)
+                if (!rb_put(b, L'\\'))
+                    return 0;
+            if (!rb_put(b, L'"'))
+                return 0;
+        }
+        else
+        {
+            for (k = 0; k < bs; k++)
+                if (!rb_put(b, L'\\'))
+                    return 0;
+            if (!rb_put(b, *a))
+                return 0;
+        }
+        a++;
+    }
+    return rb_put(b, L'"');
+}
+
+static int relaunch_wide(const char *utf8, wchar_t *out, size_t cap)
+{
+    return MultiByteToWideChar(CP_UTF8, 0, utf8, -1, out, (int)cap) > 0;
+}
+#endif
+
+static int relaunch_game(const char *const *strip, int nstrip, const char *const *add, int nadd,
+                         const char *env_name, const char *env_value, char *err, size_t errsz)
+{
+#ifdef _WIN32
+    LPWSTR *wargv = NULL;
+    int wargc = 0, i, ok = 0;
+    relaunch_buf b = { NULL, 0, 0 };
+    wchar_t exe[1024];
+    STARTUPINFOW si;
+    PROCESS_INFORMATION pi;
+
+    wargv = CommandLineToArgvW(GetCommandLineW(), &wargc);
+    if (!wargv || wargc < 1 || !GetModuleFileNameW(NULL, exe, 1024))
+    {
+        snprintf(err, errsz, "could not read the command line");
+        LocalFree(wargv);
+        return 0;
+    }
+    if (!rb_arg(&b, exe))
+        goto out_of_memory;
+    for (i = 1; i < wargc; i++)
+    {
+        int skip = 0, s;
+        for (s = 0; s < nstrip && !skip; s++)
+        {
+            wchar_t w[64];
+            size_t wl;
+            if (!relaunch_wide(strip[s], w, sizeof(w) / sizeof(w[0])))
+                continue;
+            wl = wcslen(w);
+            if (!_wcsicmp(wargv[i], w))
+            {
+                skip = 1;
+                if (!_wcsicmp(w, L"--start-as") && i + 1 < wargc)
+                    i++;                 /* drop the value too */
+            }
+            else if (!_wcsnicmp(wargv[i], w, wl) && wargv[i][wl] == L'=')
+                skip = 1;
+        }
+        if (!skip && !rb_put(&b, L' ') )
+            goto out_of_memory;
+        if (!skip && !rb_arg(&b, wargv[i]))
+            goto out_of_memory;
+    }
+    for (i = 0; i < nadd; i++)
+    {
+        wchar_t w[512];
+        if (!relaunch_wide(add[i], w, sizeof(w) / sizeof(w[0])))
+            continue;
+        if (!rb_put(&b, L' ') || !rb_arg(&b, w))
+            goto out_of_memory;
+    }
+    /* the child inherits ROMSET_STUDIO_LAUNCH and the rest of the environment */
+    /* the child gets exactly this value (NULL removes it) */
+    SetEnvironmentVariableA(env_name, env_value);
+
+    memset(&si, 0, sizeof(si));
+    si.cb = sizeof(si);
+    memset(&pi, 0, sizeof(pi));
+    if (CreateProcessW(NULL, b.s, NULL, NULL, FALSE, 0, NULL, NULL, &si, &pi))
+    {
+        CloseHandle(pi.hThread);
+        CloseHandle(pi.hProcess);
+        ok = 1;
+    }
+    else
+        snprintf(err, errsz, "could not start the game again (error %lu)",
+                 (unsigned long)GetLastError());
+    LocalFree(wargv);
+    free(b.s);
+    return ok;
+out_of_memory:
+    snprintf(err, errsz, "out of memory");
+    LocalFree(wargv);
+    free(b.s);
+    return 0;
+#else
+    (void)strip; (void)nstrip; (void)add; (void)nadd; (void)env_name; (void)env_value;
+    snprintf(err, errsz, "restart needs the Windows build");
+    return 0;
+#endif
+}
+
+/* Runs the restart for the open dialog. Returns 1 when the game is leaving.
+ * The child keeps the cheats enabled now: CLI flags for the classic toggles,
+ * ROMSETBOR_RUNTIME_CHEATS for stealth, invincible and hidden. */
+static int relaunch_confirmed(void)
+{
+    const cheat_row_t *r = &cheat_rows[relaunch_row];
+    const char *strip[12];
+    const char *add[12];
+    int ns = 0, na = 0, k;
+    unsigned mask = cheats_supported() ? (unsigned)fartsbor_get_cheats() : 0;
+    struct { unsigned bit; int on; const char *flag; } classic[6] = {
+        { FB_CHEAT_LIVES, opt_cheat_lives, "--cheat-lives" },
+        { FB_CHEAT_CREDITS, opt_cheat_credits, "--cheat-credits" },
+        { FB_CHEAT_HEALTH, opt_cheat_health, "--cheat-health" },
+        { FB_CHEAT_ONEHIT, opt_cheat_onehit, "--cheat-onehit" },
+        { FB_CHEAT_AMMO, opt_cheat_ammo, "--cheat-ammo" },
+        { FB_CHEAT_SPECIAL, opt_cheat_special, "--cheat-special" },
+    };
+    struct { unsigned bit; const char *name; } named[3] = {
+        { FB_CHEAT_STEALTH, "stealth" },
+        { FB_CHEAT_INVINCIBLE, "invincible" },
+        { FB_CHEAT_HIDDEN, "hidden" },
+    };
+    static char env_value[64];
+    char err[256] = "";
+
+    if (!r->restart_flag)
+        return 0;
+    strip[ns++] = r->restart_flag;
+    strip[ns++] = !strcmp(r->restart_flag, "--start-as") ? "--no-start-as"
+                                                         : "--no-unlock-secrets";
+    for (k = 0; k < 6; k++)
+    {
+        strip[ns++] = classic[k].flag;
+        if ((mask & classic[k].bit) || classic[k].on)
+            add[na++] = classic[k].flag;
+    }
+    if (!strcmp(r->restart_flag, "--start-as"))
+    {
+        /* start-as always relaunches; Random also overrides romsetbor.ini */
+        if (cheat_start_as[0])
+        {
+            add[na++] = r->restart_flag;
+            add[na++] = cheat_start_as;
+        }
+        else
+            add[na++] = "--no-start-as";
+    }
+    else
+    {
+        add[na++] = relaunch_turn_on ? r->restart_flag : "--no-unlock-secrets";
+    }
+    env_value[0] = 0;
+    for (k = 0; k < 3; k++)
+        if (mask & named[k].bit)
+        {
+            snprintf(env_value + strlen(env_value), sizeof(env_value) - strlen(env_value),
+                     "%s%s", env_value[0] ? "," : "", named[k].name);
+        }
+    if (!relaunch_game(strip, ns, add, na, "ROMSETBOR_RUNTIME_CHEATS",
+                       env_value[0] ? env_value : NULL, err, sizeof(err)))
+    {
+        char msg[300];
+        snprintf(msg, sizeof(msg), "Restart failed: %s", err);
+        state_notice(msg, 4000);
+        return 0;
+    }
+    if (opt_quick_exit)
+        fartsbor_force_quick_exit();
+    quit = 1;
+    return 1;
+}
+
+static int f1_tab;               /* F1_TAB_* of the open menu */
+static int f1_shader_page;       /* System tab: 1 while the Shaders sub-page is open */
+
+static int f1_updates_shown(void)
+{
+    return ROMSETBOR_SELF_UPDATE && !su_is_studio_launch();
+}
+
+static int f1_row_count(void)
+{
+    switch (f1_tab)
+    {
+    case F1_TAB_GAME: return 6;
+    case F1_TAB_CHEATS: return cheat_count();
+    case F1_TAB_SYSTEM:
+        if (f1_shader_page)
+            return 2 + (use_gl ? gl_video_param_count() : 0);
+        return f1_updates_shown() ? 8 : 5;
+    default: return 0;
+    }
+}
+
+/* The item on row i of the current tab (-1 on the other tabs). */
+static int f1_row_item(int i)
+{
+    static const int game[] = {
+        F1_ITEM_SAVE, F1_ITEM_LOAD, F1_ITEM_SLOT, F1_ITEM_REWIND, F1_ITEM_FF, F1_ITEM_RESUME
+    };
+    static const int system_all[] = {
+        F1_ITEM_SAVE_QUESTION, F1_ITEM_SAVE_RESET, F1_ITEM_SHADERS, F1_ITEM_MENU_COLOR,
+        F1_ITEM_UPDATES, F1_ITEM_UPDATE_STARTUP, F1_ITEM_ROLLBACK, F1_ITEM_QUIT
+    };
+    static const int system_plain[] = {
+        F1_ITEM_SAVE_QUESTION, F1_ITEM_SAVE_RESET, F1_ITEM_SHADERS, F1_ITEM_MENU_COLOR,
+        F1_ITEM_QUIT
+    };
+
+    if (f1_tab == F1_TAB_GAME)
+        return game[i];
+    if (f1_tab == F1_TAB_SYSTEM)
+    {
+        if (f1_shader_page)
+            return i == 0 ? F1_ITEM_SHADER_ON : i == 1 ? F1_ITEM_SHADER_PICK : F1_ITEM_PARAM + (i - 2);
+        return f1_updates_shown() ? system_all[i] : system_plain[i];
+    }
+    return -1;
+}
+
+static void f1_item_text(int item, char *label, size_t label_size, char *value, size_t value_size)
+{
+    value[0] = 0;
+    switch (item)
+    {
+    case F1_ITEM_SAVE:
+        snprintf(label, label_size, "Save state (F5)");
+        snprintf(value, value_size, "slot %d", state_slot);
+        break;
+    case F1_ITEM_LOAD:
+        snprintf(label, label_size, "Load state (F7)");
+        snprintf(value, value_size, "slot %d", state_slot);
+        break;
+    case F1_ITEM_SLOT:
+        snprintf(label, label_size, "State slot (F6)");
+        snprintf(value, value_size, "%d", state_slot);
+        break;
+    case F1_ITEM_REWIND:
+        snprintf(label, label_size, "Rewind");
+        snprintf(value, value_size, "%s", opt_rewind ? "On" : "Off");
+        break;
+    case F1_ITEM_FF:
+        snprintf(label, label_size, "Fast-forward speed");
+        snprintf(value, value_size, "%dx", opt_ff_speed);
+        break;
+    case F1_ITEM_RESUME:
+        snprintf(label, label_size, "Resume game");
+        break;
     case F1_ITEM_SAVE_QUESTION:
-        snprintf(out, out_size, "Save-state question: %s", save_question_label());
+        snprintf(label, label_size, "Save-state question");
+        snprintf(value, value_size, "%s", save_question_label());
         break;
-    case F1_ITEM_SAVE_RESET: snprintf(out, out_size, "Reset save-state choices"); break;
-    case F1_ITEM_PADS: snprintf(out, out_size, "Gamepad shortcuts"); break;
-    case F1_ITEM_UPDATES: snprintf(out, out_size, "Check for updates"); break;
-    case F1_ITEM_UPDATES + 1: snprintf(out, out_size, "Check at startup: %s",
-                     opt_check_updates_at_startup ? "ON" : "OFF"); break;
+    case F1_ITEM_SAVE_RESET:
+        snprintf(label, label_size, "Reset save-state choices");
+        break;
+    case F1_ITEM_UPDATES:
+        snprintf(label, label_size, "Check for updates");
+        break;
+    case F1_ITEM_UPDATE_STARTUP:
+        snprintf(label, label_size, "Check at startup");
+        snprintf(value, value_size, "%s", opt_check_updates_at_startup ? "On" : "Off");
+        break;
+    case F1_ITEM_ROLLBACK:
+        snprintf(label, label_size, "Rollback last update");
+        snprintf(value, value_size, "%s", rollback_backup[0] ? "ready" : "none");
+        break;
+    case F1_ITEM_QUIT:
+        snprintf(label, label_size, "Quit game");
+        break;
+    case F1_ITEM_SHADERS:
+        snprintf(label, label_size, "Shaders");
+        snprintf(value, value_size, "%s", use_gl ? ">" : "needs OpenGL");
+        break;
+    case F1_ITEM_MENU_COLOR:
+        snprintf(label, label_size, "Menu colour");
+        snprintf(value, value_size, "%s", menu_theme_current()->name);
+        break;
+    case F1_ITEM_SHADER_ON:
+        snprintf(label, label_size, "Shader filter");
+        snprintf(value, value_size, "%s", !use_gl ? "n/a" : shader_enabled ? "On" : "Off");
+        break;
+    case F1_ITEM_SHADER_PICK:
+        snprintf(label, label_size, "Shader");
+        if (!use_gl)
+            snprintf(value, value_size, "n/a");
+        else
+        {
+            int cur = gl_video_shader_current();
+            snprintf(value, value_size, "%s",
+                     cur >= 0 ? gl_video_shader_name(cur) : "None");
+        }
+        break;
     default:
-    {
-        char backup[256];
-        su_latest_backup_name(update_exe_dir, backup, sizeof(backup));
-        snprintf(out, out_size, "Rollback last update%s",
-                 backup[0] ? "" : " (none)");
+        if (item >= F1_ITEM_PARAM)
+        {
+            int k = item - F1_ITEM_PARAM;
+            snprintf(label, label_size, "%s", gl_video_param_label(k));
+            snprintf(value, value_size, "%.3g", (double)gl_video_param_get(k));
+        }
+        else
+            label[0] = 0;
         break;
-    }
     }
 }
 
-static void f1_menu_activate(int i)
+static void f1_row_text(int row, char *label, size_t label_size, char *value, size_t value_size)
 {
-    if (i == 0)
+    if (f1_tab == F1_TAB_CHEATS)
     {
+        snprintf(label, label_size, "%s", cheat_rows[row].label);
+        cheat_value(row, value, value_size);
+        return;
+    }
+    f1_item_text(f1_row_item(row), label, label_size, value, value_size);
+}
+
+/* Left/Right changes these items; Enter or A runs them. */
+static int f1_item_adjustable(int item)
+{
+    return item == F1_ITEM_SLOT || item == F1_ITEM_REWIND || item == F1_ITEM_FF ||
+           item == F1_ITEM_SAVE_QUESTION || item == F1_ITEM_SHADER_ON ||
+           item == F1_ITEM_SHADER_PICK || item == F1_ITEM_MENU_COLOR ||
+           item >= F1_ITEM_PARAM;
+}
+
+/* Runs an item. dir is -1 or +1 from Left/Right, 0 from Enter or A. */
+static void f1_item_run(int item, int dir)
+{
+    switch (item)
+    {
+    case F1_ITEM_SAVE:
         state_save_now();
         overlay_moves = 0;
-    }
-    else if (i == 1)
-    {
+        break;
+    case F1_ITEM_LOAD:
         state_load_now();
         overlay_moves = 0;
-    }
-    else if (i == 2)
-    {
-        state_cycle_slot(1);
-    }
-    else if (i == 3)
-    {
+        break;
+    case F1_ITEM_SLOT:
+        state_cycle_slot(dir ? dir : 1);
+        break;
+    case F1_ITEM_REWIND:
         opt_rewind = !opt_rewind;
         fb_state_rewind_set_enabled(opt_rewind);
         if (opt_rewind && !fb_state_supported())
@@ -2738,57 +3936,323 @@ static void f1_menu_activate(int i)
         else
             state_notice(opt_rewind ? "Rewind ON" : "Rewind OFF", 1800);
         fb_trace("[RomsetBOR] rewind %s", opt_rewind ? "on" : "off");
-    }
-    else if (i == 4)
+        break;
+    case F1_ITEM_FF:
     {
-        opt_ff_speed = ff_speed_cycle(opt_ff_speed, 1);
-        {
-            char msg[64];
-            snprintf(msg, sizeof(msg), "Fast-forward speed: %dx", opt_ff_speed);
-            state_notice(msg, 1800);
-        }
+        char msg[64];
+        opt_ff_speed = ff_speed_cycle(opt_ff_speed, dir ? dir : 1);
+        snprintf(msg, sizeof(msg), "Fast-forward speed: %dx", opt_ff_speed);
+        state_notice(msg, 1800);
         ff_log_event("speed", "menu");
+        break;
     }
-    else if (i == 5)
-    {
-        f1_page = 1;
-        f1_move_scroll = 0;
-        f1_move_char = 0;
-        f1_load_info();
-        refresh_move_list();
-        f1_initial_character();
-        f1_build_movelist_lines();
-        fb_trace("F1 move list page: info=%d chars=%d lines=%d key='%s'",
-                 f1_info_loaded && f1_info.char_count > 0, f1_info.char_count,
-                 f1_line_count, f1_key);
-    }
-    else if (i == F1_ITEM_SAVE_QUESTION)
-    {
-        save_question_cycle(1);
-    }
-    else if (i == F1_ITEM_SAVE_RESET)
+    case F1_ITEM_RESUME:
+        host_action(HK_MENU);
+        break;
+    case F1_ITEM_SAVE_QUESTION:
+        save_question_cycle(dir ? dir : 1);
+        break;
+    case F1_ITEM_SAVE_RESET:
     {
         char file[1200];
         save_choice_file(file, sizeof(file));
         state_notice(sc_store_reset(file) ? "Save-state choices forgotten"
                                           : "Could not reset the choices", 2000);
+        break;
     }
-    else if (i == F1_ITEM_PADS)
-    {
-        f1_page = 2;
-        hk_page_open();
-    }
-    else if (i >= F1_ITEM_UPDATES)
-    {
-        update_menu_selected = i - F1_ITEM_UPDATES;
+    case F1_ITEM_UPDATES:
+        update_menu_selected = 0;
         update_menu_activate();
+        break;
+    case F1_ITEM_UPDATE_STARTUP:
+        update_menu_selected = 1;
+        update_menu_activate();
+        break;
+    case F1_ITEM_ROLLBACK:
+        update_menu_selected = 2;
+        update_menu_activate();
+        break;
+    case F1_ITEM_QUIT:
+        if (opt_quick_exit)
+            fartsbor_force_quick_exit();
+        quit = 1;
+        break;
+    case F1_ITEM_SHADERS:
+        f1_shader_page = 1;
+        f1_selected = 0;
+        if (use_gl)
+            gl_video_shader_rescan();
+        else
+            state_notice("Shader controls need the OpenGL video path", 2500);
+        break;
+    case F1_ITEM_SHADER_ON:
+        if (!use_gl)
+            state_notice("Shader controls need the OpenGL video path", 2500);
+        else
+        {
+            shader_enabled = !shader_enabled;
+            gl_video_set_enabled(shader_enabled);
+            state_notice(shader_enabled ? "Shader filter ON" : "Shader filter OFF", 1800);
+        }
+        break;
+    case F1_ITEM_SHADER_PICK:
+        f1_shader_step(dir ? dir : 1);
+        break;
+    case F1_ITEM_MENU_COLOR:
+    {
+        int next = (menu_theme_current_index() + (dir ? dir : 1) + menu_theme_count()) %
+                   menu_theme_count();
+        menu_theme_set_index(next);
+        if (!sc_config_set(opt_config, "menu_color", menu_theme_current()->key))
+            fb_trace("menu colour: could not save '%s' to '%s'",
+                     menu_theme_current()->key, opt_config);
+        else
+            fb_trace("menu colour: %s", menu_theme_current()->key);
+        break;
+    }
+    default:
+        if (item >= F1_ITEM_PARAM)
+            f1_param_step(item - F1_ITEM_PARAM, dir);
+        break;
     }
 }
 
-/* Handle one key while the F1 options menu (page MENU) is open. */
+/* Cycles the shader on screen: None, then each shader file. Errors are shown. */
+static void f1_shader_step(int dir)
+{
+    char err[1024] = "";
+    char msg[160];
+    int count, pos, n, index;
+
+    if (!use_gl)
+    {
+        state_notice("Shader controls need the OpenGL video path", 2500);
+        return;
+    }
+    count = gl_video_shader_count();
+    n = count + 1;                       /* position 0 is None */
+    pos = gl_video_shader_current() + 1;
+    if (pos < 0 || pos >= n)
+        pos = 0;
+    index = (pos + dir + n) % n - 1;
+    if (!gl_video_shader_select(index, err, sizeof(err)))
+    {
+        snprintf(msg, sizeof(msg), "Shader failed: %.120s", err[0] ? err : "unknown error");
+        state_notice(msg, 4000);
+        return;
+    }
+    snprintf(msg, sizeof(msg), "Shader: %s",
+             index < 0 ? "None" : gl_video_shader_name(index));
+    state_notice(msg, 1800);
+}
+
+/* Left/Right nudges a shader parameter by its step; Enter (dir 0) resets it. */
+static void f1_param_step(int k, int dir)
+{
+    float mn = 0.0f, mx = 1.0f, st = 0.05f, v;
+
+    if (!use_gl || k < 0 || k >= gl_video_param_count())
+        return;
+    if (gl_video_param_range(k, &mn, &mx, &st) && st > 0.0f)
+        ;
+    else
+        st = (mx > mn) ? (mx - mn) / 100.0f : 0.05f;
+    v = dir == 0 ? gl_video_param_default(k) : gl_video_param_get(k) + (float)dir * st;
+    gl_video_param_set(k, v);
+}
+
+/* Esc or B: one step back and never quits. Game tab closes the menu. */
+static void f1_back(void)
+{
+    if (relaunch_confirm)
+    {
+        relaunch_confirm = 0;
+        return;
+    }
+    if (f1_tab == F1_TAB_SYSTEM && f1_shader_page)
+    {
+        f1_shader_page = 0;
+        f1_selected = 2;                 /* the Shaders row */
+        return;
+    }
+    if (f1_tab != F1_TAB_GAME)
+    {
+        f1_set_tab(F1_TAB_GAME);
+        return;
+    }
+    host_action(HK_MENU);
+}
+
+/* Moves the menu to a tab and sets up that tab's state. */
+static void f1_set_tab(int tab)
+{
+    f1_tab = (tab + F1_TAB_COUNT) % F1_TAB_COUNT;
+    f1_shader_page = 0;
+    relaunch_confirm = 0;
+    f1_selected = 0;
+    f1_move_scroll = 0;
+    f1_page = f1_tab == F1_TAB_MOVES ? 1 : f1_tab == F1_TAB_CONTROLS ? 2 : 0;
+    if (f1_page == 1)
+    {
+        f1_move_char = 0;
+        f1_load_info();
+        refresh_move_list();
+        f1_initial_character();
+        f1_build_movelist_lines();
+        fb_trace("F1 moves tab: info=%d chars=%d lines=%d key='%s'",
+                 f1_info_loaded && f1_info.char_count > 0, f1_info.char_count,
+                 f1_line_count, f1_key);
+    }
+    else if (f1_page == 2)
+        hk_page_open();
+}
+
+/* Window size in pixels: the overlay is drawn at this size while the menu is open. */
+static void f1_window_size(int *w, int *h)
+{
+    int ww = 0, hh = 0;
+
+    if (use_gl && window)
+        SDL_GL_GetDrawableSize(window, &ww, &hh);
+    else if (renderer)
+        SDL_GetRendererOutputSize(renderer, &ww, &hh);
+    if (ww <= 0)
+        ww = tex_w > 0 ? tex_w : 640;
+    if (hh <= 0)
+        hh = tex_h > 0 ? tex_h : 480;
+    *w = ww;
+    *h = hh;
+}
+
+/* Whole-number scale for the 5x7 font: about 1x at 360 lines, 2x at 720, 3x at 1080. */
+static int f1_scale_for(int h)
+{
+    int s = h / 360;
+    return s < 1 ? 1 : s;
+}
+
+static void f1_note_text(char *out, size_t out_size);
+
+typedef struct
+{
+    int ow, oh, s;               /* overlay size and font scale */
+    int px, py, pw, ph;          /* panel */
+    int tab_h, note_y;           /* tab bar, note start */
+    int note_lines, note_cols;   /* wrapped note line count and width */
+    int body_y, body_h;          /* rows, move list, Controls page */
+    int hint_y, hint_h;          /* hint bar at the bottom */
+    int hint_lines;
+    char note_wrapped[768];
+    char hint_wrapped[512];
+} f1_layout_t;
+
+static const char *f1_hint_text(int cols, int pad)
+{
+    static const char *const pad_texts[3] = {
+        "D-pad Select   Left/Right Change   A Choose   LB/RB Tabs   B Back   Start Resume",
+        "D-pad Select  Left/Right Change  A Choose  LB/RB Tabs  B Back",
+        "D-pad  L/R Change  A OK  LB/RB Tabs  B Back",
+    };
+    static const char *const key_texts[3] = {
+        "Up/Down Select   Left/Right Change   Enter Choose   Q/E Tabs   Esc Back   F1 Resume",
+        "Up/Down Select  Left/Right Change  Enter Choose  Q/E Tabs  Esc Back",
+        "Up/Dn  L/R  Enter OK  Q/E Tabs  Esc Back",
+    };
+    const char *const *texts = pad ? pad_texts : key_texts;
+    if (cols >= (int)strlen(texts[0])) return texts[0];
+    if (cols >= (int)strlen(texts[1])) return texts[1];
+    return texts[2];
+}
+
+static void f1_layout(f1_layout_t *L)
+{
+    int s, cw, cols;
+    char note[512];
+    const char *hint;
+
+    f1_window_size(&L->ow, &L->oh);
+    s = L->s = f1_scale_for(L->oh);
+    cw = 6 * s;
+    L->px = L->ow / 25;
+    L->py = L->oh / 25;
+    L->pw = L->ow - 2 * L->px;
+    L->ph = L->oh - 2 * L->py;
+    L->tab_h = 14 * s;
+    L->note_y = L->py + L->tab_h + 4 * s;
+    cols = (L->pw - 4 * cw) / cw;
+    if (cols < 4) cols = 4;
+
+    /* Move list reserves the right end of the note row for its pager. */
+    L->note_cols = cols;
+    if (f1_tab == F1_TAB_MOVES && cols > 18)
+        L->note_cols = cols - 14;
+    f1_note_text(note, sizeof(note));
+    L->note_lines = f1_wrap_text(note, L->note_cols, 3, L->note_wrapped,
+                                 sizeof(L->note_wrapped));
+    if (L->note_lines < 1) L->note_lines = 1;
+
+    hint = f1_hint_text(cols, f1_pad_used);
+    L->hint_lines = f1_wrap_text(hint, cols, 2, L->hint_wrapped,
+                                 sizeof(L->hint_wrapped));
+    if (L->hint_lines < 1) L->hint_lines = 1;
+    L->hint_h = L->hint_lines * 8 * s + 4 * s;
+    L->hint_y = L->py + L->ph - L->hint_h;
+    L->body_y = L->note_y + L->note_lines * 8 * s + 4 * s;
+    L->body_h = L->hint_y - 2 * s - L->body_y;
+    if (L->body_h < 0)
+        L->body_h = 0;
+}
+
+/* Handles Enter/A and Left/Right on a Game, Cheats or System row. */
+static void f1_row_key(int dir, int activate)
+{
+    int item;
+
+    if (f1_tab == F1_TAB_CHEATS)
+    {
+        if (activate)
+            cheat_activate(f1_selected);
+        else
+            cheat_adjust(f1_selected, dir);
+        return;
+    }
+    item = f1_row_item(f1_selected);
+    if (activate)
+        f1_item_run(item, 0);
+    else if (f1_item_adjustable(item))
+        f1_item_run(item, dir);
+}
+
+/* Handle one key while the F1 menu is open. Returns 1 if consumed. */
 static int f1_menu_key(SDL_Keycode sym)
 {
-    int n = f1_menu_count();
+    int n;
+
+    if (relaunch_confirm)
+    {
+        int answered = 0;
+        if (sym == SDLK_LEFT || sym == SDLK_RIGHT || sym == SDLK_TAB)
+            relaunch_yes = !relaunch_yes;
+        else if (sym == SDLK_y || sym == SDLK_n)
+        {
+            relaunch_yes = sym == SDLK_y;
+            answered = 1;
+        }
+        else if (sym == SDLK_RETURN || sym == SDLK_KP_ENTER || sym == SDLK_SPACE)
+            answered = 1;
+        if (answered)
+        {
+            relaunch_confirm = 0;
+            if (relaunch_yes)
+                relaunch_confirmed();
+        }
+        return 1;
+    }
+    if ((sym == SDLK_q || sym == SDLK_e) && !(f1_page == 2 && hk_page_capturing()))
+    {
+        f1_set_tab(f1_tab + (sym == SDLK_e ? 1 : -1));
+        return 1;
+    }
     if (f1_page == 2)
     {
         if (sym != SDLK_UP && sym != SDLK_DOWN && sym != SDLK_LEFT && sym != SDLK_RIGHT &&
@@ -2796,20 +4260,17 @@ static int f1_menu_key(SDL_Keycode sym)
             sym != SDLK_DELETE && sym != SDLK_BACKSPACE)
             return 0;                   /* function keys keep working */
         if (!hk_page_key(sym))
-        {
-            f1_page = 0;
-            f1_selected = F1_ITEM_PADS;
-        }
+            f1_set_tab(F1_TAB_GAME);
         return 1;
     }
     if (f1_page == 1)
     {
-        int visible = 20;
-        if (tex_h > 0)
-        {
-            visible = (tex_h - 24) / 8;
-            if (visible < 4) visible = 4;
-        }
+        f1_layout_t L;
+        int visible;
+
+        f1_layout(&L);
+        visible = L.body_h / (8 * L.s);
+        if (visible < 1) visible = 1;
         if (sym == SDLK_UP) { f1_move_scroll--; f1_clamp_scroll(visible); return 1; }
         if (sym == SDLK_DOWN) { f1_move_scroll++; f1_clamp_scroll(visible); return 1; }
         if (sym == SDLK_PAGEUP) { f1_move_scroll -= visible; f1_clamp_scroll(visible); return 1; }
@@ -2835,12 +4296,17 @@ static int f1_menu_key(SDL_Keycode sym)
         }
         if (sym == SDLK_RETURN || sym == SDLK_KP_ENTER || sym == SDLK_BACKSPACE)
         {
-            f1_page = 0;
-            f1_selected = 0;
+            f1_set_tab(F1_TAB_GAME);
             return 1;
         }
         return 1;
     }
+
+    n = f1_row_count();
+    if (n <= 0)
+        return 0;
+    if (f1_selected >= n)
+        f1_selected = n - 1;
     if (sym == SDLK_UP)
     {
         f1_selected = (f1_selected + n - 1) % n;
@@ -2853,27 +4319,12 @@ static int f1_menu_key(SDL_Keycode sym)
     }
     if (sym == SDLK_LEFT || sym == SDLK_RIGHT)
     {
-        if (f1_selected == 2)
-            state_cycle_slot(sym == SDLK_RIGHT ? 1 : -1);
-        else if (f1_selected == 4)
-        {
-            opt_ff_speed = ff_speed_cycle(opt_ff_speed, sym == SDLK_RIGHT ? 1 : -1);
-            {
-                char msg[64];
-                snprintf(msg, sizeof(msg), "Fast-forward speed: %dx", opt_ff_speed);
-                state_notice(msg, 1800);
-            }
-            ff_log_event("speed", "menu");
-        }
-        else if (f1_selected == 3)
-            f1_menu_activate(3);
-        else if (f1_selected == F1_ITEM_SAVE_QUESTION)
-            save_question_cycle(sym == SDLK_RIGHT ? 1 : -1);
+        f1_row_key(sym == SDLK_RIGHT ? 1 : -1, 0);
         return 1;
     }
     if (sym == SDLK_RETURN || sym == SDLK_KP_ENTER || sym == SDLK_SPACE)
     {
-        f1_menu_activate(f1_selected);
+        f1_row_key(0, 1);
         return 1;
     }
     return 0;
@@ -2950,9 +4401,15 @@ static void host_action(int function)
     {
         int was_ff = ff_active;
         overlay_moves = !overlay_moves;
+        relaunch_confirm = 0;
+        refresh_rollback_backup();
         update_menu_page = UM_PAGE_MENU;
         f1_selected = 0;
+        f1_tab = F1_TAB_GAME;
+        f1_shader_page = 0;
         f1_page = 0;
+        if (overlay_moves && use_gl)
+            gl_video_shader_rescan();
         f1_move_scroll = 0;
         if (overlay_moves)
         {
@@ -3078,6 +4535,10 @@ static void handle_pads(void)
         f1_pad_used = 1;
     if (overlay_moves && nav && !quit)
     {
+        unsigned tabs = nav & (HK_NAV_TAB_PREV | HK_NAV_TAB_NEXT);
+        nav &= ~tabs;
+        if (tabs && update_menu_page == UM_PAGE_MENU && !(f1_page == 2 && hk_page_capturing()))
+            f1_set_tab(f1_tab + ((tabs & HK_NAV_TAB_NEXT) ? 1 : -1));
         if (update_menu_page == UM_PAGE_MENU && f1_page == 2)
         {
             if (nav & HK_NAV_CLOSE)
@@ -3086,10 +4547,7 @@ static void handle_pads(void)
                     host_action(HK_MENU);
             }
             else if (!hk_page_nav(nav))
-            {
-                f1_page = 0;
-                f1_selected = F1_ITEM_PADS;
-            }
+                f1_set_tab(F1_TAB_GAME);
         }
         else
         {
@@ -3113,8 +4571,8 @@ static void handle_pads(void)
             {
                 if (overlay_moves && update_menu_page != UM_PAGE_MENU)
                     update_menu_key(SDLK_ESCAPE);
-                else if (overlay_moves && f1_page == 1 && (nav & HK_NAV_BACK))
-                    f1_menu_key(SDLK_BACKSPACE);
+                else if (overlay_moves && (nav & HK_NAV_BACK))
+                    f1_back();
                 else if (overlay_moves)
                     host_action(HK_MENU);
             }
@@ -3151,19 +4609,11 @@ static void handle_events(void)
             }
             else if (e.key.keysym.sym == SDLK_ESCAPE)
             {
-                if (overlay_moves && f1_page == 1)
-                {
-                    f1_page = 0;
-                    f1_selected = 0;
-                }
-                else if (overlay_moves && f1_page == 2)
-                {
-                    f1_page = 0;
-                    f1_selected = F1_ITEM_PADS;
-                }
-                else if (overlay_moves && !su_is_studio_launch() &&
-                    update_menu_page != UM_PAGE_MENU)
+                /* Esc never quits from the F1 menu: it goes back one step */
+                if (overlay_moves && update_menu_page != UM_PAGE_MENU)
                     update_menu_page = UM_PAGE_MENU;
+                else if (overlay_moves)
+                    f1_back();
                 else
                     quit = 1;
             }
@@ -3274,10 +4724,12 @@ static void draw_update_overlay(void)
     {
         char body[12000];
         char wrapped[12000];
-        int cols = (tex_w - 20) / 6;
-        int maxlines = (tex_h - 20) / 8;
+        int s = f1_scale_for(overlay.height);
+        int cols = (overlay.width - 20 * s) / (6 * s);
+        int maxlines = (overlay.height - 20 * s) / (8 * s);
         size_t used = 0;
-        int modal_y = 20;
+        int modal_y = 20 * s;
+        const menu_theme_t *t = menu_theme_current();
 
         body[0] = 0;
 #define BODY_APPEND(...) do { \
@@ -3329,10 +4781,8 @@ static void draw_update_overlay(void)
         }
 #undef BODY_APPEND
         overlay_wrap(body, wrapped, sizeof(wrapped), cols, maxlines);
-        ob_overlay_rect(&overlay, 4, 4, tex_w - 8, tex_h - 8, 0xE8000000);
-        if (modal_y < 8)
-            modal_y = 8;
-        ob_overlay_text(&overlay, 10, modal_y, wrapped, 0xFFFFFFFF, 1);
+        ob_overlay_rect(&overlay, 0, 0, overlay.width, overlay.height, t->panel);
+        ob_overlay_text(&overlay, 10 * s, modal_y, wrapped, t->text, s);
     }
 }
 
@@ -3353,6 +4803,7 @@ static void draw_ff_indicator(void)
 {
     char label[16];
     int text_w, box_w, x, y = 4;
+    const menu_theme_t *t = menu_theme_current();
 
     if (!ff_active)
         return;
@@ -3362,142 +4813,332 @@ static void draw_ff_indicator(void)
     x = tex_w - box_w - 6;
     if (x < 4)
         x = 4;
-    ob_overlay_rect(&overlay, x, y, box_w, 18, 0xE0000000);
-    draw_ff_triangle(x + 8, y + 5, 5, 8, 0xFFFFFF60);
-    draw_ff_triangle(x + 14, y + 5, 5, 8, 0xFFFFFF60);
-    ob_overlay_text(&overlay, x + 25, y + 6, label, 0xFFFFFFFF, 1);
+    ob_overlay_rect(&overlay, x, y, box_w, 18, t->panel);
+    draw_ff_triangle(x + 8, y + 5, 5, 8, t->accent);
+    draw_ff_triangle(x + 14, y + 5, 5, 8, t->accent);
+    ob_overlay_text(&overlay, x + 25, y + 6, label, t->text, 1);
 }
+
+/* F1 menu drawing: a dark panel with tabs, rows and a hint bar. Everything is
+ * drawn at window size with an integer font scale, so it stays sharp. */
+
+static void f1_note_text(char *out, size_t out_size)
+{
+    static const char *const notes[F1_TAB_COUNT] = {
+        "Save/load pause the game until you resume.",
+        "Player 1. Rows marked next start apply after restart.",
+        NULL,
+        "Gamepad shortcuts. Choose a row, press the new button.",
+        "Settings for RomsetBOR itself.",
+    };
+
+    if (f1_tab == F1_TAB_MOVES)
+        snprintf(out, out_size, "%s", f1_title[0] ? f1_title : "MOVE LIST");
+    else if (f1_tab == F1_TAB_CHEATS && f1_selected < cheat_count() &&
+             cheat_rows[f1_selected].kind == CHEAT_ROW_WEAPON)
+        snprintf(out, out_size, "%s",
+                 "Left/Right choose, Enter gives it to player 1.");
+    else if (f1_tab == F1_TAB_CHEATS && f1_selected < cheat_count() &&
+             cheat_rows[f1_selected].restart_flag &&
+             !strcmp(cheat_rows[f1_selected].restart_flag, "--unlock-secrets"))
+        snprintf(out, out_size, "%s",
+                 "Unlock changes saves and restarts the game.");
+    else if (f1_tab == F1_TAB_SYSTEM && f1_shader_page)
+        snprintf(out, out_size, "%s", use_gl
+                 ? "Shaders: Left/Right change, Enter reset. Esc: back."
+                 : "Shader controls need OpenGL. Esc: back.");
+    else
+        snprintf(out, out_size, "%s", notes[f1_tab]);
+}
+
+static void draw_f1_rows(const f1_layout_t *L)
+{
+    int s = L->s, cw = 6 * s, rh = 14 * s, hh = rh - 2 * s;
+    int count = f1_row_count(), visible, first, i;
+    int avail = (L->pw - 8 * cw) / cw;
+    const menu_theme_t *t = menu_theme_current();
+
+    if (count <= 0)
+        return;
+    if (avail < 8)
+        avail = 8;
+    if (f1_selected >= count)
+        f1_selected = count - 1;
+    visible = L->body_h / rh;
+    if (visible < 1)
+        return;
+    if (visible > count)
+        visible = count;
+    first = f1_selected - visible / 2;
+    if (first > count - visible)
+        first = count - visible;
+    if (first < 0)
+        first = 0;
+    for (i = first; i < first + visible; i++)
+    {
+        int ry = L->body_y + (i - first) * rh;
+        int sel = i == f1_selected;
+        uint32_t fg = sel ? t->selected_text : t->text;
+        char label[160], value[96], flabel[160], fvalue[96];
+        char la[512], va[512];
+        int lraw, vraw, lallow, vallow;
+
+        f1_row_text(i, label, sizeof(label), value, sizeof(value));
+        f1_ascii_copy(label, la, sizeof(la));
+        f1_ascii_copy(value, va, sizeof(va));
+        lraw = (int)strlen(la);
+        vraw = (int)strlen(va);
+        if (!vraw)
+        {
+            f1_fit_text(label, avail, flabel, sizeof(flabel));
+            fvalue[0] = 0;
+        }
+        else if (lraw + vraw + 2 <= avail)
+        {
+            snprintf(flabel, sizeof(flabel), "%s", la);
+            snprintf(fvalue, sizeof(fvalue), "%s", va);
+        }
+        else
+        {
+            lallow = lraw;
+            if (lallow > avail / 2)
+                lallow = avail / 2;
+            vallow = avail - lallow - 2;
+            if (vallow < 6)
+            {
+                vallow = 6;
+                lallow = avail - vallow - 2;
+                if (lallow < 1)
+                    lallow = 1;
+            }
+            f1_fit_text(label, lallow, flabel, sizeof(flabel));
+            f1_fit_text(value, vallow, fvalue, sizeof(fvalue));
+        }
+        if (sel)
+            ob_overlay_rect(&overlay, L->px + 2 * cw, ry, L->pw - 4 * cw, hh, t->accent);
+        ob_overlay_text(&overlay, L->px + 4 * cw, ry + (hh - 7 * s) / 2, flabel, fg, s);
+        if (fvalue[0])
+            ob_overlay_text(&overlay, L->px + L->pw - 4 * cw - ob_overlay_text_width(fvalue, s),
+                            ry + (hh - 7 * s) / 2, fvalue, fg, s);
+    }
+}
+
+static void draw_f1_moves(const f1_layout_t *L)
+{
+    int s = L->s, ch = 8 * s, cw = 6 * s;
+    int visible = L->body_h / ch, count, i;
+    int cols = (L->pw - 8 * cw) / cw;
+    const menu_theme_t *t = menu_theme_current();
+
+    if (cols < 4)
+        cols = 4;
+    if (visible < 1)
+        visible = 1;
+    f1_clamp_scroll(visible);
+    count = f1_line_count - f1_move_scroll;
+    if (count > visible)
+        count = visible;
+    for (i = 0; i < count; i++)
+    {
+        const char *ln = f1_lines[f1_move_scroll + i];
+        char fit[256];
+        uint32_t color = strstr(ln, " ?") ? t->warning : t->text;
+        f1_fit_text(ln, cols, fit, sizeof(fit));
+        ob_overlay_text(&overlay, L->px + 4 * cw, L->body_y + i * ch, fit, color, s);
+    }
+    if (f1_line_count > visible)
+    {
+        char pager[64];
+        snprintf(pager, sizeof(pager), "%d-%d/%d", f1_move_scroll + 1,
+                 f1_move_scroll + count, f1_line_count);
+        ob_overlay_text(&overlay, L->px + L->pw - 2 * cw - ob_overlay_text_width(pager, s),
+                        L->note_y, pager, t->accent, s);
+    }
+}
+
+static void draw_f1_menu(const f1_layout_t *L)
+{
+    int s = L->s, cw = 6 * s;
+    int i, x, cols, padw;
+    const menu_theme_t *t = menu_theme_current();
+    uint32_t border = t->border;
+
+    /* panel and border */
+    ob_overlay_rect(&overlay, L->px, L->py, L->pw, L->ph, t->panel);
+    ob_overlay_rect(&overlay, L->px, L->py, L->pw, s, border);
+    ob_overlay_rect(&overlay, L->px, L->py + L->ph - s, L->pw, s, border);
+    ob_overlay_rect(&overlay, L->px, L->py, s, L->ph, border);
+    ob_overlay_rect(&overlay, L->px + L->pw - s, L->py, s, L->ph, border);
+
+    /* tab bar: the active tab is the panel colour with an accent underline */
+    ob_overlay_rect(&overlay, L->px, L->py, L->pw, L->tab_h, t->bar);
+    padw = 4 * cw;
+    for (i = 0, cols = 0; i < F1_TAB_COUNT; i++)
+        cols += ob_overlay_text_width(f1_tab_names[i], s) + padw;
+    if (cols > L->pw - 2 * cw)
+        padw = 2 * cw;
+    x = L->px + cw;
+    for (i = 0; i < F1_TAB_COUNT; i++)
+    {
+        int tw = ob_overlay_text_width(f1_tab_names[i], s) + padw;
+        int on = i == f1_tab;
+
+        if (on)
+        {
+            ob_overlay_rect(&overlay, x, L->py, tw, L->tab_h, t->panel);
+            ob_overlay_rect(&overlay, x, L->py + L->tab_h - s, tw, s, t->accent);
+        }
+        ob_overlay_text(&overlay, x + padw / 2, L->py + (L->tab_h - 7 * s) / 2,
+                        f1_tab_names[i], on ? t->accent : t->tab_text, s);
+        x += tw;
+    }
+
+    /* note line(s), already wrapped to the panel and tab by f1_layout */
+    ob_overlay_text(&overlay, L->px + 2 * cw, L->note_y, L->note_wrapped,
+                    t->note_text, s);
+
+    /* body */
+    if (f1_tab == F1_TAB_MOVES)
+        draw_f1_moves(L);
+    else if (f1_tab == F1_TAB_CONTROLS)
+        hk_page_draw(&overlay, L->px, L->body_y, L->pw, L->body_h, s);
+    else
+        draw_f1_rows(L);
+
+    /* restart confirm (cheats that need the game to start again) */
+    if (relaunch_confirm)
+    {
+        int lh = 8 * s, bw = L->pw * 2 / 3, bh = 8 * lh;
+        int bx = L->px + (L->pw - bw) / 2, by = L->body_y + (L->body_h - bh) / 2;
+        int yes_x = bx + bw / 4, no_x = bx + bw / 2 + bw / 8, bwidth;
+        int dcols = (bw - 4 * cw) / cw;
+        char line[256];
+
+        if (dcols < 8)
+            dcols = 8;
+        ob_overlay_rect(&overlay, bx - s, by - s, bw + 2 * s, bh + 2 * s, border);
+        ob_overlay_rect(&overlay, bx, by, bw, bh, t->panel);
+        f1_fit_text("Restart the game to apply this", dcols, line, sizeof(line));
+        ob_overlay_text(&overlay, bx + 2 * cw, by + lh, line, t->text, s);
+        f1_fit_text("Unsaved progress is lost.", dcols, line, sizeof(line));
+        ob_overlay_text(&overlay, bx + 2 * cw, by + 2 * lh, line, t->warning, s);
+        f1_fit_text("Restart the game now?", dcols, line, sizeof(line));
+        ob_overlay_text(&overlay, bx + 2 * cw, by + 3 * lh, line, t->text, s);
+        if (cheat_rows[relaunch_row].restart_flag &&
+            !strcmp(cheat_rows[relaunch_row].restart_flag, "--unlock-secrets"))
+        {
+            f1_fit_text("Unlocking secrets changes save files.", dcols, line, sizeof(line));
+            ob_overlay_text(&overlay, bx + 2 * cw, by + 4 * lh, line, t->warning, s);
+        }
+        else if (cheat_rows[relaunch_row].restart_flag &&
+                 !strcmp(cheat_rows[relaunch_row].restart_flag, "--start-as"))
+        {
+            char msg[256];
+            snprintf(msg, sizeof(msg), "Character: %s",
+                     cheat_start_as[0] ? cheat_start_as : "Random");
+            f1_fit_text(msg, dcols, line, sizeof(line));
+            ob_overlay_text(&overlay, bx + 2 * cw, by + 4 * lh, line, t->warning, s);
+        }
+        bwidth = ob_overlay_text_width("Yes", s) + 4 * cw;
+        if (relaunch_yes)
+            ob_overlay_rect(&overlay, yes_x, by + 6 * lh, bwidth, lh + s, t->accent);
+        ob_overlay_text(&overlay, yes_x + 2 * cw, by + 6 * lh + s, "Yes",
+                        relaunch_yes ? t->selected_text : t->text, s);
+        if (!relaunch_yes)
+            ob_overlay_rect(&overlay, no_x, by + 6 * lh, bwidth, lh + s, t->accent);
+        ob_overlay_text(&overlay, no_x + 2 * cw, by + 6 * lh + s, "No",
+                        relaunch_yes ? t->text : t->selected_text, s);
+    }
+
+    /* hint bar, wrapped/shortened to fit the panel width */
+    ob_overlay_rect(&overlay, L->px, L->hint_y, L->pw, L->hint_h, t->bar);
+    ob_overlay_text(&overlay, L->px + 2 * cw,
+                    L->hint_y + (L->hint_h - L->hint_lines * 8 * s) / 2,
+                    L->hint_wrapped, t->hint_text, s);
+}
+
 
 static void draw_overlays(void)
 {
     int p;
     int notice = notice_until && SDL_GetTicks() < notice_until;
+    int ow = tex_w, oh = tex_h;
+    const menu_theme_t *t = menu_theme_current();
 
     if (!overlay_moves && !overlay_inputs && !notice && !ff_active)
         return;
-    if (overlay.width != tex_w || overlay.height != tex_h ||
-        (!use_gl && !overlay.texture))
-        if (!ob_overlay_resize(&overlay, tex_w > 0 ? tex_w : 320, tex_h > 0 ? tex_h : 240))
+    if (overlay_moves)
+        f1_window_size(&ow, &oh);     /* the menu is drawn at window size */
+    if (overlay.width != ow || overlay.height != oh || (!use_gl && !overlay.texture))
+        if (!ob_overlay_resize(&overlay, ow > 0 ? ow : 320, oh > 0 ? oh : 240))
             return;
 
     ob_overlay_clear(&overlay);
 
     if (overlay_moves)
     {
-        if (f1_page == 1)
-        {
-            int visible = (tex_h - 24) / 8;
-            int y, count, i;
-            if (visible < 3) visible = 3;
-            f1_clamp_scroll(visible);
-            ob_overlay_rect(&overlay, 4, 4, tex_w - 8, tex_h - 8, 0xE0000000);
-            ob_overlay_text(&overlay, 10, 8, f1_title, 0xFFFFFF60, 1);
-            y = 20;
-            count = f1_line_count - f1_move_scroll;
-            if (count > visible) count = visible;
-            for (i = 0; i < count; i++)
-            {
-                const char *ln = f1_lines[f1_move_scroll + i];
-                uint32_t color = 0xFFFFFFFF;
-                if (ln[0] == ' ' && strstr(ln, "?")) color = 0xFFFFD070;
-                if (strstr(ln, " ?")) color = 0xFFFFD070;
-                ob_overlay_text(&overlay, 8, y + i * 8, ln, color, 1);
-            }
-            if (f1_line_count > visible)
-            {
-                char s[64];
-                int first = f1_move_scroll + 1;
-                int last = f1_move_scroll + count;
-                snprintf(s, sizeof(s), "%d-%d/%d", first, last, f1_line_count);
-                ob_overlay_text(&overlay, tex_w - 10 - ob_overlay_text_width(s, 1),
-                                tex_h - 12, s, 0xFFFFFF60, 1);
-            }
-        }
-        else if (f1_page == 2)
-            hk_page_draw(&overlay, tex_w, tex_h);
-        else
-        {
-        int entries = f1_menu_count();
-        int y = 4;
-        int i;
-        int box_h = (entries + 2) * 10 + 4;
-        int lines = 0;
-        const char *s = move_text;
+        f1_layout_t L;
 
-        ob_overlay_rect(&overlay, 4, 4, tex_w - 8, box_h, 0xE0000000);
-        ob_overlay_text(&overlay, 10, 8,
-                        f1_pad_used ? "F1 OPTIONS  D-pad  A: choose  B: resume"
-                                    : "F1 OPTIONS  Up/Down  Enter: choose  F1: resume",
-                        0xFFFFFF60, 1);
-        for (i = 0; i < entries; i++)
+        f1_layout(&L);
+        draw_f1_menu(&L);
+        if (overlay_inputs)
         {
-            char label[160], row[180];
-            int selected = i == f1_selected;
-            uint32_t color = selected ? 0xFFFFFF60 : 0xFFD0D0D0;
-            f1_menu_label(i, label, sizeof(label));
-            snprintf(row, sizeof(row), "%s %s", selected ? ">" : " ", label);
-            ob_overlay_text(&overlay, 10, 18 + i * 10, row, color, 1);
-        }
-        while (*s)
-        {
-            if (*s++ == '\n')
-                lines++;
-        }
-        y = 4 + box_h + 4;
-        {
-            /* only the lines that fit; the "Move list" entry shows all */
-            char shown[sizeof(move_text)];
-            int room = (tex_h - y - 18) / 8, used = 0;
-            size_t k;
-            snprintf(shown, sizeof(shown), "%s", move_text);
-            for (k = 0; shown[k]; k++)
-                if (shown[k] == '\n' && ++used >= room)
-                {
-                    shown[k] = 0;
-                    break;
-                }
-            if (lines + 2 > room + 2)
-                lines = room - 2;
-            if (room > 0)
+            int s = L.s, base = L.oh - 10 * s - 4 * 10 * s;
+
+            ob_overlay_rect(&overlay, 0, base - 2 * s, L.ow, L.oh - base + 2 * s, t->inputs_bg);
+            ob_overlay_text(&overlay, 4 * s, base, "INPUTS (F2)", t->inputs_title, s);
+            for (p = 0; p < MAX_PORTS; p++)
             {
-                ob_overlay_rect(&overlay, 4, y, tex_w - 8, (lines + 2) * 8 + 8, 0xC8000000);
-                ob_overlay_text(&overlay, 10, y + 4,
-                                "MOVE LIST (F1: resume)  player 1-4: select",
-                                0xFFFFFF60, 1);
-                ob_overlay_text(&overlay, 10, y + 14, shown, 0xFFFFFFFF, 1);
+                char line[256];
+                char log[200];
+                ob_input_log_text(p, log, sizeof(log));
+                snprintf(line, sizeof(line), "P%d: %s", p + 1, log[0] ? log : "-");
+                ob_overlay_text(&overlay, 4 * s, base + (9 + p * 9) * s, line, t->inputs_text, s);
             }
         }
+        if (notice)
+        {
+            int s = L.s;
+            int tw = ob_overlay_text_width(notice_text, s) + 12 * s;
+
+            ob_overlay_rect(&overlay, 2 * s, 2 * s, tw, 11 * s, t->notice_bg);
+            ob_overlay_text(&overlay, 6 * s, 4 * s, notice_text, t->notice_text, s);
         }
+        draw_update_overlay();
     }
-    draw_update_overlay();
-
-    if (overlay_inputs)
+    else
     {
-        int base = tex_h - 10 - 4 * 10;
-        ob_overlay_rect(&overlay, 0, base - 2, tex_w, tex_h - base + 2, 0xB0000000);
-        ob_overlay_text(&overlay, 4, base, "INPUTS (F2)", 0xFFFFFF60, 1);
-        for (p = 0; p < MAX_PORTS; p++)
+        if (overlay_inputs)
         {
-            char line[256];
-            char log[200];
-            ob_input_log_text(p, log, sizeof(log));
-            snprintf(line, sizeof(line), "P%d: %s", p + 1, log[0] ? log : "-");
-            ob_overlay_text(&overlay, 4, base + 9 + p * 9, line, 0xFFA0E0FF, 1);
+            int base = tex_h - 10 - 4 * 10;
+            ob_overlay_rect(&overlay, 0, base - 2, tex_w, tex_h - base + 2, t->inputs_bg);
+            ob_overlay_text(&overlay, 4, base, "INPUTS (F2)", t->inputs_title, 1);
+            for (p = 0; p < MAX_PORTS; p++)
+            {
+                char line[256];
+                char log[200];
+                ob_input_log_text(p, log, sizeof(log));
+                snprintf(line, sizeof(line), "P%d: %s", p + 1, log[0] ? log : "-");
+                ob_overlay_text(&overlay, 4, base + 9 + p * 9, line, t->inputs_text, 1);
+            }
         }
-    }
 
-    if (notice)
-    {
-        int tw = ob_overlay_text_width(notice_text, 1) + 12;
-        ob_overlay_rect(&overlay, 4, 4, tw, 16, 0xE0000000);
-        ob_overlay_text(&overlay, 10, 9, notice_text, 0xFFFFFF80, 1);
-    }
+        if (notice)
+        {
+            int tw = ob_overlay_text_width(notice_text, 1) + 12;
+            ob_overlay_rect(&overlay, 4, 4, tw, 16, t->notice_bg);
+            ob_overlay_text(&overlay, 10, 9, notice_text, t->notice_text, 1);
+        }
 
-    draw_ff_indicator();
+        draw_ff_indicator();
+    }
 
     if (use_gl)
     {
-        gl_video_present_overlay(overlay.pixels, overlay.width, overlay.height);
+        if (overlay_moves)
+            gl_video_present_menu_overlay(overlay.pixels, overlay.width, overlay.height);
+        else
+            gl_video_present_overlay(overlay.pixels, overlay.width, overlay.height);
     }
     else
     {
@@ -3564,6 +5205,16 @@ static int set_option(const char *key0, const char *value)
                     value);
         else
             opt_save_question = mode;
+    }
+    else if (!strcmp(key, "menu_color") || !strcmp(key, "menu_colour") ||
+             !strcmp(key, "menu_theme"))
+    {
+        int theme = menu_theme_parse(value);
+        if (theme < 0)
+            fprintf(stderr, "warning: menu_color must be one of Amber, Blue, Green, Red, "
+                            "Purple, Light, High contrast, not '%s'\n", value);
+        else
+            menu_theme_set_index(theme);
     }
     else if (!strncmp(key, "pad_", 4))
         hk_config_set(key, value);
@@ -3636,8 +5287,15 @@ static int set_option(const char *key0, const char *value)
         opt_cheat_health = bool_value(value);
     else if (!strcmp(key, "cheat_onehit"))
         opt_cheat_onehit = bool_value(value);
+    else if (!strcmp(key, "cheat_ammo"))
+        opt_cheat_ammo = bool_value(value);
+    else if (!strcmp(key, "cheat_special") || !strcmp(key, "cheat_special_gauge") ||
+             !strcmp(key, "cheat_gauge") || !strcmp(key, "cheat_mp"))
+        opt_cheat_special = bool_value(value);
     else if (!strcmp(key, "unlock_secrets"))
         opt_unlock_secrets = bool_value(value);
+    else if (!strcmp(key, "saves_with_game"))
+        opt_saves_with_game = bool_value(value);
     else if (!strcmp(key, "start_as"))
         snprintf(opt_start_as, sizeof(opt_start_as), "%s", value);
     else if (!strcmp(key, "cheat_status"))
@@ -3825,10 +5483,46 @@ static void choose_config_path(int argc, char **argv, char *out, size_t size)
     }
 }
 
+#ifdef _WIN32
+/* The system ANSI code page (not CP_ACP, which the manifest makes UTF-8). */
+static UINT config_system_ansi_cp(void)
+{
+    wchar_t buf[16] = {0};
+    UINT cp = 0;
+    if (GetLocaleInfoW(GetSystemDefaultLCID(), LOCALE_IDEFAULTANSICODEPAGE, buf, 16) > 0)
+        cp = (UINT)wcstoul(buf, NULL, 10);
+    return cp ? cp : 1252;
+}
+#endif
+
+/* Config lines are UTF-8.  romsetbor.ini files written by earlier builds hold
+ * the system ANSI code page instead, so a line that is not valid UTF-8 is
+ * decoded with that code page.  The result is written in the narrow encoding
+ * the file APIs use (GetACP(): UTF-8 when the manifest is in effect). */
+static void config_line_narrow(const char *raw, char *out, size_t cap)
+{
+#ifdef _WIN32
+    wchar_t w[1100];
+    if (cap == 0)
+        return;
+    if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, raw, -1, w, 1100) <= 0 &&
+        MultiByteToWideChar(config_system_ansi_cp(), 0, raw, -1, w, 1100) <= 0)
+    {
+        snprintf(out, cap, "%s", raw);
+        return;
+    }
+    if (WideCharToMultiByte(CP_ACP, 0, w, -1, out, (int)cap, NULL, NULL) <= 0)
+        snprintf(out, cap, "%s", raw);
+#else
+    snprintf(out, cap, "%s", raw);
+#endif
+}
+
 static void load_config_file(const char *path)
 {
     FILE *f;
-    char line[1024];
+    char raw[1024];
+    char line[4096];
     unsigned lineno = 0;
 
     if (!path || !path[0])
@@ -3836,15 +5530,27 @@ static void load_config_file(const char *path)
     f = fopen(path, "rb");
     if (!f)
         return;
-    while (fgets(line, sizeof(line), f))
+    while (fgets(raw, sizeof(raw), f))
     {
-        char *s = line, *eq;
+        char *s, *eq;
         char key[128];
+        size_t ll = strlen(raw);
         lineno++;
+        if (ll + 1 == sizeof(raw) && raw[ll - 1] != '\n')
+        {
+            /* longer than the buffer: skip the rest instead of parsing its tail */
+            int ch;
+            while ((ch = fgetc(f)) != EOF && ch != '\n')
+                ;
+            fprintf(stderr, "config: %s:%u: line too long, ignored\n", path, lineno);
+            continue;
+        }
+        s = raw;
         if (lineno == 1 && (unsigned char)s[0] == 0xEF &&
             (unsigned char)s[1] == 0xBB && (unsigned char)s[2] == 0xBF)
             s += 3;
-        s = opt_trim(s);
+        config_line_narrow(s, line, sizeof(line));
+        s = opt_trim(line);
         if (!*s || *s == '#' || *s == ';' || (s[0] == '/' && s[1] == '/'))
             continue;
         if (*s == '[')
@@ -3855,12 +5561,17 @@ static void load_config_file(const char *path)
         *eq = 0;
         snprintf(key, sizeof(key), "%s", opt_trim(s));
         {
-            char *value = opt_trim(eq + 1);
-            char *hash = strchr(value, '#');
-            char *semi = strchr(value, ';');
-            if (hash) *hash = 0;
-            if (semi && (!hash || semi < hash)) *semi = 0;
-            value = opt_trim(value);
+            char *value;
+            char *c;
+            /* '#' or ';' starts a comment only after whitespace, so a path such as
+             * C:\games#2\rom or a value like key=#ff0000 stays intact. */
+            for (c = eq + 1; *c; c++)
+                if ((*c == '#' || *c == ';') && c > eq + 1 && isspace((unsigned char)c[-1]))
+                {
+                    *c = 0;
+                    break;
+                }
+            value = opt_trim(eq + 1);
             if (!set_option(key, value))
                 fprintf(stderr, "config: %s:%u: unknown option '%s'\n",
                         path, lineno, key);
@@ -4009,6 +5720,18 @@ static void resolve_ffmpeg(void)
 /* ----------------------------------------------------------------- main */
 
 #ifdef _WIN32
+/* WC_NO_BEST_FIT_CHARS and lpDefaultChar/lpUsedDefaultChar are rejected
+ * (ERROR_INVALID_FLAGS / ERROR_INVALID_PARAMETER) when the ANSI code page is
+ * UTF-8, which CP_ACP then resolves to.  UTF-8 never has unmappable
+ * characters, so the best-fit check is skipped in that case. */
+static int wide_to_acp(const wchar_t *w, char *out, int cap, BOOL *used_default)
+{
+    if (GetACP() == CP_UTF8)
+        return WideCharToMultiByte(CP_ACP, 0, w, -1, out, cap, NULL, NULL);
+    return WideCharToMultiByte(CP_ACP, WC_NO_BEST_FIT_CHARS, w, -1, out, cap,
+                               NULL, used_default);
+}
+
 /* Recover the real Unicode command line on Windows.  The MinGW C runtime
  * converts argv through the active ANSI code page, which turns characters
  * outside it (for example U+00B4 in a game name on a Greek/CP1253 system)
@@ -4018,16 +5741,14 @@ static void resolve_ffmpeg(void)
  * core still reach the right file. */
 static char *win_argv_narrow_one(const wchar_t *w)
 {
-    int need, used_default = 0;
+    int need;
+    BOOL used_default = FALSE;
     char *out;
-    need = WideCharToMultiByte(CP_ACP, WC_NO_BEST_FIT_CHARS, w, -1, NULL, 0,
-                               NULL, &used_default);
+    need = wide_to_acp(w, NULL, 0, &used_default);
     if (need > 0 && !used_default)
     {
         out = (char *)malloc((size_t)need);
-        if (out &&
-            WideCharToMultiByte(CP_ACP, WC_NO_BEST_FIT_CHARS, w, -1, out, need,
-                                NULL, NULL) > 0)
+        if (out && wide_to_acp(w, out, need, NULL) > 0)
             return out;
         free(out);
     }
@@ -4163,6 +5884,25 @@ static int win_argv_narrow(int *argc_out, char ***argv_out)
     }
     for (i = 0; i < argc; i++)
     {
+        /* --start-as names a model, not a file path: keep the UTF-8 bytes
+         * that --list-characters / the picker produce (paths still use the
+         * ANSI/short-path conversion below). */
+        if (i > 0 && !wcscmp(wv[i - 1], L"--start-as") && wv[i][0])
+        {
+            int need = WideCharToMultiByte(CP_UTF8, 0, wv[i], -1, NULL, 0, NULL, NULL);
+            if (need > 0)
+            {
+                av[i] = (char *)malloc((size_t)need);
+                if (av[i] &&
+                    WideCharToMultiByte(CP_UTF8, 0, wv[i], -1, av[i], need, NULL, NULL) > 0)
+                {
+                    free(wv[i]);
+                    continue;
+                }
+                free(av[i]);
+                av[i] = NULL;
+            }
+        }
         av[i] = win_argv_narrow_one(wv[i]);
         if (!av[i])
             av[i] = _strdup("");
@@ -4172,6 +5912,35 @@ static int win_argv_narrow(int *argc_out, char ***argv_out)
     *argc_out = argc;
     *argv_out = av;
     return 1;
+}
+
+/* The Windows executable uses the GUI subsystem so starting a game from a
+ * launcher never opens a black console window.  For command-line use from a
+ * terminal, attach to the parent console and bind only the streams that do
+ * not already have an inherited handle (redirected pipes/files keep theirs). */
+static int win_std_handle_usable(DWORD id)
+{
+    HANDLE h = GetStdHandle(id);
+    if (!h || h == INVALID_HANDLE_VALUE)
+        return 0;
+    return GetFileType(h) != FILE_TYPE_UNKNOWN;
+}
+
+static void win_console_attach_for_cli(void)
+{
+    int out_ok = win_std_handle_usable(STD_OUTPUT_HANDLE);
+    int err_ok = win_std_handle_usable(STD_ERROR_HANDLE);
+    int in_ok = win_std_handle_usable(STD_INPUT_HANDLE);
+    if (out_ok && err_ok)
+        return;
+    if (!AttachConsole(ATTACH_PARENT_PROCESS))
+        return;
+    if (!out_ok)
+        (void)freopen("CONOUT$", "w", stdout);
+    if (!err_ok)
+        (void)freopen("CONOUT$", "w", stderr);
+    if (!in_ok)
+        (void)freopen("CONIN$", "r", stdin);
 }
 #endif
 
@@ -4217,7 +5986,13 @@ static void usage(const char *argv0)
             "  --cheat-credits   keep credits at their maximum\n"
             "  --cheat-health    keep player health at maximum\n"
             "  --cheat-onehit    enemies die on the first hit\n"
+            "  --cheat-ammo      player weapons never run out of ammo\n"
+            "  --cheat-special   player special/MP gauge stays full\n"
             "  --unlock-secrets  make secret/hidden playable characters selectable\n"
+            "                    (LNS games, and games that lock characters by clear count:\n"
+            "                    also raises that count in the game's .sav, keeping a .sav.bak)\n"
+            "  --saves-with-game keep per-game saves, scores, settings and states next\n"
+            "                    to a loose .pak (default off; loose paks only)\n"
             "  --start-as <name> skip the select screen and start P1 as this model\n"
             "  --cheat-status <file>  append JSON cheat/state lines for tests\n"
             "  --macros <file>   load a move-macro JSON file instead of <game>.macros.json\n"
@@ -4319,6 +6094,7 @@ static int valid_engine(const char *name)
 int main(int argc, char **argv)
 {
 #ifdef _WIN32
+    win_console_attach_for_cli();
     {
         int wargc = 0;
         char **wargv = NULL;
@@ -4438,8 +6214,18 @@ int main(int argc, char **argv)
             set_option("cheat_health", "on");
         else if (!strcmp(argv[i], "--cheat-onehit"))
             set_option("cheat_onehit", "on");
+        else if (!strcmp(argv[i], "--cheat-ammo"))
+            set_option("cheat_ammo", "on");
+        else if (!strcmp(argv[i], "--cheat-special") || !strcmp(argv[i], "--cheat-gauge"))
+            set_option("cheat_special", "on");
         else if (!strcmp(argv[i], "--unlock-secrets"))
             set_option("unlock_secrets", "on");
+        else if (!strcmp(argv[i], "--no-unlock-secrets"))
+            set_option("unlock_secrets", "off");
+        else if (!strcmp(argv[i], "--no-start-as"))
+            set_option("start_as", "");
+        else if (!strcmp(argv[i], "--saves-with-game"))
+            set_option("saves_with_game", "on");
         else if (!strcmp(argv[i], "--start-as") && i + 1 < argc)
             set_option("start_as", argv[++i]);
         else if (!strcmp(argv[i], "--cheat-status") && i + 1 < argc)
@@ -4618,15 +6404,19 @@ int main(int argc, char **argv)
     get_exe_dir(update_exe_dir, sizeof(update_exe_dir));
     {
         char list_file[sizeof(update_exe_dir) + 32];
+        char db_file[sizeof(update_exe_dir) + 40];
 #ifdef _WIN32
         snprintf(list_file, sizeof(list_file), "%s/known_games.txt", update_exe_dir);
+        snprintf(db_file, sizeof(db_file), "%s/romsetbor_gamedb.txt", update_exe_dir);
 #else
         /* get_exe_dir() is the current folder outside Windows */
         char *base = SDL_GetBasePath();     /* ends with a separator */
         snprintf(list_file, sizeof(list_file), "%sknown_games.txt", base ? base : "./");
+        snprintf(db_file, sizeof(db_file), "%sromsetbor_gamedb.txt", base ? base : "./");
         SDL_free(base);
 #endif
         kg_configure(opt_known_games, list_file);
+        gdb_configure(opt_known_games, db_file);
     }
 
     if (licenses_mode)
@@ -5035,6 +6825,8 @@ int main(int argc, char **argv)
                       strcmp(opt_video_driver, "sdl") != 0;
         Uint32 win_flags = SDL_WINDOW_RESIZABLE |
                            (opt_fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+        if (env_flag("ROMSETBOR_HIDDEN_WINDOW"))
+            win_flags |= SDL_WINDOW_HIDDEN;
 
         if ((opt_shader[0] || opt_shader_preset[0] || opt_shader_auto) && !pad_test &&
             strcmp(opt_video_driver, "sdl") != 0)
@@ -5046,6 +6838,15 @@ int main(int argc, char **argv)
                                   pad_test ? 960 : 640, pad_test ? 640 : 480,
                                   win_flags | (want_gl ? SDL_WINDOW_OPENGL : 0));
         fb_trace("SDL_CreateWindow: %s", window ? "done" : "FAILED");
+        if (!window && want_gl)
+        {
+            fprintf(stderr, "video: OpenGL window failed (%s), falling back to SDL renderer\n",
+                    SDL_GetError());
+            fb_trace("SDL_CreateWindow: retry without OpenGL");
+            window = SDL_CreateWindow("RomsetBOR", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+                                      pad_test ? 960 : 640, pad_test ? 640 : 480, win_flags);
+            want_gl = 0;
+        }
 
         if (want_gl && window)
         {
@@ -5126,6 +6927,8 @@ int main(int argc, char **argv)
         go.cheat_credits = opt_cheat_credits;
         go.cheat_health = opt_cheat_health;
         go.cheat_onehit = opt_cheat_onehit;
+        go.cheat_ammo = opt_cheat_ammo;
+        go.cheat_special = opt_cheat_special;
         go.unlock_secrets = opt_unlock_secrets;
         snprintf(go.start_as, sizeof(go.start_as), "%s", opt_start_as);
         snprintf(go.cheat_status, sizeof(go.cheat_status), "%s", opt_cheat_status);
@@ -5142,14 +6945,16 @@ int main(int argc, char **argv)
             go.cheat_credits = 1;
             go.cheat_health = 1;
         }
-        fb_trace("gameplay options: cheats=%d intro=%d auto=%d quick=%d outro=%d endings=%d lives=%d credits=%d health=%d onehit=%d unlock=%d capture=%d start_as='%s' translation='%s' dump='%s'",
+        fb_trace("gameplay options: cheats=%d intro=%d auto=%d quick=%d outro=%d endings=%d lives=%d credits=%d health=%d onehit=%d ammo=%d special=%d unlock=%d capture=%d start_as='%s' translation='%s' dump='%s'",
                  go.allow_cheats, go.skip_intro, go.auto_start, go.quick_exit,
                  go.skip_outro, go.skip_endings,
-                 go.cheat_lives, go.cheat_credits, go.cheat_health, go.cheat_onehit,
+                 go.cheat_lives, go.cheat_credits, go.cheat_health, go.cheat_onehit, go.cheat_ammo, go.cheat_special,
                  go.unlock_secrets, go.capture_mode, go.start_as[0] ? go.start_as : "-",
                  go.translation_file ? go.translation_file : "-",
                  go.dump_text_file ? go.dump_text_file : "-");
         fartsbor_set_gameplay_options(&go);
+        fartsbor_set_saves_with_game(opt_saves_with_game &&
+                                     !saves_with_game_disabled_for_mode());
     }
 
     fb_trace("retro_set_video_refresh/audio/input: begin");
@@ -5263,6 +7068,19 @@ int main(int argc, char **argv)
             handle_pads();
         if (!overlay_moves && !quit)
         {
+            if (!test_weapon_checked)
+            {
+                const char *tw = getenv("ROMSETBOR_TEST_WEAPON");
+                test_weapon_checked = 1;
+                if (tw && tw[0])
+                    test_weapon_slot = atoi(tw);
+            }
+            if (!test_weapon_done && test_weapon_slot >= 0 && fartsbor_engine_loaded() &&
+                fartsbor_weapon_select(0, test_weapon_slot))
+            {
+                test_weapon_done = 1;
+                fb_trace("test weapon slot %d selected", test_weapon_slot);
+            }
             int ff_now, combo = 0;
 
             ob_input_poll();

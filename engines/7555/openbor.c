@@ -11921,6 +11921,8 @@ e_cheat_options find_cheat_options_from_string(const char* value)
         e_cheat_options flag;
     } item_lookup_table[] = {
         {"none", CHEAT_OPTIONS_NONE},
+        {"ammo_active", CHEAT_OPTIONS_AMMO_ACTIVE},
+        {"ammo_menu", CHEAT_OPTIONS_AMMO_MENU},
         {"credits_active", CHEAT_OPTIONS_CREDITS_ACTIVE},
         {"credits_menu", CHEAT_OPTIONS_CREDITS_MENU},
         {"energy_active", CHEAT_OPTIONS_ENERGY_ACTIVE},
@@ -29431,6 +29433,7 @@ void update_ents()
 
 void display_ents()
 {
+	int fb_hide_player = 0;
     unsigned f;
     int i, z, wall = 0, wall2;
     entity *e = NULL;
@@ -29468,6 +29471,7 @@ void display_ents()
         if(ent_list[i] && ent_list[i]->exists)
         {
             e = ent_list[i];
+			fb_hide_player = fb_cheat_hidden && (e->modeldata.type & TYPE_PLAYER);
             // in a loop need to initialize to reset prev val. to avoid bugs.
             z = basemap = qx = qy = sy = sz = alty = sortid = temp1 = temp2 = 0;
 
@@ -29712,18 +29716,18 @@ void display_ents()
                             drawmethod->clipx += (int)(e->position.x - scrx);
                             drawmethod->clipy += (int)(e->position.z - e->position.y - scry);
                         }
-                        spriteq_add_sprite((int)(e->position.x - scrx), (int)(e->position.z - e->position.y - scry), z, f, drawmethod, sortid);
+                        if(!fb_hide_player) spriteq_add_sprite((int)(e->position.x - scrx), (int)(e->position.z - e->position.y - scry), z, f, drawmethod, sortid);
                     }
 
                     can_mirror = (use_mirror && e->position.z > MIRROR_Z);
                     if(can_mirror)
                     {
-                        spriteq_add_sprite((int)(e->position.x - scrx), (int)((2 * MIRROR_Z - e->position.z) - e->position.y - scry), 2 * PANEL_Z - z , f, drawmethod, ent_list_size * 100 - sortid);
+                        if(!fb_hide_player) spriteq_add_sprite((int)(e->position.x - scrx), (int)((2 * MIRROR_Z - e->position.z) - e->position.y - scry), 2 * PANEL_Z - z , f, drawmethod, ent_list_size * 100 - sortid);
                     }
                 }//end of if(f<sprites_loaded)                
                 
                 
-                if (!(e->shadow_config_flags & SHADOW_CONFIG_DISABLED))
+                if (!fb_hide_player && !(e->shadow_config_flags & SHADOW_CONFIG_DISABLED))
                 {
                     if (e->shadow_config_flags & (SHADOW_CONFIG_GRAPHIC_REPLICA_AIR | SHADOW_CONFIG_GRAPHIC_REPLICA_GROUND) && f < sprites_loaded) //gfx shadow
                     {
@@ -30800,6 +30804,7 @@ entity *block_find_target(int anim, int detect_adj)
     //find the 'nearest' attacking one
     for(i = 0; i < ent_max; i++)
     {
+        if (fb_cheat_blocks_target(ent_list[i])) continue;
         attacker = ent_list[i];
 
         if (attacker && attacker->exists && attacker != self // Can't target self
@@ -30860,6 +30865,7 @@ entity *normal_find_target(int anim, int detect_adj)
     //find the 'nearest' one
     for(i = 0; i < ent_max; i++)
     {
+        if (fb_cheat_blocks_target(ent_list[i])) continue;
         // Must exist.
         if(!ent_list[i]->exists)
         {
@@ -35050,7 +35056,7 @@ int common_try_duckattack(entity *other)
         indirect = 1;
     }
 
-    if(self->custom_target == NULL || !self->custom_target->exists ) target = normal_find_target(-1, 0);
+    if (self->custom_target == NULL || !self->custom_target->exists || fb_cheat_blocks_target(self->custom_target)) target = normal_find_target(-1, 0);
     else target = self->custom_target;
 
     if(target && !(faction_check_can_damage(self, target, indirect)))
@@ -38450,7 +38456,7 @@ int common_move()
 
         // find all possible entities for target
         // bad for optimization, but makes better sense
-        if (acting_entity->custom_target == NULL || !acting_entity->custom_target->exists) target = normal_find_target(-1, 0); // confirm the target again
+        if (acting_entity->custom_target == NULL || !acting_entity->custom_target->exists || fb_cheat_blocks_target(acting_entity->custom_target)) target = normal_find_target(-1, 0); // confirm the target again
         else target = acting_entity->custom_target;
 
         other = ((_time / GAME_SPEED + acting_entity->energy_state.health_current / 3 + 1000) % 15 < 10) ? normal_find_item() : NULL; // find an item
@@ -39138,7 +39144,7 @@ int ai_check_ducking()
         indirect = 1;
     }
 
-    if(self->custom_target == NULL || !self->custom_target->exists ) target = normal_find_target(-1, 0);
+    if (self->custom_target == NULL || !self->custom_target->exists || fb_cheat_blocks_target(self->custom_target)) target = normal_find_target(-1, 0);
     else target = self->custom_target;
 
     if(target && !(faction_check_can_damage(self, target, indirect)))
@@ -42178,6 +42184,10 @@ int is_in_backrun(entity* self)
 //ammo count goes down
 void subtract_shot()
 {
+    if(fb_ammo_cheat_enabled() && self && (self->modeldata.type & TYPE_PLAYER))
+    {
+        return;
+    }
     if(self->weapent && self->weapent->modeldata.weapon_properties.use_count)
     {
         self->weapent->modeldata.weapon_properties.use_count--;
@@ -43792,6 +43802,7 @@ entity *homing_find_target(entity* acting_entity)
     //find the 'nearest' one
     for(i = 0; i < ent_max; i++)
     {
+        if (fb_cheat_blocks_target(ent_list[i])) continue;
         cursor_entity = ent_list[i];
 
         if(cursor_entity->exists && cursor_entity != acting_entity  // cant target self
@@ -46781,6 +46792,8 @@ void startup()
     printf("Save settings so far.........\t");
     savesettings();
     printf("Done!\n");
+
+    fb_unlock_save_apply();
 
     startup_done = 1;
 
@@ -50033,9 +50046,10 @@ void menu_options_cheats()
         char label[20];
     } s_option_list;
 
-    int option_list_count = 7;
+    int option_list_count = 8;
     s_option_list option_list[] = {
             {.active = CHEAT_OPTIONS_IMPLACABLE_ACTIVE,     .menu = CHEAT_OPTIONS_IMPLACABLE_MENU,      .label = "Implacable March:" },
+            {.active = CHEAT_OPTIONS_AMMO_ACTIVE,           .menu = CHEAT_OPTIONS_AMMO_MENU,            .label = "Infinite Ammo:" },
             {.active = CHEAT_OPTIONS_CREDITS_ACTIVE,        .menu = CHEAT_OPTIONS_CREDITS_MENU,         .label = "Infinite Credits:" },
             {.active = CHEAT_OPTIONS_ENERGY_ACTIVE,         .menu = CHEAT_OPTIONS_ENERGY_MENU,          .label = "Infinite Energy:" },
             {.active = CHEAT_OPTIONS_HEALTH_ACTIVE,         .menu = CHEAT_OPTIONS_HEALTH_MENU,          .label = "Infinite Health:" },

@@ -15,6 +15,7 @@
 #include "save_prompt.h"
 #include "input.h"
 #include "overlay.h"
+#include "menu_theme.h"
 #include "gl_video.h"
 #include "pak_tag.h"
 #include "fb_trace.h"
@@ -94,14 +95,15 @@ static void draw(ob_overlay *ov, const fb_save_question *q, const char *name, in
 {
     char buf[128];
     int i;
+    const menu_theme_t *t = menu_theme_current();
 
     ob_overlay_clear(ov);
-    ob_overlay_rect(ov, 0, 0, PW, PH, 0xFF101018);
+    ob_overlay_rect(ov, 0, 0, PW, PH, t->panel);
     ob_overlay_text(ov, (PW - ob_overlay_text_width("SAVE STATES", 2)) / 2, 18,
-                    "SAVE STATES", 0xFFFFFF60, 2);
-    line(ov, 46, "Do you want save states for this game?", 0xFFFFFFFF);
+                    "SAVE STATES", t->accent, 2);
+    line(ov, 46, "Do you want save states for this game?", t->text);
     if (name[0])
-        line(ov, 58, name, 0xFFA0E0FF);
+        line(ov, 58, name, t->info);
 
     for (i = 0; i < 2; i++)     /* 0 = Yes, 1 = No */
     {
@@ -113,11 +115,11 @@ static void draw(ob_overlay *ov, const fb_save_question *q, const char *name, in
         else
             snprintf(buf, sizeof(buf), "%s No:  engine %s, best match",
                      on ? ">" : " ", q->engine);
-        ob_overlay_rect(ov, 10, y - 5, PW - 20, 17, on ? 0xFF404070 : 0xFF202030);
-        ob_overlay_text(ov, 16, y, buf, on ? 0xFFFFFF60 : 0xFFD0D0D0, 1);
+        ob_overlay_rect(ov, 10, y - 5, PW - 20, 17, on ? t->accent : t->bar);
+        ob_overlay_text(ov, 16, y, buf, on ? t->selected_text : t->text, 1);
     }
 
-    line(ov, 122, "Saves are per engine; switching can hide old ones.", 0xFFFFC070);
+    line(ov, 122, "Saves are per engine; switching can hide old ones.", t->warning);
     buf[0] = 0;
     if (q->saves_engine && q->saves_alternative)
         snprintf(buf, sizeof(buf), "Each of these two engines has its own saves.");
@@ -129,11 +131,11 @@ static void draw(ob_overlay *ov, const fb_save_question *q, const char *name, in
         snprintf(buf, sizeof(buf), "Your saves are on %d: neither choice shows them.",
                  q->saves_other);
     if (buf[0])
-        line(ov, 136, buf, 0xFFFFC070);
+        line(ov, 136, buf, t->warning);
 
-    line(ov, 170, "Your answer is remembered for this game.", 0xFFC0C0C0);
-    line(ov, 198, "Up/Down: choose   Enter or A: OK", 0xFF80FF80);
-    line(ov, 210, "Esc or B: not now (asks again next time)", 0xFF80FF80);
+    line(ov, 170, "Your answer is remembered for this game.", t->text);
+    line(ov, 198, "Up/Down: choose   Enter or A: OK", t->success);
+    line(ov, 210, "Esc or B: not now (asks again next time)", t->success);
 }
 
 /* ------------------------------------------------------------------ input */

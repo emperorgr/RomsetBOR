@@ -61,10 +61,10 @@ static const char *state_name(int state)
 static void make_dir(const char *path)
 {
     char buf[1024];
-    size_t i, n;
     if (!path || !path[0])
         return;
 #ifdef _WIN32
+    size_t i, n;
     snprintf(buf, sizeof(buf), "%s", path);
     n = strlen(buf);
     for (i = 1; i < n; i++)
@@ -467,6 +467,18 @@ int capture_save_manual(const uint32_t *argb, int width, int height,
     snprintf(path, sizeof(path), "%s/screenshot-%04d%02d%02d-%02d%02d%02d.png",
              g_dir, tmv.tm_year + 1900, tmv.tm_mon + 1, tmv.tm_mday,
              tmv.tm_hour, tmv.tm_min, tmv.tm_sec);
+    {
+        int dup = 1;
+        struct stat st;
+        while (stat(path, &st) == 0 && dup < 1000)
+        {
+            dup++;
+            snprintf(path, sizeof(path),
+                     "%s/screenshot-%04d%02d%02d-%02d%02d%02d-%d.png",
+                     g_dir, tmv.tm_year + 1900, tmv.tm_mon + 1, tmv.tm_mday,
+                     tmv.tm_hour, tmv.tm_min, tmv.tm_sec, dup);
+        }
+    }
     n = (size_t)width * height;
     rgba = (unsigned char *)malloc(n * 4);
     if (!rgba)

@@ -10,15 +10,18 @@ The first of these that applies:
 1. your explicit choice: `--engine`, `engine=` in `romsetbor.ini`, the libretro
    "Engine version" option set to a specific engine, a `[ob<engine>]` tag in the
    file name, or `engine=` / `build=` in `<game>.pak.ini` (or an `.anybor` file);
-2. the known-game table (`known_games.txt`, then the built-in table);
-3. detection, as before.
+2. a remembered save-states answer (`save_state_choices.txt`);
+3. the known-game table (`known_games.txt`, then the built-in table);
+4. the game database lookup (`romsetbor_gamedb.txt` beside the program or core);
+5. LNS content detection and normal detection, as before.
 
 One log line says which it was:
 
     [RomsetBOR] Engine choice: 4153 (known game).
 
-The reasons are `user: engine option`, `user: file name tag`, `known game` and
-`detected` (this includes a `<game>.pak.ini` setting, which detection reads).
+The reasons are `user: engine option`, `user: file name tag`, `remembered
+answer`, `known game`, `game database`, `LNS game content` and `detected` (this
+includes a `<game>.pak.ini` setting, which detection reads).
 
 Detection is used when:
 
@@ -31,9 +34,28 @@ Detection is used when:
 * the file is not a standard `PACK` version 0 file (for example the alternative
   signature `1D 11 14 7F`), or is damaged.
 
-To switch the table off: `--no-known-games`, or `known_games=off` in
-`romsetbor.ini`. The libretro core has no option for this; choose an engine, or
-add a `none` line to `known_games.txt`.
+To switch the table and the game database off: `--no-known-games`, or
+`known_games=off` in `romsetbor.ini`. The libretro core has no option for
+this; choose an engine, or add a `none` line to `known_games.txt`.
+
+## Game database lookup
+
+`romsetbor_gamedb.txt` beside `romsetbor.exe` (or beside the libretro core)
+matches a `.pak` by its total size and full SHA-256. A split pak is matched by
+its total size and the SHA-256 of the concatenated lowercase SHA-256 digests of
+its parts (base `.pak` first, then `.001`, `.002`, ...). Files are hashed only
+when a row has their total size. Results are cached in the save folder by path,
+size and modification time. A hash over 500 MB is announced in the log first.
+A match logs, for example:
+
+    [RomsetBOR] Game recognised: Some Game (game database, engine 4153)
+
+The lookup file is generated from the game database and its header is
+`RBGDB1<TAB>generated=..<TAB>count=N`; each row is
+`size<TAB>sha256<TAB>engine<TAB>name<TAB>part_sizes`. The same safety checks as
+the known-game table apply (engine present in the build, `--auto-legacy`, saved
+progress under another engine, per-game override). A missing or damaged lookup
+file leaves detection unchanged.
 
 ## How a game is recognised
 

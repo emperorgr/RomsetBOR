@@ -15,6 +15,7 @@
 #include <SDL.h>
 
 #include "hotkeys.h"
+#include "menu_theme.h"
 #include "input.h"
 #include "save_choice.h"
 
@@ -539,18 +540,23 @@ static unsigned nav_of(const pad_t *p, int slot)
         case SDL_CONTROLLER_BUTTON_A:          return HK_NAV_OK;
         case SDL_CONTROLLER_BUTTON_B:          return HK_NAV_BACK;
         case SDL_CONTROLLER_BUTTON_X:          return HK_NAV_CLEAR;
-        case SDL_CONTROLLER_BUTTON_LEFTSHOULDER:  return HK_NAV_PAGEUP;
-        case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER: return HK_NAV_PAGEDOWN;
+        case SDL_CONTROLLER_BUTTON_LEFTSHOULDER:  return HK_NAV_TAB_PREV;
+        case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER: return HK_NAV_TAB_NEXT;
         case SDL_CONTROLLER_BUTTON_START:      return HK_NAV_CLOSE;
         default: return 0;
         }
     if (c.type == HK_JS_BUTTON)
         return c.index == 0 ? HK_NAV_OK : c.index == 1 ? HK_NAV_BACK : c.index == 2 ? HK_NAV_CLEAR :
-               c.index == 4 ? HK_NAV_PAGEUP : c.index == 5 ? HK_NAV_PAGEDOWN :
+               c.index == 4 ? HK_NAV_TAB_PREV : c.index == 5 ? HK_NAV_TAB_NEXT :
                c.index == 9 ? HK_NAV_CLOSE : 0;
     if (c.type == HK_JS_HAT)
         return c.dir == SDL_HAT_UP ? HK_NAV_UP : c.dir == SDL_HAT_DOWN ? HK_NAV_DOWN :
                c.dir == SDL_HAT_LEFT ? HK_NAV_LEFT : HK_NAV_RIGHT;
+    /* triggers page the move list (Up/Down and PgUp/PgDn stay as they are) */
+    if (c.type == HK_GC_AXIS && c.index == SDL_CONTROLLER_AXIS_TRIGGERLEFT)
+        return HK_NAV_PAGEUP;
+    if (c.type == HK_GC_AXIS && c.index == SDL_CONTROLLER_AXIS_TRIGGERRIGHT)
+        return HK_NAV_PAGEDOWN;
     if ((c.type == HK_GC_AXIS || c.type == HK_JS_AXIS) && c.index < 2)
         return c.index == 1 ? (c.dir < 0 ? HK_NAV_UP : HK_NAV_DOWN)
                             : (c.dir < 0 ? HK_NAV_LEFT : HK_NAV_RIGHT);
@@ -833,12 +839,21 @@ static void assign(pad_t *p, int function, control_t c, int combo)
     {
         mapping_t o = resolve(p->guid, p->is_gc, f);
         mapping_t none;
-        if (f == function || !same_control(o.c, c))
+        const setting_t *own = NULL;
+        if (f == function)
             continue;
-        if (function >= 0 && o.combo != combo)
+        /* all-pads change: a per-pad override of f that still holds c wins over
+         * the all-pads entry, so clear that override as well */
+        if (!guid[0] && p->guid[0])
+        {
+            own = setting_get(p->guid, f);
+            if (own && (!same_control(own->m.c, c) || (function >= 0 && own->m.combo != combo)))
+                own = NULL;
+        }
+        if (!own && (!same_control(o.c, c) || (function >= 0 && o.combo != combo)))
             continue;
         memset(&none, 0, sizeof(none));
-        write_setting(guid, f, none);
+        write_setting(own ? p->guid : guid, f, none);
         snprintf(who, sizeof(who), "%s", functions[f].label);
     }
     write_setting(guid, function, m);
@@ -1042,17 +1057,20 @@ static void fit(char *s, size_t cols)
         s[cols] = 0;
 }
 
-void hk_page_draw(ob_overlay *overlay, int width, int height)
+void hk_page_draw(ob_overlay *overlay, int x, int y, int width, int height, int s)
 {
     pad_t *p = page_pad();
-    int cols = (width - 16) / 6;
-    int footer = 4 * 9 + 4;
-    int visible = (height - 8 - 24 - footer) / 9;
-    int first, i, y;
+    const menu_theme_t *t = menu_theme_current();
+    int lh = 9 * s;
+    int cw = 6 * s;
+    int cols = (width - 4 * s) / cw;
+    int footer_h = 4 * lh + 2 * s;
+    int foot_y = y + height - footer_h;
+    int rows_top = y + 2 * lh + s;
+    int visible = (foot_y - rows_top) / lh;
+    int first, i, yy;
     char line[200], label[64], extra[160] = "";
 
-    ob_overlay_rect(overlay, 2, 2, width - 4, height - 4, 0xF0000000);
-    ob_overlay_text(overlay, 8, 6, "GAMEPAD SHORTCUTS", 0xFFFFFF60, 1);
     if (p)
     {
         char name[128];
@@ -1065,7 +1083,7 @@ void hk_page_draw(ob_overlay *overlay, int width, int height)
     else
         snprintf(line, sizeof(line), "No gamepad connected");
     fit(line, (size_t)cols);
-    ob_overlay_text(overlay, 8, 16, line, 0xFF9FDFFF, 1);
+    ob_overlay_text(overlay, x + 2 * s, y, line, t->info, s);
 
     if (visible < 3)
         visible = 3;
@@ -1076,8 +1094,8 @@ void hk_page_draw(ob_overlay *overlay, int width, int height)
         first = ROW_COUNT - visible;
     if (first < 0)
         first = 0;
-    y = 27;
-    for (i = first; i < first + visible; i++, y += 9)
+    yy = rows_top;
+    for (i = first; i < first + visible; i++, yy += lh)
     {
         const char *mark = i == row ? ">" : " ";
         if (i < HK_COUNT)
@@ -1100,10 +1118,10 @@ void hk_page_draw(ob_overlay *overlay, int width, int height)
             snprintf(line, sizeof(line), "%s %s", mark,
                      i == ROW_RESET ? "Reset all to defaults" : "Back");
         fit(line, (size_t)cols);
-        ob_overlay_text(overlay, 8, y, line, i == row ? 0xFFFFFF60 : 0xFFD0D0D0, 1);
+        ob_overlay_text(overlay, x + 2 * s, yy, line, i == row ? t->accent : t->text, s);
     }
 
-    y = height - footer - 2;
+    yy = foot_y;
     if (capturing)
     {
         int left = (CAPTURE_MS - (int)(SDL_GetTicks() - capture_start) + 999) / 1000;
@@ -1112,15 +1130,16 @@ void hk_page_draw(ob_overlay *overlay, int width, int height)
                  row == ROW_MODIFIER ? "Press the new modifier button" :
                  "Press a button or combination", left > 0 ? left : 0);
         fit(line, (size_t)cols);
-        ob_overlay_text(overlay, 8, y, line, 0xFFFFC060, 1);
-        ob_overlay_text(overlay, 8, y + 9, p && !p->is_gc ? "Cancel: wait, hold button 1, or Esc"
-                                                         : "Cancel: wait, hold B, or Esc",
-                        0xFF90FF90, 1);
+        ob_overlay_text(overlay, x + 2 * s, yy, line, t->warning, s);
+        ob_overlay_text(overlay, x + 2 * s, yy + lh,
+                        p && !p->is_gc ? "Cancel: wait, hold button 1, or Esc"
+                                       : "Cancel: wait, hold B, or Esc",
+                        t->success, s);
         return;
     }
     snprintf(line, sizeof(line), "%s", status);
     fit(line, (size_t)cols);
-    ob_overlay_text(overlay, 8, y, line, 0xFFFFC060, 1);
+    ob_overlay_text(overlay, x + 2 * s, yy, line, t->warning, s);
     if (p && p->is_gc)
     {
         static const struct { int first, last; const char *name; } more[] = {
@@ -1139,12 +1158,12 @@ void hk_page_draw(ob_overlay *overlay, int width, int height)
                     break;
                 }
         fit(extra, (size_t)cols);
-        ob_overlay_text(overlay, 8, y + 9, extra, 0xFF9FDFFF, 1);
+        ob_overlay_text(overlay, x + 2 * s, yy + lh, extra, t->info, s);
     }
     snprintf(line, sizeof(line), "%s", p && !p->is_gc ? "Button 0/Enter: change  2/Del: clear"
                                                       : "A/Enter: change  X/Del: clear");
     fit(line, (size_t)cols);
-    ob_overlay_text(overlay, 8, y + 18, line, 0xFF90FF90, 1);
+    ob_overlay_text(overlay, x + 2 * s, yy + 2 * lh, line, t->success, s);
     snprintf(line, sizeof(line), "%s", p && !p->is_gc ? "Button 1/Esc: back" : "B/Esc: back");
-    ob_overlay_text(overlay, 8, y + 27, line, 0xFF90FF90, 1);
+    ob_overlay_text(overlay, x + 2 * s, yy + 3 * lh, line, t->success, s);
 }

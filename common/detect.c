@@ -57,11 +57,11 @@ static const char *const cat_names[CAT_COUNT] = {
     "script property", "menu/video command"
 };
 
-typedef struct { char *name; uint32_t start, size; } pak_entry;
+typedef struct { char *name; uint32_t start, size; uint32_t part; } pak_entry;
 
 typedef struct
 {
-    FILE *f;
+    FILE *f, *f2; /* f2: "<pak>.001" of a split Final Fight LNS pak */
     pak_entry *entries;
     int count;
     uint32_t shift;
@@ -276,6 +276,49 @@ static int pak_signature_matches(FILE *f, long long off, const char *name)
     return memcmp(m, sig, n) == 0;
 }
 
+/* Append the entries of "<pak>.001". */
+static void pak_open_split(pak_t *pak, const char *path)
+{
+    char partname[2048], name[1024];
+    unsigned char b[12];
+    long long size, pos;
+
+    snprintf(partname, sizeof(partname), "%s.001", path);
+    pak->f2 = fopen(partname, "rb");
+    if (!pak->f2) return;
+    if (ob_fseek(pak->f2, -4, SEEK_END) || (size = ob_ftell(pak->f2) + 4) < 12 ||
+        fread(b, 1, 4, pak->f2) != 4)
+        return;
+    pos = rd32(b);
+    if (pos < 8 || pos >= size || ob_fseek(pak->f2, pos, SEEK_SET))
+        return;
+    while (pos + 12 < size - 4 && pak->count < 1000000)
+    {
+        uint32_t len;
+        size_t nlen;
+        if (fread(b, 1, 12, pak->f2) != 12) break;
+        len = rd32(b);
+        if (len <= 12 || len > 12 + sizeof(name)) break;
+        nlen = len - 12;
+        if (fread(name, 1, nlen, pak->f2) != nlen) break;
+        name[nlen - 1] = 0;
+        pos += len;
+        if ((pak->count & 1023) == 0)
+        {
+            pak_entry *n = (pak_entry *)realloc(pak->entries,
+                                                (pak->count + 1024) * sizeof(pak_entry));
+            if (!n) break;
+            pak->entries = n;
+        }
+        normalize_path(name);
+        pak->entries[pak->count].name = xstrdup(name);
+        pak->entries[pak->count].start = rd32(b + 4);
+        pak->entries[pak->count].size = rd32(b + 8);
+        pak->entries[pak->count].part = 1;
+        pak->count++;
+    }
+}
+
 static int pak_open(pak_t *pak, const char *path)
 {
     unsigned char hdr[8], b[12];
@@ -287,7 +330,7 @@ static int pak_open(pak_t *pak, const char *path)
     if (!pak->f) return 0;
     if (fread(hdr, 1, 8, pak->f) != 8 ||
         (memcmp(hdr, "PACK", 4) && memcmp(hdr, "\x1d\x11\x14\x7f", 4)) ||
-        rd32(hdr + 4) != 0)
+        (rd32(hdr + 4) != 0 && rd32(hdr + 4) != 0x00010100))
         goto fail;
     if (ob_fseek(pak->f, -4, SEEK_END) || (size = ob_ftell(pak->f) + 4) < 12)
         goto fail;
@@ -362,8 +405,11 @@ static int pak_open(pak_t *pak, const char *path)
         pak->entries[pak->count].name = xstrdup(name);
         pak->entries[pak->count].start = start;
         pak->entries[pak->count].size = fsize;
+        pak->entries[pak->count].part = 0;
         pak->count++;
     }
+    if (rd32(hdr + 4) == 0x00010100)
+        pak_open_split(pak, path);
     return pak->count > 0;
 
 fail:
@@ -378,6 +424,7 @@ static void pak_close(pak_t *pak)
     for (i = 0; i < pak->count; i++) free(pak->entries[i].name);
     free(pak->entries);
     if (pak->f) fclose(pak->f);
+    if (pak->f2) fclose(pak->f2);
     memset(pak, 0, sizeof(*pak));
 }
 
@@ -397,8 +444,9 @@ static char *pak_read(pak_t *pak, const char *path)
             if (n > 64 * 1024 * 1024) return NULL;
             buf = (char *)malloc(n + 1);
             if (!buf) return NULL;
-            if (ob_fseek(pak->f, (long long)pak->entries[i].start, SEEK_SET) ||
-                fread(buf, 1, n, pak->f) != n)
+            FILE *src = pak->entries[i].part ? pak->f2 : pak->f;
+            if (!src || ob_fseek(src, (long long)pak->entries[i].start, SEEK_SET) ||
+                fread(buf, 1, n, src) != n)
             {
                 free(buf);
                 return NULL;
@@ -1524,7 +1572,6 @@ static int find_vocab_index(int id)
 static void set_build(ob_vocab_set *set, const char *const *list)
 {
     int n = 0, size = 1, i;
-    const char *e;
 
     memset(set, 0, sizeof(*set));
     for (i = 0; list[i]; i++)
@@ -1606,15 +1653,6 @@ static int is_userfunc(const scan_t *s, const char *tok)
     int i;
     for (i = 0; i < s->nuser; i++)
         if (!strcasecmp(s->userfuncs[i], tok)) return 1;
-    return 0;
-}
-
-static int has_token(const scan_t *s, int cat, const char *name)
-{
-    int i;
-    for (i = 0; i < s->count; i++)
-        if (s->tokens[i].cat == cat && !strcasecmp(s->tokens[i].tok, name))
-            return 1;
     return 0;
 }
 
@@ -2070,9 +2108,11 @@ static uint64_t source_key(const char *path)
     ob_stat_t st;
     uint64_t h = fnv1a(0, path, strlen(path));
     if (!ob_stat(path, &st)) return 0;
+    /* A folder's mtime does not change when files inside it (or in its
+     * subfolders) are edited, so folders are never cached. */
+    if ((st.st_mode & S_IFMT) == S_IFDIR) return 0;
     h = fnv1a(h, &st.st_size, sizeof(st.st_size));
     h = fnv1a(h, &st.st_mtime, sizeof(st.st_mtime));
-    if ((st.st_mode & S_IFMT) != S_IFDIR)
     {
         FILE *f = fopen(path, "rb");
         if (f)
@@ -2212,8 +2252,9 @@ int ob_detect_analyze_hints(const char *path, const char *hint_path,
         fill_features(a, vi, s, out->webm_files, out->fab_calls);
         if (vi < 0)
         {
-            a->unknown_count = 0;
-            a->fatal_risk = 0;
+            /* no bundled vocabulary: never rank as a perfect match */
+            a->unknown_count = s->count + 2;
+            a->fatal_risk = s->count + 2;
             a->example_count = 0;
             a->feature_count = 0;
         }

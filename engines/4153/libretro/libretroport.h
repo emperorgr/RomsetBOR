@@ -15,6 +15,7 @@
 #include <strings.h>
 
 #include "globals.h"
+#include "fb_saves_engine.h"
 
 /* Builds 3711 and 4153 have no common path length constants (its own buffers are
  * mostly 128/256 bytes; the save-path ones are enlarged under LIBRETRO). */

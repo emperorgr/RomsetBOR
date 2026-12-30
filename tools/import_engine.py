@@ -18,7 +18,8 @@ What it does:
   2. every file the core changed in engines/<base> (against the upstream
      commit it was imported from) is merged into the tag's file with a
      three-way merge (git merge-file): the tag's changes and the core's
-     LIBRETRO changes together; conflicts are left with markers and listed;
+     LIBRETRO changes together; a conflicting hunk takes the tag's side (the
+     core's lines there are dropped) and is listed; the exit status is 1;
   3. copies engines/<base>/libretro/ and version.h, renamed for <build>;
      engine.mk keeps the base's sources that exist in the tag and adds the
      tag's own game / script / openborscript sources (from its Makefile).
@@ -395,7 +396,8 @@ def import_one(tag, base, upstream, dry):
         print('  dropped source %s' % s)
     for s in added:
         print('  added source   %s' % s)
-    return len(lacking)
+    # any conflict or missing change makes the import fail (exit status 1)
+    return len(conflicts) + len(lacking)
 
 
 if __name__ == '__main__':

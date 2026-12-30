@@ -35,6 +35,7 @@ static void probe_encoder(const char *ffmpeg_path)
     char cmd[1400];
     char buf[8192];
     size_t got = 0;
+    buf[0] = 0;
     FILE *p;
     g_encoder[0] = 0;
     snprintf(cmd, sizeof(cmd), "\"%s\" -hide_banner -encoders 2>&1", ffmpeg_path);
@@ -205,16 +206,15 @@ int video_record_start(const char *ffmpeg_path, const char *output,
     if (channels > 0)
     {
         /* ffmpeg opens both inputs during startup. Connect the audio pipe from a
-           worker thread so a slow ffmpeg cannot block the game loop. */
+           worker thread and do not wait for it: audio is dropped until it connects. */
         g_connect_thread = CreateThread(NULL, 0, audio_connect_thread, NULL, 0, NULL);
-        if (g_connect_thread)
+        if (!g_connect_thread)
         {
-            DWORD wait = 0;
-            while (wait < 3000 && InterlockedCompareExchange(&g_audio_connected, 1, 1) == 0)
-            {
-                Sleep(10);
-                wait += 10;
-            }
+            fprintf(stderr, "record: cannot start audio connect thread (error %lu)\n",
+                    (unsigned long)GetLastError());
+            TerminateProcess(g_process, 1);
+            close_handles();
+            return 0;
         }
     }
     else
@@ -300,7 +300,12 @@ void video_record_stop(void)
         }
         if (g_process)
         {
-            WaitForSingleObject(g_process, 20000);
+            if (WaitForSingleObject(g_process, 20000) == WAIT_TIMEOUT)
+            {
+                fprintf(stderr, "record: ffmpeg did not finish within 20 s, terminating it\n");
+                TerminateProcess(g_process, 1);
+                WaitForSingleObject(g_process, 5000);
+            }
             GetExitCodeProcess(g_process, &code);
             if (code != 0)
                 fprintf(stderr, "record: ffmpeg exit code %lu\n", (unsigned long)code);
@@ -330,6 +335,7 @@ int video_record_start(const char *ffmpeg_path, const char *output, int width,
                        int height, int fps, int rate, int channels)
 {
     (void)ffmpeg_path; (void)width; (void)height; (void)fps; (void)rate; (void)channels;
+    video_record_stop();
     g_file = fopen(output, "wb");
     if (!g_file) return 0;
     snprintf(g_output, sizeof(g_output), "%s", output);

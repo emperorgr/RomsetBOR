@@ -17,9 +17,10 @@
 #include <time.h>
 
 #include "self_update.h"
+#include "update_pubkey.h"
 
 #ifndef ROMSETBOR_VERSION
-#define ROMSETBOR_VERSION "1.0 beta 8"
+#define ROMSETBOR_VERSION "1.0 beta 9"
 #endif
 
 #define SU_API_DEFAULT "https://api.github.com"
@@ -97,6 +98,7 @@ static void buf_free(SuBuf *b)
 #include <windows.h>
 #include <winhttp.h>
 #include <zlib.h>
+#include <bcrypt.h>
 
 #ifndef SU_MAX_PATH
 #define SU_MAX_PATH 2048
@@ -1166,7 +1168,7 @@ static int http_get_common(const char *url0, unsigned char **mem_out, size_t *me
     }
     su_copy(url, sizeof(url), url0);
 
-    hSession = WinHttpOpen(L"RomsetBOR/1.0 beta 8",
+    hSession = WinHttpOpen(L"RomsetBOR/1.0 beta 9",
                            WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
                            WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
     if (!hSession)
@@ -1182,7 +1184,7 @@ static int http_get_common(const char *url0, unsigned char **mem_out, size_t *me
         wchar_t whost[256], wpath[4096];
         HINTERNET hConnect = NULL, hRequest = NULL;
         static const wchar_t headers[] =
-            L"Accept: application/vnd.github+json\r\nUser-Agent: RomsetBOR/1.0 beta 8\r\n";
+            L"Accept: application/vnd.github+json\r\nUser-Agent: RomsetBOR/1.0 beta 9\r\n";
         DWORD status = 0, slen = sizeof(status);
         int got = 0;
 
@@ -1263,6 +1265,11 @@ static int http_get_common(const char *url0, unsigned char **mem_out, size_t *me
                 su_err(err, errsize, "too many or invalid redirects for %s", url);
                 break;
             }
+            if (su_ci_starts(url, "https://") && su_ci_starts(next, "http://"))
+            {
+                su_err(err, errsize, "refusing redirect from https to http: %s", next);
+                break;
+            }
             su_copy(url, sizeof(url), next);
             continue;
         }
@@ -1292,6 +1299,7 @@ static int http_get_common(const char *url0, unsigned char **mem_out, size_t *me
                 {
                     su_err(err, errsize, "HTTP read failed (%lu)", (unsigned long)GetLastError());
                     fclose(f);
+                    f = NULL;
                     DeleteFileA(file_path);
                     break;
                 }
@@ -1306,6 +1314,7 @@ static int http_get_common(const char *url0, unsigned char **mem_out, size_t *me
                 {
                     su_err(err, errsize, "HTTP read failed (%lu)", (unsigned long)GetLastError());
                     fclose(f);
+                    f = NULL;
                     DeleteFileA(file_path);
                     break;
                 }
@@ -1313,11 +1322,12 @@ static int http_get_common(const char *url0, unsigned char **mem_out, size_t *me
                 {
                     su_err(err, errsize, "could not write %s", file_path);
                     fclose(f);
+                    f = NULL;
                     DeleteFileA(file_path);
                     break;
                 }
             }
-            if (fclose(f) != 0 && got)
+            if (f && fclose(f) != 0 && got)
             {
                 su_err(err, errsize, "could not close %s", file_path);
                 got = 0;
@@ -1713,6 +1723,25 @@ static int safe_rel_path(const char *raw, char *out, size_t outsize)
     return o > 0;
 }
 
+/* Windows ignores trailing dots and spaces in each path component, so
+ * "paks." or "romsetbor.ini " names the same file as the reserved name. */
+static void strip_trailing_dots_spaces(char *s)
+{
+    size_t i, o = 0, n = strlen(s);
+    for (i = 0; i < n; i++)
+    {
+        if (s[i] == '/')
+        {
+            while (o > 0 && (s[o - 1] == '.' || s[o - 1] == ' '))
+                o--;
+        }
+        s[o++] = s[i];
+    }
+    while (o > 0 && (s[o - 1] == '.' || s[o - 1] == ' '))
+        o--;
+    s[o] = 0;
+}
+
 static int reserved_payload(const char *rel)
 {
     char lower[1024];
@@ -1723,6 +1752,8 @@ static int reserved_payload(const char *rel)
     n = strlen(lower);
     for (i = 0; i < n; i++)
         lower[i] = (char)tolower((unsigned char)lower[i]);
+    strip_trailing_dots_spaces(lower);
+    n = strlen(lower);
     for (i = 0; i < n && lower[i] != '/'; i++)
         if (j + 1 < sizeof(first))
             first[j++] = lower[i];
@@ -2268,6 +2299,195 @@ static int spawn_updater(const char *exe_dir, const char *stage, const char *rol
     return ok;
 }
 
+/* ---------------------------------------------------------------- signing */
+
+/*
+ * Opt-in release signing. While SU_RELEASE_PUBKEY_HEX is empty none of this
+ * runs. When it is set, the release must also publish "<asset>.sig": 64 raw
+ * bytes r||s, an ECDSA P-256 signature over the SHA-256 digest of the zip.
+ * It is checked with BCryptVerifySignature before extraction. A missing,
+ * malformed or non-matching signature refuses the install.
+ */
+#define SU_SIG_BYTES 64
+#define SU_PUBKEY_BYTES 64
+#define SU_PUBKEY_BLOB_BYTES (8 + SU_PUBKEY_BYTES)
+#define SU_STATUS_INVALID_SIGNATURE ((NTSTATUS)0xC000A000L)
+
+#ifndef LOAD_LIBRARY_SEARCH_SYSTEM32
+#define LOAD_LIBRARY_SEARCH_SYSTEM32 0x00000800
+#endif
+
+/* bcrypt.dll is loaded at run time so the build needs no extra link library. */
+typedef NTSTATUS (WINAPI *su_bc_open_fn)(BCRYPT_ALG_HANDLE *, LPCWSTR, LPCWSTR, ULONG);
+typedef NTSTATUS (WINAPI *su_bc_import_fn)(BCRYPT_ALG_HANDLE, BCRYPT_KEY_HANDLE, LPCWSTR,
+                                           BCRYPT_KEY_HANDLE *, PUCHAR, ULONG, ULONG);
+typedef NTSTATUS (WINAPI *su_bc_verify_fn)(BCRYPT_KEY_HANDLE, VOID *, PUCHAR, ULONG,
+                                           PUCHAR, ULONG, ULONG);
+typedef NTSTATUS (WINAPI *su_bc_close_fn)(BCRYPT_ALG_HANDLE, ULONG);
+typedef NTSTATUS (WINAPI *su_bc_destroy_fn)(BCRYPT_KEY_HANDLE);
+
+static int su_release_signing_on(void)
+{
+    return SU_RELEASE_PUBKEY_HEX[0] != '\0';
+}
+
+static int hex_to_bytes(const char *hex, unsigned char *out, size_t nbytes)
+{
+    size_t i;
+    if (!hex || strlen(hex) != nbytes * 2)
+        return 0;
+    for (i = 0; i < nbytes; i++)
+    {
+        int hi = hexval((unsigned char)hex[2 * i]);
+        int lo = hexval((unsigned char)hex[2 * i + 1]);
+        if (hi < 0 || lo < 0)
+            return 0;
+        out[i] = (unsigned char)((hi << 4) | lo);
+    }
+    return 1;
+}
+
+/* Builds a BCRYPT_ECCPUBLIC_BLOB (magic, cbKey, X, Y) from the configured key. */
+static int su_build_pubkey_blob(unsigned char blob[SU_PUBKEY_BLOB_BYTES],
+                                char *err, size_t errsize)
+{
+    static const char hexstr[] = SU_RELEASE_PUBKEY_HEX;
+    ULONG magic = BCRYPT_ECDSA_PUBLIC_P256_MAGIC;
+    ULONG cbkey = SU_PUBKEY_BYTES / 2;
+
+    if (!hex_to_bytes(hexstr, blob + 8, SU_PUBKEY_BYTES))
+    {
+        su_err(err, errsize,
+               "the release signing key in update_pubkey.h is malformed "
+               "(expected 128 hex digits); refusing to update");
+        return 0;
+    }
+    memcpy(blob, &magic, sizeof(magic));
+    memcpy(blob + 4, &cbkey, sizeof(cbkey));
+    return 1;
+}
+
+static int fetch_release_signature(const SuRelease *rel, const char *asset_name,
+                                   unsigned char sig[SU_SIG_BYTES], char *err, size_t errsize)
+{
+    char want[300];
+    int i;
+
+    snprintf(want, sizeof(want), "%s.sig", asset_name);
+    for (i = 0; i < rel->asset_count; i++)
+    {
+        const SuAsset *a = &rel->assets[i];
+        if (su_ci_equal(a->name, want))
+        {
+            unsigned char *body = NULL;
+            size_t len = 0;
+            char herr[512] = "";
+            int ok;
+            if (!http_get_memory(a->url, &body, &len, 4096, herr, sizeof(herr)))
+            {
+                su_err(err, errsize, "could not read %s: %s", a->name, herr);
+                return 0;
+            }
+            ok = (len == SU_SIG_BYTES);
+            if (ok)
+                memcpy(sig, body, SU_SIG_BYTES);
+            free(body);
+            if (!ok)
+            {
+                su_err(err, errsize,
+                       "%s is not a 64-byte ECDSA P-256 signature (refusing to install)",
+                       a->name);
+                return 0;
+            }
+            return 1;
+        }
+    }
+    su_err(err, errsize,
+           "no release signature published for %s (refusing to install: "
+           "release signing is on, the release needs a %s asset)",
+           asset_name, want);
+    return 0;
+}
+
+static int su_verify_release_signature(const unsigned char blob[SU_PUBKEY_BLOB_BYTES],
+                                       const char *digest_hex,
+                                       const unsigned char sig[SU_SIG_BYTES],
+                                       char *err, size_t errsize)
+{
+    HMODULE lib;
+    su_bc_open_fn p_open;
+    su_bc_import_fn p_import;
+    su_bc_verify_fn p_verify;
+    su_bc_close_fn p_close;
+    su_bc_destroy_fn p_destroy;
+    BCRYPT_ALG_HANDLE alg = NULL;
+    BCRYPT_KEY_HANDLE key = NULL;
+    unsigned char key_blob[SU_PUBKEY_BLOB_BYTES];
+    unsigned char digest[32];
+    unsigned char sig_copy[SU_SIG_BYTES];
+    NTSTATUS status;
+    int ok = 0;
+
+    if (!hex_to_bytes(digest_hex, digest, sizeof(digest)))
+    {
+        su_err(err, errsize, "could not decode the SHA-256 of the download (refusing to install)");
+        return 0;
+    }
+    memcpy(key_blob, blob, sizeof(key_blob));
+    memcpy(sig_copy, sig, sizeof(sig_copy));
+
+    lib = LoadLibraryExA("bcrypt.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    if (!lib)
+    {
+        su_err(err, errsize, "could not load bcrypt.dll (%lu), refusing to install",
+               (unsigned long)GetLastError());
+        return 0;
+    }
+    *(FARPROC *)&p_open = GetProcAddress(lib, "BCryptOpenAlgorithmProvider");
+    *(FARPROC *)&p_import = GetProcAddress(lib, "BCryptImportKeyPair");
+    *(FARPROC *)&p_verify = GetProcAddress(lib, "BCryptVerifySignature");
+    *(FARPROC *)&p_close = GetProcAddress(lib, "BCryptCloseAlgorithmProvider");
+    *(FARPROC *)&p_destroy = GetProcAddress(lib, "BCryptDestroyKey");
+    if (!p_open || !p_import || !p_verify || !p_close || !p_destroy)
+    {
+        su_err(err, errsize, "bcrypt.dll lacks the signature functions (refusing to install)");
+        goto done;
+    }
+
+    status = p_open(&alg, L"ECDSA_P256", NULL, 0);
+    if (status < 0)
+    {
+        su_err(err, errsize, "could not open ECDSA P-256 (0x%08lX), refusing to install",
+               (unsigned long)(ULONG)status);
+        goto done;
+    }
+    status = p_import(alg, NULL, L"ECCPUBLIC", &key, key_blob, sizeof(key_blob), 0);
+    if (status < 0)
+    {
+        su_err(err, errsize,
+               "the release signing key is not a valid P-256 point (0x%08lX), refusing to install",
+               (unsigned long)(ULONG)status);
+        goto done;
+    }
+    status = p_verify(key, NULL, digest, sizeof(digest), sig_copy, sizeof(sig_copy), 0);
+    if (status == 0)
+        ok = 1;
+    else if (status == SU_STATUS_INVALID_SIGNATURE)
+        su_err(err, errsize,
+               "release signature does not match the download (refusing to install)");
+    else
+        su_err(err, errsize, "signature check failed (0x%08lX), refusing to install",
+               (unsigned long)(ULONG)status);
+
+done:
+    if (key && p_destroy)
+        p_destroy(key);
+    if (alg && p_close)
+        p_close(alg, 0);
+    FreeLibrary(lib);
+    return ok;
+}
+
 /* ---------------------------------------------------------------- public */
 
 static int pick_engine_asset(const SuRelease *rel)
@@ -2376,6 +2596,8 @@ int su_install_update(const SuCheck *check, const char *exe_dir, int relaunch,
     char temp_root[SU_MAX_PATH], temp_zip[SU_MAX_PATH], stage_dir[SU_MAX_PATH];
     char dl_err[512] = "";
     char actual[65];
+    unsigned char pubkey_blob[SU_PUBKEY_BLOB_BYTES] = {0};
+    unsigned char sig[SU_SIG_BYTES] = {0};
 
     if (err && errsize)
         err[0] = 0;
@@ -2405,6 +2627,12 @@ int su_install_update(const SuCheck *check, const char *exe_dir, int relaunch,
     }
     if (!expected_sha256(&check->release, check->asset_name, expected, err, errsize))
         return 0;
+    if (su_release_signing_on())
+    {
+        if (!su_build_pubkey_blob(pubkey_blob, err, errsize) ||
+            !fetch_release_signature(&check->release, check->asset_name, sig, err, errsize))
+            return 0;
+    }
 
     make_stamp(stamp, sizeof(stamp));
     snprintf(temp_root, sizeof(temp_root), "%s\\updates_tmp", exe_dir);
@@ -2446,6 +2674,12 @@ int su_install_update(const SuCheck *check, const char *exe_dir, int relaunch,
         su_err(err, errsize,
                "SHA-256 mismatch for %s: expected %s, got %s (refusing to install)",
                check->asset_name, expected, actual);
+        DeleteFileA(temp_zip);
+        return 0;
+    }
+    if (su_release_signing_on() &&
+        !su_verify_release_signature(pubkey_blob, actual, sig, err, errsize))
+    {
         DeleteFileA(temp_zip);
         return 0;
     }
@@ -2588,6 +2822,16 @@ void su_latest_backup_name(const char *exe_dir, char *out, size_t size)
 
 #endif /* _WIN32 */
 
+#ifndef _WIN32
+/* also used by the code below, which every platform builds */
+#include <sys/stat.h>
+static int path_exists(const char *path)
+{
+    struct stat st;
+    return stat(path, &st) == 0;
+}
+#endif
+
 /* ---------------------------------------------------------------- config */
 
 static void canonical_key(const char *src, char *dst, size_t size)
@@ -2619,13 +2863,18 @@ int su_save_config_option(const char *config_path, const char *key, int on)
         return 0;
     canonical_key(key, want, sizeof(want));
     f = fopen(config_path, "rb");
+    if (!f && path_exists(config_path))
+        return 0;
     if (f)
     {
         fseek(f, 0, SEEK_END);
         fsize = ftell(f);
         fseek(f, 0, SEEK_SET);
         if (fsize < 0)
-            fsize = 0;
+        {
+            fclose(f);
+            return 0;
+        }
         data = (char *)malloc((size_t)fsize + 1);
         if (!data)
         {

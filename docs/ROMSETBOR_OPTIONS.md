@@ -25,7 +25,10 @@ options with system SDL2/OpenGL; self-update and its options are Windows-only.
 | `--cheat-credits` | Keep credits at the level-set maximum (main engines). |
 | `--cheat-health` | Keep player health at the model maximum (main engines). |
 | `--cheat-onehit` | Leave enemies at 1 HP so the first hit kills them (main engines). |
+| `--cheat-ammo` | Player-held guns/projectile weapons never lose ammo or drop when empty (main engines including 6330-LNS). |
+| `--cheat-special` | Keep the player special/MP gauge full (main engines). Covers engine MP/energycost and scripts that read/write the entity `mp` property; arbitrary script-only gauge variables are not discoverable generically. |
 | `--unlock-secrets` | Make secret/hidden playable characters selectable, including `know` models (main engines). |
+| `--saves-with-game` | Standalone only, **OFF** by default. For a loose `.pak` (including split `.pak` + `.pak.001`), write the per-game saves, high scores, per-game config, script saves and save states next to the pak with the pak's base name (`My Game.pak` -> `My Game.sav`, `My Game.hi`, ..., `My Game.state_slot_01.rbst`). Existing files in the normal `Saves` folder are copied on first use (never moved or deleted); a read-only game folder falls back to the normal `Saves` folder and logs one line. `My Game.saveinfo` records the engine; on an engine change the existing files are copied to `<file>.<old engine>.bak` (never overwriting an existing `.bak`), the record is updated, a line is logged and a notice is shown. Shared settings, controls, logs, caches and captures stay where they are. Folders, ZIP games and the libretro cores keep the normal behaviour; capture and gameplay-test runs write nothing next to the game. |
 | `--start-as <character>` | Skip the select screen and start P1 as that model; `random` picks a seeded random selectable player; a missing model falls back to the normal select screen and is logged. |
 | `--cheat-status <file>` | Append JSON `cheat_state` lines (lives, credits, health, enemies, one-hit kills) for tests and Romset Studio. |
 | `--macros <file>` | Load a move-macro JSON file instead of `<game>.macros.json` (read-only; see [macros.md](macros.md)). |
@@ -86,7 +89,7 @@ options with system SDL2/OpenGL; self-update and its options are Windows-only.
 | `--detect-build <pak\|dir\|zip>` | Analyse the mod against every engine's own command/script vocabulary and print JSON (no game launched). |
 | `--detect-build-batch <dir> <out.json>` | Scan loose `.pak`, `.zip` files and game folders below a folder, one JSON report (read-only for games). |
 | `--auto-legacy` | `--engine auto`: restore the old fewest-unknowns / oldest-on-a-tie rule (and main engines only). |
-| `--no-known-games` | `--engine auto`: do not use the [known-game table](known-games.md), only detect. Config key `known_games=off`. |
+| `--no-known-games` | `--engine auto`: do not use the [known-game table](known-games.md) or the game database lookup, only detect. Config key `known_games=off`. |
 | `--fullscreen` | Start fullscreen. `F11` or `Alt+Enter` toggles. |
 | `--scale <n>` | Window size is `n` times the game resolution (default `2`). |
 | `--gamma <n>` | OpenBOR gamma, `-255` ... `255` (default `0`). |
@@ -124,11 +127,13 @@ translation=translation.ini
 dump_text=displayed-text.txt
 save_dir=.
 save_state_question=ask
+saves_with_game=off
 ```
 
 Recognised keys: `engine`, `fullscreen`, `scale`, `gamma`, `analog`, `rumble`,
 `save_dir`, `controls`, `allow_cheats`, `cheat_lives`, `cheat_credits`,
-`cheat_health`, `cheat_onehit`, `unlock_secrets`, `start_as`, `cheat_status`,
+`cheat_health`, `cheat_onehit`, `cheat_ammo`, `unlock_secrets`, `saves_with_game`,
+`start_as`, `cheat_status`,
 `macros` (`macro_file`/`macros_file`), `macro_test`, `gameinfo_dir`,
 `skip_intro`, `auto_start`,
 `fast_forward_key` (`ff_key`), `fast_forward_speed` (`ff_speed`,
@@ -425,9 +430,12 @@ fail the test. The result is one JSON object plus a `ROMBOR_GAMEPLAY_JSON` stder
 
 `--allow-cheats` (or `allow_cheats=on`) makes an engine ignore the mod's
 `nocheats` directive so the engine's own Cheats menu/options stay available
-(infinite lives, credits, health, multihit, etc., as that engine implements
-them). It does not enable individual cheats automatically; use the in-game
-menu. The mod files are never modified.
+(infinite lives, credits, health, ammo, multihit, etc., as that engine
+implements them). All 9 main builds include **Infinite Ammo** in the in-game
+cheat menu/Cheat Options; it shares the engine state with the direct cheat
+below (7555/7735/8025 also accept `ammo_active`/`ammo_menu` in a mod's
+`global_config_cheats`). It does not enable individual cheats automatically;
+use the in-game menu. The mod files are never modified.
 
 The direct cheats are separate flags and are applied by the engine itself, so
 they work with every mod and do not depend on a Cheats menu:
@@ -438,6 +446,8 @@ they work with every mod and do not depend on a Cheats menu:
 | `--cheat-credits` / `cheat_credits=on` | Credits stay at `CONTINUES` / the level-set maximum. |
 | `--cheat-health` / `cheat_health=on` | Player health is restored to the model maximum each frame. |
 | `--cheat-onehit` / `cheat_onehit=on` | Enemies are kept at 1 HP, so the first hit kills them. |
+| `--cheat-ammo` / `cheat_ammo=on` | Player-held guns/projectile weapons never lose ammo (shootnum/use_count is not decremented and the weapon is not dropped when empty). Enemies and NPCs are unaffected. A weapon thrown with `weaponframe` still leaves the hand as a pickup under the normal rules. |
+| `--cheat-special` / `cheat_special=on` | Player MP / special gauge stays at the model maximum. Covers engine `energycost`/`mponly` deductions and scripts that lower the entity `mp` property; an engine-native Infinite Energy bit is also used on 7555/7735/8025. It does not know arbitrary script local/global gauge variables or HUD values drawn from them. |
 
 Support:
 
@@ -445,6 +455,8 @@ Support:
 |---|---|---|---|---|
 | 3711 | yes | yes | yes | yes |
 | 4153 | yes | yes | yes | yes |
+| 6330 | yes | yes | yes | yes |
+| 6330-LNS | yes | yes | yes | yes |
 | 6391 | yes | yes | yes | yes |
 | 7555 | yes | yes | yes | yes |
 | 7735 | yes | yes | yes | yes |
@@ -461,9 +473,37 @@ ROMBOR_CHEAT_JSON {"cheat":"lives","status":"blocked_by_script","player":1}
 ```
 
 `--cheat-status <file>` appends `cheat_state` JSON lines (once per second) with
-`character`, `lives`, `credits`, `health`, `max_health`, `enemies`,
-`enemies_at_one`, `onehit_kills`, `playable` and `secret_selectable`. Romset
-Studio and the hidden tests read these lines.
+`character`, `lives`, `credits`, `health`, `max_health`, `ammo`, `mp`,
+`max_mp`, `cheat_ammo`, `cheat_special`, `weapon_slot`, `weapon_model`,
+`weapon_item`, `weapon_index`, `weapent`, `weapon_ammo`,
+`enemies`, `enemies_at_one`, `onehit_kills`, `playable` and
+`secret_selectable`. `ammo` is the remaining shootnum/use_count of each
+player's held weapon (0 when none); `weapon_ammo` is player 1's held-weapon
+ammo; `mp`/`max_mp` are the engine special gauge values; `weapon_slot` is the
+active Give Weapon selection token (0 = None), `weapon_item` is the selected
+item model name, `weapon_index` is its weapon-list number, `weapent` is the
+model name of the item entity currently held in `weapent`, and `weapon_model`
+is player 1's current model name. `cheat_ammo` / `cheat_special` are 1 when
+the direct flag/option or the engine's own in-game cheat is on.
+Romset Studio and the hidden tests read these lines.
+
+The F1 **Cheats** tab has **Infinite special gauge** (live toggle) and **Give
+weapon**. Give weapon lists the current character's usable weapon item models
+(`type item`, `subtype weapon`, `weapnum N`), labelled with the cleaned model
+display name (underscores become spaces, words are capitalised; e.g. `Knife`,
+no weapon/slot number suffix unless two entries collide or a model has no real
+name). Enter spawns the real item at player 1 and runs the engine item pickup
+script and `didfind_item()`, so `weapent`, ammo/use_count and the model switch
+are applied exactly as when the player touches the item; None drops the held
+weapon and restores the default model. The character's `weapons` list is still
+honoured: items whose weapon slot is missing/None, is not loadable, points back
+at the character's base form, or only has empty attack-animation stubs are not
+listed (so same-looking/vehicle forms do not silently no-op or crash). Games
+with no weapon item definitions fall back to the old model-list
+switching; characters who cannot use any of the game's items get a clear
+"No usable weapons" message. A character/level change clears the choice, death
+waits for the respawned player and reapplies the same character's choice. All
+nine engines are supported (including 6330-LNS).
 
 ### Move macros
 
@@ -836,7 +876,9 @@ A `.pak` that was already tested is recognised by its content and started with
 the tested engine, unless you chose an engine yourself (`--engine`, `engine=`,
 `<game>.pak.ini`, the libretro option or a file-name tag). Off:
 `--no-known-games` or `known_games=off`. Extra or changed entries:
-`known_games.txt` next to the program. Details: [known-games.md](known-games.md).
+`known_games.txt` next to the program. The generated game database lookup
+`romsetbor_gamedb.txt` sits beside the program/core after the known-game table
+and before LNS/detection. Details: [known-games.md](known-games.md).
 
 ## Designed-build detection (`--detect-build`)
 

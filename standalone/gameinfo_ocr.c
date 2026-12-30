@@ -509,6 +509,7 @@ static int gif_decode(const unsigned char *data, size_t len,
     int gce_transparent = -1;
     int last_disposal = 0;
     int last_x = 0, last_y = 0, last_w = 0, last_h = 0;
+    size_t work_px = 0;     /* pixels decoded so far, over all frames */
 
     if (!data || len < 13)
         return 0;
@@ -627,6 +628,15 @@ static int gif_decode(const unsigned char *data, size_t len,
                 if (restore)
                     memcpy(restore, canvas, (size_t)w * (size_t)h * 4);
             }
+            /* a frame descriptor can ask for 65535 x 65535 pixels, and the
+             * copy loops below walk every one of them: cap each frame and
+             * the total so a hostile file cannot stall the scan */
+            if ((size_t)iw * (size_t)ih > ((size_t)1 << 26) ||
+                (work_px += (size_t)iw * (size_t)ih) > ((size_t)1 << 29))
+            {
+                free(sub);
+                break;
+            }
             indices = (unsigned char *)calloc((size_t)iw * (size_t)ih, 1);
             if (!indices) { free(sub); break; }
             gif_lzw_decode(sub, sublen, (int)min_code, indices,
@@ -744,11 +754,12 @@ static unsigned char *ocr_preprocess(const unsigned char *rgba, int w, int h,
     int ow, oh, x, y;
     unsigned char *gray, *bin;
     int hist[256];
-    int total, thr, sum_all, sum_b, w_b, best_thr;
-    long long max_var = -1;
+    int total, thr, w_b, best_thr;
+    long long sum_all, sum_b;
+    double max_var = -1;
     long long mean;
 
-    if (w <= 0 || h <= 0)
+    if (w <= 0 || h <= 0 || (long long)w * h > 0x7fffffffLL)
         return NULL;
     if (w < 300) scale = 4;
     else if (w < 600) scale = 3;
@@ -839,25 +850,27 @@ static unsigned char *ocr_preprocess(const unsigned char *rgba, int w, int h,
     memset(hist, 0, sizeof(hist));
     for (x = 0; x < total; x++)
         hist[gray[x]]++;
+    /* 64-bit sums and a double variance: a large image overflows int here */
     sum_all = 0;
     for (x = 0; x < 256; x++)
-        sum_all += x * hist[x];
+        sum_all += (long long)x * hist[x];
     sum_b = 0;
     w_b = 0;
     best_thr = 128;
     for (x = 0; x < 256; x++)
     {
-        int w_f, m_b, m_f;
-        long long between;
+        int w_f;
+        long long m_b, m_f, dm;
+        double between;
         w_b += hist[x];
         if (w_b == 0) continue;
         w_f = total - w_b;
         if (w_f == 0) break;
-        sum_b += x * hist[x];
+        sum_b += (long long)x * hist[x];
         m_b = sum_b / w_b;
         m_f = (sum_all - sum_b) / w_f;
-        between = (long long)w_b * (long long)w_f *
-                  (long long)(m_b - m_f) * (long long)(m_b - m_f);
+        dm = m_b - m_f;
+        between = (double)w_b * (double)w_f * (double)(dm * dm);
         if (between > max_var)
         {
             max_var = between;
@@ -986,7 +999,7 @@ static int ocr_tsv_parse_file(const char *path, ocr_state *st)
     ocr_tsv_word *words = NULL;
     int nwords = 0, cwords = 0;
     ocr_tsv_line *lines = NULL;
-    int nlines = 0, clines = 0;
+    int nlines = 0;
     ocr_tsv_seg *segs = NULL;
     int nsegs = 0, csegs = 0;
     int *lefts = NULL;
@@ -1053,7 +1066,6 @@ static int ocr_tsv_parse_file(const char *path, ocr_state *st)
 
     lines = (ocr_tsv_line *)calloc((size_t)nwords, sizeof(*lines));
     if (!lines) { free(words); return 0; }
-    clines = nwords;
     for (i = 0; i < nwords; )
     {
         ocr_tsv_line *ln;
@@ -1310,7 +1322,6 @@ static int ocr_process_frame(ocr_state *st, const unsigned char *rgba, int w, in
     int ow = 0, oh = 0;
     unsigned char *bin = ocr_preprocess(rgba, w, h, &ow, &oh, tall);
     char png[1200], base[1200], tsv[1300], cmd[4096], err[256];
-    FILE *f;
     int ok = 0;
 
     st->frames++;

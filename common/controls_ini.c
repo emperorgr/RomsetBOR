@@ -153,7 +153,6 @@ int ob_controls_parse_binding(const char *text, ob_binding *out)
 {
     char buf[128];
     char *s, *colon, *arg;
-    size_t n;
 
     if (!out)
         return 0;
@@ -167,11 +166,9 @@ int ob_controls_parse_binding(const char *text, ob_binding *out)
         return 1; /* OB_BIND_NONE */
 
     /* a trailing +/- after a raw/GC axis */
-    n = strlen(s);
-
     if (!strncmp(s, "key:", 4) || !strncmp(s, "k:", 2))
     {
-        arg = s + (s[0] == 'k' ? 2 : 4);
+        arg = s + (s[1] == ':' ? 2 : 4);
         arg = str_trim(arg);
         if (!*arg)
             return 0;

@@ -45,6 +45,7 @@
 #include "fb_savestate.h"
 #include "fb_content.h"
 #include "fb_engine_state.h"
+#include "fb_saves.h"
 #include "fb_state_dirs.h"
 #include "fb_module_id.h"
 #include "fb_trace.h"
@@ -130,7 +131,6 @@ static void fb_unlock(void)
 static size_t fb_align16(size_t n) { return (n + 15u) & ~(size_t)15u; }
 
 static void *fb_real_malloc(size_t n);
-static void *fb_real_calloc(size_t n, size_t s);
 static void *fb_real_realloc(void *p, size_t n);
 static void  fb_real_free(void *p);
 
@@ -602,7 +602,6 @@ char *__real_strdup(const char *s);
 #endif
 
 static void *fb_real_malloc(size_t n) { return __real_malloc(n); }
-static void *fb_real_calloc(size_t n, size_t s) { return __real_calloc(n, s); }
 static void *fb_real_realloc(void *p, size_t n) { return __real_realloc(p, n); }
 static void  fb_real_free(void *p) { __real_free(p); }
 
@@ -1746,6 +1745,7 @@ int fb_state_save_slot(int slot, char *err, size_t err_size)
 {
     char path[1200];
     fb_state_game game;
+    int ok;
     if (!fb_state_supported())
     {
         fb_set_err(err, err_size, "Save states are not supported for this engine");
@@ -1757,7 +1757,17 @@ int fb_state_save_slot(int slot, char *err, size_t err_size)
         fb_set_err(err, err_size, "Cannot make the save state folder for this game");
         return 0;
     }
-    return fb_state_save_file(path, err, err_size);
+    ok = fb_state_save_file(path, err, err_size);
+    if (!ok && fb_saves_active() && err &&
+        strstr(err, "Could not write save state file"))
+    {
+        /* The pak folder could not be written: fall back to the normal Saves
+         * folder once, as for the engine's own save files. */
+        fb_saves_mark_fallback("the game folder is not writable");
+        if (fb_state_dirs_slot_path(&game, slot, 1, path, sizeof(path)))
+            ok = fb_state_save_file(path, err, err_size);
+    }
+    return ok;
 }
 
 int fb_state_load_file(const char *path, char *err, size_t err_size)
@@ -1870,12 +1880,24 @@ int fb_state_load_file(const char *path, char *err, size_t err_size)
         return 0;
     }
     fb_real_free(comp);
-    if (fb_state_quiesce(err, err_size))
     {
-        fb_real_free(raw);
-        return 0;
+        /* Same safety net as loading from memory: keep what is running now to
+         * go back to if the state cannot be applied completely. */
+        unsigned char *backup = NULL;
+        size_t backup_len = 0;
+        if (fb_state_quiesce(err, err_size) ||
+            !fb_capture_raw(NULL, &backup, &backup_len, err, err_size))
+        {
+            fb_real_free(raw);
+            if (!err || !err[0])
+                fb_set_err(err, err_size, "Out of memory loading state");
+            return 0;
+        }
+        rc = fb_apply_raw(raw, (size_t)fh.raw_size, err, err_size);
+        if (rc != 0)
+            fb_mem_roll_back(backup);
+        fb_real_free(backup);
     }
-    rc = fb_apply_raw(raw, (size_t)fh.raw_size, err, err_size);
     fb_real_free(raw);
     return rc == 0;
 }

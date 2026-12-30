@@ -30,6 +30,7 @@ SOURCES_C := \
 	$(CORE_DIR)/common/controls_ini.c \
 	$(CORE_DIR)/common/translation.c \
 	$(CORE_DIR)/common/fb_trace.c \
+	$(CORE_DIR)/common/fb_saves.c \
 	$(CORE_DIR)/common/fb_state_dirs.c \
 	$(CORE_DIR)/common/fb_state_fdpath.c \
 	$(CORE_DIR)/common/fb_savestate.c \
@@ -39,6 +40,7 @@ SOURCES_C := \
 	$(CORE_DIR)/common/fb_licenses.c \
 	$(CORE_DIR)/common/known_games.c \
 	$(CORE_DIR)/common/known_games_table.c \
+	$(CORE_DIR)/common/game_db.c \
 	$(CORE_DIR)/common/save_choice.c \
 	$(CORE_DIR)/common/gameinfo.c \
 	$(DEPS_DIR)/libretro-common/libco/libco.c
